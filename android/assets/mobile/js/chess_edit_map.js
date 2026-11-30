@@ -332,6 +332,7 @@
       }
       if (opts.prime && e.kind !== "ff" && illegalOf(e) && e.captured) { sfx.push({ t: e.impact, id: "sx_gunshot", gain: 1.5, bus: "hit", level: 0.3, ply: e.n }); e.gunshot = true; }       // CHATGPT PRIME : prise aberrante = coup de feu
       if (e.key === "brilliant") sfx.push({ t: +(e.impact + 0.02).toFixed(3), id: "brilliant", gain: 0.9, bus: "sfx", ply: e.n });
+      if (e.drop && e.special === "mk") { sfx.push({ t: Math.max(0, +(e.impact - 1.9).toFixed(3)), id: "sx_mkevo", gain: 1.3, bus: "hit", level: 0.35, ply: e.n }); sfx.push({ t: Math.max(0, +(e.impact - 0.55).toFixed(3)), id: "sx_mkhuuu", gain: 1.6, bus: "hit", level: 0.3, ply: e.n }); }      // MÉGA CHEVALIER (Élixir / Clash Royale) : évolution, puis « huuu » du saut qui retombe sur l'impact
       if (e.slowKnight) { sfx.push({ t: +(e.impact - e.dur / 1000).toFixed(3), id: "horse", gain: 1.9, bus: "epic", ply: e.n }); sfx.push({ t: e.impact, id: "mateboom", gain: 1.5, bus: "echo", ply: e.n }); sfx.push({ t: e.impact, id: "thud", gain: 1.6, bus: "echo", ply: e.n }); }      // hennissement épique avec beaucoup d'écho pendant le vol, puis GROS impact à l'atterrissage
       if (e.kind !== "ff" && !e.forced) {                                                              // erreurs : FAHH / One Piece / gong / flash bang / awkward ; ça FRAPPE (impact grave) comme les autres bruitages
         errSfx(e.key, e.impact, e.n, e.soft, deck).forEach((x) => { sfx.push(x); if (x.id === "sx_flashbang") e.flashbang = true; });

@@ -570,6 +570,13 @@ Dans le WebView, les images chargées depuis les assets rendaient le canvas « t
 - Version PC synchronisée (`build_learn_data.py --sync`, `bot_pick.js` ajouté).
 - Tests : `t_simul.py`, `t_clips_simul.py`, `t_clips.py`, `t_defis.py`, `t_defis_tc.py`, `t_royale_bots.py`, `t_pc_hub.py`.
 
+## 1.131 — Méga Chevalier : ses sons (variante Élixir / Clash Royale) ; Chess Edit des parties Clash Royale
+- **Sons du Méga Chevalier** (fournis par le propriétaire, usage privé ; `js/clash_sfx_data.js`, base64 car la CSP interdit fetch) : **évolution** quand on prend sa carte, **« huuu »** quand il saute et écrase (pour un bot : les deux, enchaînés).
+- **Chess Edit des parties Élixir** (déjà enregistrées dans `variants.hist`, listées dans Chess Edit et accessibles par « Monter l'edit » en fin de partie) : vérifié de bout en bout jusqu'à la vidéo exportée, cartes comprises (R.E.I.N.E, baril, Méga Chevalier) ; les sons du Méga Chevalier y sont ajoutés (évolution avant le saut, « huuu » qui retombe sur l'impact, `chess_edit_map.js`).
+- **Correctif** : le fond d'arène Clash Royale (`img/clash_arena.png`) ne s'affichait pas (l'URL d'une variable CSS se lisait depuis le dossier css/) ; chemin résolu depuis la page.
+- Version PC : `clash_sfx_data.js` chargé avec le Chess Edit, Game Clips et les variantes (`pc_boot.js`).
+- Test : `t_variants.py` (sons du Méga Chevalier dans la timeline) ; `t_chessedit.py`, `t_edit_render.py`.
+
 ## 1.130 — Thème ETO : ciel bleu cyan, sa pensée visible, et « Pourquoi ? » sur les gaffes
 - **Thème ETO** (`html.etotheme`, `css/enos_theme.css`) quand on affronte ETO : application BLANCHE (panneaux de verre à coins coupés, liseré et halo **bleu cyan ciel**, la couleur de son visage), ciel animé derrière les pages (dégradé cyan → blanc, rayons de soleil qui tournent lentement, nuages qui dérivent), entrée en éclat de lumière ; ETO a désormais son portrait animé et sa chat box dans ce défi.
 - **Son thème musical** (« In the Pool », version orchestrale, fichier fourni par le propriétaire, `audio/eto/ost.mp3`) en boucle, coupé en quittant.

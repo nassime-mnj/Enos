@@ -188,9 +188,10 @@ with sync_playwright() as pw:
     pg.click('#va-tray button[data-t="mk"]'); pg.click('#va-board [data-sq="e7"]'); pg.wait_for_timeout(700)       # le Méga Chevalier atterrit à côté du roi noir : roi écrasé
     check(not pg.locator("#va-end").is_hidden() and "écras" in pg.inner_text("#va-end").lower(), "roi écrasé par le Méga Chevalier : partie finie (%s)" % pg.inner_text("#va-end").replace("\n", " ")[:70])
     r = ev("""() => { const h = ENOS.settings.get('variants.hist', []), rec = h[h.length - 1]; if (!rec) return null;
-      const pl = ENOS.editMap.gamePlies(rec); const vi = ENOS.editMap.buildViral(pl, rec, null, {}); return { n: h.length, acts: rec.v.acts.length, plies: pl.length, kinds: [...new Set(rec.v.acts.map((a) => a.k + (a.special || '')))], ev: vi.events.length, drop: vi.events.some((e) => e.drop) }; }""")
+      const pl = ENOS.editMap.gamePlies(rec); const vi = ENOS.editMap.buildViral(pl, rec, null, {}); return { n: h.length, acts: rec.v.acts.length, plies: pl.length, kinds: [...new Set(rec.v.acts.map((a) => a.k + (a.special || '')))], ev: vi.events.length, drop: vi.events.some((e) => e.drop), mk: vi.sfx.filter((x) => /sx_mk/.test(x.id)).map((x) => x.id) }; }""")
     check(r and r["plies"] >= 2 and r["ev"] > 0, "Chess Edit : la partie de variante est enregistrée et se monte (%s)" % r)
     check(r and r["drop"], "…avec les poses/cartes comme événements « drop » dans la timeline")
+    check(r and "sx_mkevo" in r["mk"] and "sx_mkhuuu" in r["mk"], "Chess Edit : sons du Méga Chevalier (évolution + « huuu ») sur sa pose (%s)" % (r and r["mk"]))
     pg.click("#va-back")
     # --- parties de bots en accéléré : chaque variante termine proprement
     for mode in ["elixir", "dk", "ptq"]:

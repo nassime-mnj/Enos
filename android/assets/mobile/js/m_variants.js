@@ -115,7 +115,7 @@
         sel = -1; tray = ""; busy = false;
         $("#va-setup").hidden = true; $("#va-game").hidden = false; $("#va-end").hidden = true;
         $("#va-undo").style.display = SPEC() ? "none" : ""; $("#va-pause").hidden = !SPEC(); $("#va-pause").textContent = "⏸ PAUSE";
-        $("#va-stage").classList.toggle("clash", XL() || RND()); $("#va-stage").style.setProperty("--bg", "url(img/clash_arena.png)");
+        $("#va-stage").classList.toggle("clash", XL() || RND()); $("#va-stage").style.setProperty("--bg", `url("${new URL((E.assetBase || "") + "img/clash_arena.png", document.baseURI).href}")`);
         music(XL() || RND());
         positionChanged(); render(); if (!isHuman()) botTurn();
       }
@@ -235,7 +235,10 @@
           E.vibrate && E.vibrate([30, 20, 60]); try { E.chessSound.play("capture"); } catch (e) { /* son facultatif */ }
         };
       }
-      function fxDrop(type, sq, ev) {
+      /** sons du MÉGA CHEVALIER (js/clash_sfx_data.js) : évolution quand sa carte est prise, « huuu » quand il saute */
+      function mkSound(id) { try { if (!E.settings.get("chess.sound", true)) return; const b = (window.ENOS_EDITSFX || {})[id]; if (!b) return; const a = new Audio("data:audio/mpeg;base64," + b); a.volume = 0.95; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* son facultatif */ } }
+      function fxDrop(type, sq, ev, bot) {
+        if (type === "mk") { if (bot) { mkSound("sx_mkevo"); setTimeout(() => mkSound("sx_mkhuuu"), 650); } else mkSound("sx_mkhuuu"); }
         const B = E.board, bd = $("#va-board"), at = (i, kind, d) => setTimeout(() => { if (G) B.burst(bd, V.sqName(i), kind); }, d || 0);
         if (type === "barrel") { flyBarrel(sq, G.s.side === "b" ? "b" : "w"); const L = SPSHOUT.barrel; $("#va-msg").textContent = L[Math.floor(Math.random() * L.length)]; return; }
         if (type === "mk") {
@@ -253,7 +256,7 @@
         logPush(label.replace("  ", " "), type === "mk" ? "brilliant" : "");
         act({ k: "drop", side, seat, piece: V.SPECIALS[type] ? V.SPECIALS[type].base : type, special: V.SPECIALS[type] ? type : "", to: nm, filled: (ev.filled || []).map(V.sqName), smash: (ev.smash || []).map(V.sqName), san: dropName(type) + (type === "army" ? "" : " @" + nm) });
         G.badge = null; tray = ""; sel = -1;
-        const st = settle(); positionChanged(); render(); announce(st.out); fxDrop(type, sq, ev);
+        const st = settle(); positionChanged(); render(); announce(st.out); fxDrop(type, sq, ev, bot);
         if (st.over) { finish(st); return true; }
         return false;
       }
@@ -319,7 +322,7 @@
             tr.innerHTML = ["p", "n", "b", "r", "q"].map((t) => `<button data-t="${t}" class="${tray === t ? "on" : ""}" ${x < V.COST[t] || !can(t) ? "disabled" : ""}><img src="${sprite(sd, t)}" alt=""><b>${DROP}${V.COST[t]}</b></button>`).join("")
               + (cfg.mode === "elixirp" ? ["mk", "army", "barrel", "rei"].map((t) => `<button data-t="${t}" class="sp sp-${t}${tray === t ? " on" : ""}" ${x < V.COSTP[t] || !can(t) ? "disabled" : ""}><img src="${sprite(sd, { mk: "m", army: "s", barrel: "g", rei: "e" }[t])}" alt=""><b>${DROP}${V.COSTP[t]}</b><small>${SPN[t]}</small></button>`).join("") : "");
           }
-          tr.querySelectorAll("button").forEach((b) => (b.onclick = () => { tray = tray === b.dataset.t ? "" : b.dataset.t; sel = -1; render(); }));
+          tr.querySelectorAll("button").forEach((b) => (b.onclick = () => { tray = tray === b.dataset.t ? "" : b.dataset.t; sel = -1; if (tray === "mk") mkSound("sx_mkevo"); render(); }));      // carte du Méga Chevalier en main : son d'évolution
         }
         paintAuras(s, flip);
         const m = $("#va-msg");
