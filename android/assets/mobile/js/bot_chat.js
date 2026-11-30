@@ -110,7 +110,8 @@
     await E.sleep(350 + Math.min(800, text.length * 12));
     if (!I.alive) return;
     const vx = voiceFor(I.id, text, kind); if (vx.text) text = vx.text;
-    t.textContent = text; av.classList.remove("talk"); if (vx.src) playVoice(vx.src, I.id); if (animId && E.animIcons) E.animIcons.mood(av, E.animIcons.moodOf(animId, kind), 4200);
+    // data-len : la bulle garde sa taille, c'est le texte qui s'ajuste (scène de jeu, css/play_feel.css)
+    t.textContent = text; bub.dataset.len = text.length > 120 ? "l" : text.length > 70 ? "m" : "s"; av.classList.remove("talk"); if (vx.src) playVoice(vx.src, I.id); if (animId && E.animIcons) E.animIcons.mood(av, E.animIcons.moodOf(animId, kind), 4200);
     bub.classList.remove("pop"); void bub.offsetWidth; bub.classList.add("pop");
     log(I, "b", text);
     I.gap = 0; lastSpoke = ply;

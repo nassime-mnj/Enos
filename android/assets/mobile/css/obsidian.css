@@ -193,10 +193,10 @@ html.no-anim .ch-scene .pc,html.no-anim .ch-mq .mq-t{animation:none!important;tr
 .cboard{background:#383c45}
 .sq.l{background:#e5dfd6}.sq.d{background:#383c45}
 .sq.l i{color:#383c45}.sq.d i{color:#e5dfd6}
-.sq.last::before{background:rgba(239,23,72,.32)}
+.sq.last::before{background:rgba(255,205,70,.3)}.sq.last-to::before{background:rgba(255,205,70,.5)}
 .sq.sel::before{background:rgba(239,23,72,.5)}
 .sq.chk.d{--sqbg:#383c45}.sq.chk.l{--sqbg:#e5dfd6}
-.sq.tgt::after{background:rgba(20,10,14,.32)}
+.sq.tgt::after{background:rgba(20,10,14,.34)}.sq.d.tgt::after{background:rgba(255,255,255,.3)}.sq.d.cap::after{background:radial-gradient(circle,transparent 56%,rgba(255,255,255,.34) 58%,rgba(255,255,255,.34) 68%,transparent 70%)}
 .sq.cap::after{background:radial-gradient(circle,transparent 58%,rgba(239,23,72,.45) 60%)}
 /* choix Blancs / Noirs / Au hasard (3 boutons) : le bouton choisi s'allume lui-même (l'indicateur à 2 positions ne suivait pas) */
 #su-col .seg-ind{display:none}

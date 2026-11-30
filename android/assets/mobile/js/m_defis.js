@@ -129,6 +129,12 @@
           </div>
         </div>`;
 
+      // SCÈNE DE JEU (téléphone, css/play_feel.css) : tant qu'une partie est à l'écran, <html> porte « ingame » — plateau bord à bord, bulle du bot à hauteur
+      // fixe (le plateau ne bouge plus quand il parle), barre d'onglets masquée, actions sur une ligne. Suit l'attribut hidden de la partie et du module, et l'onglet actif.
+      const stage = () => { const on = !$("#df-game").hidden && !el.closest("[hidden]") && (!E.ui || !E.ui.tab || E.ui.tab() === "tools"), was = document.documentElement.classList.contains("ingame");
+        document.documentElement.classList.toggle("ingame", on); if (on && !was) { const sc = el.closest(".scroll"); if (sc) sc.scrollTop = 0; } };
+      try { const mo = new MutationObserver(stage); mo.observe($("#df-game"), { attributes: true, attributeFilter: ["hidden"] }); const sub = el.closest(".subview"); if (sub) mo.observe(sub, { attributes: true, attributeFilter: ["hidden"] }); if (E.on) E.on("tab", stage); } catch (e) { /* page sans scène (PC) */ }
+
       // ------------------------------------------------------------------ accueil
       const hist = () => E.settings.get("defi.hist", []);
       function paintHist() {
@@ -328,7 +334,7 @@
           : h
           ? `<button class="btn" id="b-undo">ANNULER</button>${g.id === "coach" ? '<button class="btn" id="b-hint">INDICE</button>' : ""}<button class="btn" id="b-flip">RETOURNER</button><button class="btn" id="b-res">ABANDONNER</button>`
           : `<button class="btn" id="b-pause">⏸ PAUSE</button><button class="btn" id="b-flip">RETOURNER</button><button class="btn" id="b-stop">ARRÊTER</button>`;
-        if (enosOpp() && E.enosMind) { $("#df-btns").insertAdjacentHTML("beforeend", '<button class="btn et-mind" id="b-mind">🧠 VOIR CE QUE PENSE E.N.O.S.</button>'); $("#b-mind").onclick = () => E.enosMind.open(g.fen, { flip: g.flip }); }
+        if (enosOpp() && E.enosMind) { $("#df-btns").insertAdjacentHTML("beforeend", '<button class="btn et-mind" id="b-mind">🧠 <span class="lg">VOIR CE QUE PENSE E.N.O.S.</span><span class="sm">SA PENSÉE</span></button>'); $("#b-mind").onclick = () => E.enosMind.open(g.fen, { flip: g.flip }); }
         const on = (id, f) => { const b = $("#" + id); if (b) b.onclick = f; };
         on("b-flip", () => { g.flip = !g.flip; paint(); });
         on("b-undo", undo); on("b-hint", hint); on("b-res", resign);

@@ -45,6 +45,15 @@
   B.badgeImg = (key, cls) => { const s = B.badgeSrc(key), c = (B.BADGES[key] || [])[1] || "#fff"; return s ? `<img class="hdr-badge ${cls || ""}" src="${s}" alt="" style="--g:${c}">` : (B.BADGES[key] ? B.BADGES[key][0] : ""); };
   B.BADGES = { illegal: ["⚠", "#ff3b52"], forced: ["»", "#9aa7bd"], miss: ["✖", "#ff6b7d"], brilliant: ["!!", "#1acfd6"], great: ["!", "#5c8bb0"], best: ["★", "#7bd64d"], excellent: ["👍", "#9ecc38"], good: ["✓", "#739e66"], book: ["📖", "#a8896c"], inaccuracy: ["?!", "#f5c542"], mistake: ["?", "#f5a524"], blunder: ["??", "#ff4d63"] };
   const fxCell = (st, sq) => { const c = document.createElement("div"); c.className = "fxs"; place(c, sq, st.flip); st.fx.append(c); return c; };
+  /** Traînée du coup : une bande lumineuse de la case de départ à la case d'arrivée, sous les pièces, qui se dessine pendant le trajet puis s'efface. */
+  B.trail = (el, from, to, ms) => {
+    const st = el && el._cb; if (!st) return;
+    if (!st.tr || !st.tr.isConnected) { st.tr = document.createElement("div"); st.tr.className = "cb-tr"; el.insertBefore(st.tr, st.pc); }
+    const [x0, y0] = pos(from, st.flip), [x1, y1] = pos(to, st.flip), dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy); if (!len) return;
+    const t = document.createElement("i"); t.className = "fx-trail";
+    t.style.cssText = `left:${(x0 + 0.5) * 12.5}%;top:${(y0 + 0.5) * 12.5}%;width:${len * 12.5}%;rotate:${Math.atan2(dy, dx)}rad;--ms:${ms}ms`;
+    st.tr.append(t); setTimeout(() => t.remove(), ms + 600);
+  };
   /** Éclat d'animation sur une case. kind : brilliant (anneaux cyan + étincelles) | great | capture (onde blanche) | blunder (anneau rouge + secousse) | mate (pulsation rouge). Éphémère : s'efface seul. */
   B.burst = (el, sq, kind) => {
     const st = el && el._cb; if (!st || !sq) return;
@@ -56,15 +65,12 @@
       for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, d = 90 + (i % 3) * 22, sp = document.createElement("i"); sp.className = "fx-sp"; sp.style.setProperty("--dx", Math.cos(a) * d + "%"); sp.style.setProperty("--dy", Math.sin(a) * d + "%"); sp.style.animationDelay = (i % 4) * 40 + "ms"; c.append(sp); }
       pulse("fx-flash", 900);
     } else if (kind === "great") { ring(0); ring(160); }
-    else if (kind === "capture") {                                                           // prise : onde blanche + éclats orangés
+    else if (kind === "capture") {                                                           // prise : onde blanche + éclats orangés, à l'impact
       ring(0);
-      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.4, d = 85 + (i % 2) * 25, sp = document.createElement("i"); sp.className = "fx-sp fx-sp-hot"; sp.style.setProperty("--dx", Math.cos(a) * d + "%"); sp.style.setProperty("--dy", Math.sin(a) * d + "%"); c.append(sp); }
+      for (let i = 0; i < 6; i++) { const a = (i / 8) * Math.PI * 2 + 0.4, d = 85 + (i % 2) * 25, sp = document.createElement("i"); sp.className = "fx-sp fx-sp-hot"; sp.style.setProperty("--dx", Math.cos(a) * d + "%"); sp.style.setProperty("--dy", Math.sin(a) * d + "%"); c.append(sp); }
     }
     else if (kind === "tap") ring(0);                                                        // clic sur une case : onde discrète (la case sélectionnée a sa propre animation)
-    else if (kind === "land") {                                                              // arrivée d'un coup : flash doré, onde de choc, étincelles
-      ring(0); ring(110); ring(230);
-      for (let i = 0; i < 10; i++) { const a = (i / 10 + Math.random() * 0.05) * Math.PI * 2, d = 70 + (i % 3) * 18, sp = document.createElement("i"); sp.className = "fx-sp fx-sp-gold"; sp.style.setProperty("--dx", Math.cos(a) * d + "%"); sp.style.setProperty("--dy", Math.sin(a) * d + "%"); sp.style.animationDelay = (i % 3) * 30 + "ms"; c.append(sp); }
-    }
+    else if (kind === "land") ring(0);                                                       // arrivée d'un coup : la case s'éclaire une fois, une onde fine (sobre : les étincelles sont réservées aux prises et aux coups spéciaux)
     else if (kind === "blunder") { ring(0); pulse("fx-shake", 450); }
     else if (kind === "mate") { ring(0); ring(220); ring(440); pulse("fx-mate", 1400); }
     setTimeout(() => c.remove(), 1500);
@@ -185,7 +191,7 @@
     for (const r of ranks) for (const f of files) {
       const sq = f + r, dark = (f.charCodeAt(0) - 97 + r) % 2 === 1;           // a1 est sombre
       const cls = ["sq", dark ? "d" : "l"];
-      if (opts.last && opts.last.includes(sq)) cls.push("last");
+      if (opts.last && opts.last.includes(sq)) { cls.push("last"); if (opts.last[1] === sq) cls.push("last-to"); }      // départ (léger) / arrivée (marquée)
       if (opts.hint && opts.hint.includes(sq)) cls.push("hint");
       if (opts.sel === sq) cls.push("sel");
       if (opts.pre && opts.pre.includes(sq)) cls.push("pre");                            // PREMOVE (rouge, comme Chess.com)
@@ -198,7 +204,7 @@
     st.sq.innerHTML = h;
 
     // ---- pièces
-    if (st.flip !== flip) { st.pc.replaceChildren(); st.nodes.clear(); st.fx.replaceChildren(); st.flip = flip; st.badgeId = null; st.arSig = ""; }
+    if (st.flip !== flip) { st.pc.replaceChildren(); st.nodes.clear(); st.fx.replaceChildren(); if (st.tr) st.tr.replaceChildren(); st.flip = flip; st.badgeId = null; st.arSig = ""; }
     const nodes = st.nodes, mk = (sq, p, instant) => {
       const n = document.createElement("img");
       n.className = "pce" + (instant ? " nt" : ""); n.src = PIECE_URL(p); n.alt = ""; n.draggable = false; n.dataset.p = p;
@@ -209,11 +215,14 @@
       const from = mv.slice(0, 2), to = mv.slice(2, 4), n = nodes.get(from);
       if (n) {
         const gone = nodes.get(to) || (n.dataset.p.toLowerCase() === "p" && from[0] !== to[0] ? nodes.get(to[0] + from[1]) : null);
-        if (gone) { const gs = [...nodes].find(([, v]) => v === gone)[0]; nodes.delete(gs); gone.classList.add("cap-out"); setTimeout(() => gone.remove(), 260); B.burst(el, to, "capture"); }
-        nodes.delete(from); nodes.set(to, n); n.classList.remove("nt", "landed"); n.style.zIndex = 5; place(n, to, flip);
-        void n.offsetWidth; n.classList.add("landed");                                         // rebond d'arrivée (rejoué à chaque coup)
-        B.burst(el, to, "land");
-        setTimeout(() => { n.style.zIndex = ""; }, 260); setTimeout(() => n.classList.remove("landed"), 750);
+        // DÉPLACEMENT : durée selon la distance (un pas est vif, une traversée reste lisible), la pièce se soulève pendant le trajet, laisse une traînée
+        // qui montre d'où elle vient, puis se POSE (léger écrasement) ; la pièce prise ne disparaît qu'à l'impact.
+        const [x0, y0] = pos(from, flip), [x1, y1] = pos(to, flip), dist = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), dragged = n.style.translate === `${x1 * 100}% ${y1 * 100}%`, ms = dragged ? 0 : Math.min(300, 130 + dist * 26);
+        if (gone) { const gs = [...nodes].find(([, v]) => v === gone)[0]; nodes.delete(gs); setTimeout(() => gone.classList.add("cap-out"), Math.max(0, ms - 70)); setTimeout(() => gone.remove(), ms + 220); }
+        nodes.delete(from); nodes.set(to, n); n.classList.remove("nt", "landed"); n.style.setProperty("--mv", ms + "ms"); n.style.zIndex = 5; if (ms) n.classList.add("fly"); place(n, to, flip);
+        if (ms) B.trail(el, from, to, ms);
+        setTimeout(() => { n.classList.remove("fly"); void n.offsetWidth; n.classList.add("landed"); n.style.zIndex = ""; B.burst(el, to, gone ? "capture" : "land"); if (E.vibrate) E.vibrate(gone ? 16 : 6); }, Math.max(0, ms - 40));
+        setTimeout(() => n.classList.remove("landed"), ms + 420);
         if (n.dataset.p.toLowerCase() === "k" && Math.abs(from.charCodeAt(0) - to.charCodeAt(0)) === 2) {     // roque : la tour glisse aussi
           const rk = from[1], king = to[0] === "g", rf = (king ? "h" : "a") + rk, rt = (king ? "f" : "d") + rk, rn = nodes.get(rf);
           if (rn) { nodes.delete(rf); nodes.set(rt, rn); place(rn, rt, flip); }

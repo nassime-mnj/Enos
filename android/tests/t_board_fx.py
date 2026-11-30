@@ -1,5 +1,5 @@
 """Plateau partagé (board.js) : case sélectionnée ENTIÈREMENT colorée (plus de collision avec la classe .sel des menus), pièce sélectionnée
-qui reste sur sa case (lueur, pas de décalage), glisser-déposer à la souris, animation d'arrivée (rebond + éclat doré). Testé dans ChatGPT Prime."""
+qui reste sur sa case (lueur, pas de décalage), glisser-déposer à la souris, animation d'arrivée (la pièce se pose, éclat sobre : voir t_play_feel.py). Testé dans ChatGPT Prime."""
 import os
 from mobile_common import *
 
@@ -37,11 +37,11 @@ with sync_playwright() as pw:
     check(drag["drag"] and drag["over"] == "d4", "glisser : la pièce suit la souris, d4 survolée (%s)" % drag)
     if SHOTS: pg.locator("#pr-board").screenshot(path=os.path.join(SHOTS, "2_drag.png"))
     pg.mouse.up(); pg.wait_for_timeout(240)
-    land = ev("() => { const b = document.querySelector('#pr-board'); return { landed: !!b.querySelector('.pce.landed'), fx: b.querySelectorAll('.fx-land .fx-sp-gold').length }; }")
+    land = ev("() => { const b = document.querySelector('#pr-board'); return { landed: !!b.querySelector('.pce.landed'), fx: b.querySelectorAll('.fx-land .fx-ring').length, sparks: b.querySelectorAll('.fx-sp-gold').length }; }")
     if SHOTS: pg.locator("#pr-board").screenshot(path=os.path.join(SHOTS, "3_arrivee.png"))
     first = ev(A + ".g.acts.find((a) => a.from === 'd2')")
     check(first and first["to"] == "d4", "déposer : le coup d2-d4 est joué")
-    check(land["landed"] and land["fx"] >= 8, "arrivée : rebond de la pièce + éclat doré (%s)" % land)
+    check(land["landed"] and land["fx"] >= 1 and land["sparks"] == 0, "arrivée : la pièce se pose, la case s'éclaire une fois (sobre, sans étincelles) (%s)" % land)
     pg.wait_for_timeout(900)
     n = ev("() => { const b = document.querySelector('#pr-board'), n = b._cb.nodes.get('d4'), s = b.querySelector('[data-sq=\"d4\"]').getBoundingClientRect(), nb = n.getBoundingClientRect(); return Math.hypot((nb.left + nb.width / 2) - (s.left + s.width / 2), (nb.top + nb.height / 2) - (s.top + s.height / 2)); }")
     check(n < 2, "après l'animation, la pièce est centrée sur d4 (%.1f px)" % n)
