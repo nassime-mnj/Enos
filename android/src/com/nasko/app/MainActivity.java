@@ -340,7 +340,7 @@ public class MainActivity extends Activity {
         }
         if (req == REQ_FILE) {
             if (fileCb != null) {
-                fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+                fileCb.onReceiveValue(pickedUris(res, data));
                 fileCb = null;
             }
             return;
@@ -360,6 +360,24 @@ public class MainActivity extends Activity {
         String want = code == 8 ? PermissionRequest.RESOURCE_VIDEO_CAPTURE : PermissionRequest.RESOURCE_AUDIO_CAPTURE;
         if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) r.grant(new String[]{want});
         else r.deny();
+    }
+
+    /**
+     * Fichiers choisis dans le sélecteur d'Android. FileChooserParams.parseResult ne lit que Intent.getData() : en sélection MULTIPLE (compression de vidéos
+     * ou d'images), le sélecteur de photos renvoie les fichiers dans un ClipData, même pour un seul fichier, et la page ne recevait rien.
+     */
+    static Uri[] pickedUris(int res, Intent data) {
+        if (res != RESULT_OK || data == null) return null;
+        android.content.ClipData cd = data.getClipData();
+        if (cd != null && cd.getItemCount() > 0) {
+            java.util.ArrayList<Uri> out = new java.util.ArrayList<>();
+            for (int i = 0; i < cd.getItemCount(); i++) {
+                Uri u = cd.getItemAt(i).getUri();
+                if (u != null) out.add(u);
+            }
+            if (!out.isEmpty()) return out.toArray(new Uri[0]);
+        }
+        return data.getData() != null ? new Uri[]{data.getData()} : null;
     }
 
     // ------------------------------------------------------------------ navigation
@@ -762,7 +780,9 @@ public class MainActivity extends Activity {
             if (fileCb != null) fileCb.onReceiveValue(null);
             fileCb = cb;
             try {
-                startActivityForResult(p.createIntent(), REQ_FILE);
+                Intent pick = p.createIntent();
+                if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);   // <input multiple> : plusieurs fichiers d'un coup
+                startActivityForResult(pick, REQ_FILE);
             } catch (Exception e) {
                 fileCb = null;
                 cb.onReceiveValue(null);

@@ -882,3 +882,8 @@ Dans le WebView, les images chargées depuis les assets rendaient le canvas « t
 - Aussi : Assistant ETO (sujet « coach »), confidentialité (seul le pseudo part chez Chess.com / Lichess), Code Academy rangée dans Codage › Apprendre à coder (elle n'était dans aucune catégorie).
 - Non vérifié ici : le téléchargement réel depuis Chess.com et Lichess (réseau fermé dans l'environnement de test : réponses simulées) ; pas de notification quotidienne de rappel.
 - Tests : `node android/tests/node/coach_engine.test.js`, `t_coach.py` (31 vérifications).
+
+## 1.134 — Correctif : le compresseur ne recevait pas la vidéo choisie
+- **Cause** (`MainActivity.java`) : le résultat du sélecteur de fichiers passait par `FileChooserParams.parseResult`, qui ne lit que `Intent.getData()`. En sélection **multiple** (« AJOUTER DES VIDÉOS », « CHOISIR DES IMAGES »), le sélecteur de photos d'Android range les fichiers dans un `ClipData`, même pour un seul fichier : la page recevait « rien » et la file restait vide.
+- **Correctif** : `pickedUris()` lit le `ClipData` puis `getData()` ; `EXTRA_ALLOW_MULTIPLE` est posé quand la page demande plusieurs fichiers. Si le sélecteur ne renvoie vraiment rien, le compresseur l'écrit (« Aucune vidéo choisie. ») au lieu de rester muet.
+- Vérifié : le Java compile ; côté page, deux vidéos choisies par le sélecteur arrivent bien dans la file (navigateur). Le sélecteur Android lui-même n'a pas pu être exécuté ici : à confirmer sur le téléphone.

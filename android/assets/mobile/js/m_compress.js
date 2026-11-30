@@ -54,7 +54,7 @@
 
       // ---- images
       $("#ci-pick").onclick = async () => {
-        const fs = await A.pick({ accept: "image/*", multiple: true }); if (!fs.length) return;
+        const fs = await A.pick({ accept: "image/*", multiple: true }); if (!fs.length) return A.toast("Aucune image choisie.", "warn");
         const byTarget = $("#ci-mode .on").dataset.k === "t", webp = $("#ci-webp").checked, ext = webp ? "webp" : "jpg";
         $("#ci-out").innerHTML = ""; let before = 0, after = 0;
         for (const f of fs) {
@@ -105,7 +105,7 @@
         paintIt(it);
       };
       $("#cv-add").onclick = async () => {
-        const fs = await A.pick({ accept: "video/*", multiple: true }); if (!fs || !fs.length) return;
+        const fs = await A.pick({ accept: "video/*", multiple: true }); if (!fs || !fs.length) return A.toast("Aucune vidéo choisie.", "warn");   // jamais de silence : si le sélecteur ne renvoie rien, on le dit
         for (const f of fs) { const it = { id: ++qid, file: f, k: def.k, v: def.v, status: "wait", prog: 0 }; Q.push(it); addRow(it);
           (async () => { try { it.info = VX && VX.supported() ? await VX.probe(f) : null; } catch (e) { it.info = null; }
             const meta = row(it) && row(it).querySelector(".cv-meta"); if (meta) { const v = it.info && it.info.tracks.video; meta.textContent = v ? `${mo(f.size)} · ${fmtT(it.info.duration)} · ${v.width}×${v.height}${v.rotation ? " (tournée)" : ""} · ${Math.round(v.fps)} i/s` : `${mo(f.size)} · mode compatible (temps réel)`; }
