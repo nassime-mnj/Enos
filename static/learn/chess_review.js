@@ -93,7 +93,7 @@
     }
     rev.critical.forEach((x) => { x.fen_before = fens[x.n - 1]; x.fen_after = fens[x.n]; });
     const res = { review: rev, headers: { White: headers.White || "", Black: headers.Black || "", Result: headers.Result || "", Date: headers.Date || "", Event: headers.Event || "", Site: headers.Site || "" }, me: meColor, opening, fens, uci: ucis, keys: judged.map((j) => j.key), truncated: all.length > MAX_PLIES, judged };
-    res.advice = await advice(res);
+    res.advice = o.noAdvice ? "" : await advice(res);                    // analyse en lot (ETO Coach) : pas de conseil rédigé partie par partie
     return res;
   };
 })();

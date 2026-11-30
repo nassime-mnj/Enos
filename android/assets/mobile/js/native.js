@@ -24,7 +24,7 @@
   };
 
   // ------------------------------------------------------------------ HTTP via Java (clés injectées côté Java, liste blanche de services)
-  // providers : groq | openrouter | eleven_enos | eleven_eto | zeus | moodle | pc
+  // providers : groq | openrouter | eleven_enos | eleven_eto | zeus | moodle | pc | chesscom | lichess (GET publics, ETO Coach)
   // opts : {provider, path, method, headers, body, bin}. handlers : {head(status,ctype), chunk(text|Uint8Array), end(), error(msg)}
   N.request = (opts, h) => {
     const id = seq++;

@@ -16,7 +16,7 @@
       feats: [["knight", "142 bots, Stockfish 19 et moteurs natifs"], ["grid", "Arène, Royale, variantes, 5D, Fog"], ["clapper", "Chess Edit et Game Clips, sans filigrane"], ["puzzle", "Puzzles, leçons et analyses illimités"], ["scan", "PDF, scanner, agenda, nettoyage"], ["chat", "Chat avec ta clé d'API"]],
       roi: "Gratuit. Sans publicité." },
     { id: "eto_pro", brand: "E.T.O.", name: "ETO", tier: "Pro", color: "#3b82f6", hue: 217, month: 2.99, year: 28.7, pitch: "Plus d'espace, automatiquement.", icon: "zap", badge: "Le plus choisi",
-      feats: [["zap", "Mobile Improver automatique"], ["chart", "Rapport d'espace récupéré"], ["shield", "Originaux conservés 30 jours"], ["clapper", "Vidéos allégées", 1], ["scan", "Doublons et photos floues détectés", 1], ["cloud", "Sauvegarde vers ton PC"]],
+      feats: [["zap", "Mobile Improver automatique"], ["target", "ETO Coach : plan complet sur tes erreurs"], ["chart", "Rapport d'espace récupéré"], ["shield", "Originaux conservés 30 jours"], ["clapper", "Vidéos allégées", 1], ["scan", "Doublons et photos floues détectés", 1], ["cloud", "Sauvegarde vers ton PC"]],
       roi: "Moins cher qu'un forfait de stockage en ligne." },
     { id: "eto_max", brand: "E.T.O.", name: "ETO", tier: "MAX", color: "#facc15", hue: 48, month: 9.99, year: 95.9, pitch: "Ton PC, depuis ton téléphone.", icon: "flame", badge: "Meilleure valeur",
       feats: [["check", "Tout ETO Pro"], ["monitor", "Pilotage du PC"], ["chat", "ETO Gateway : IA incluse"], ["clapper", "Auto-Clipper de jeu"], ["eye", "Copilote de jeu"], ["code", "Codelab, CinePulse, studio média"]],
@@ -40,7 +40,7 @@
   P.isTest = () => !!(E.native && E.native.isTestBuild && E.native.isTestBuild());
   // ------------------------------------------------------------------ licence du compte ETO (serveur Dual Pulse) : jeton Ed25519 signé, vérifié ICI hors ligne
   // Droits par offre : chaque offre contient les précédentes ; les échecs sont toujours gratuits (même table que le serveur, eto.py).
-  const FEAT = { eto_free: ["chess", "tools", "chat_byok"], eto_pro: ["improver_auto", "cleaner_auto", "backup_pc", "report"], eto_max: ["pc_control", "clipper", "copilot", "gateway", "studio", "codelab"], eto_ultra: ["team", "fleet", "depot", "qa", "white_label", "chess_engine"] };
+  const FEAT = { eto_free: ["chess", "tools", "chat_byok"], eto_pro: ["improver_auto", "cleaner_auto", "backup_pc", "report", "coach_plan"], eto_max: ["pc_control", "clipper", "copilot", "gateway", "studio", "codelab"], eto_ultra: ["team", "fleet", "depot", "qa", "white_label", "chess_engine"] };
   const ORDER = ["eto_free", "eto_pro", "eto_max", "eto_ultra"];
   P.features = (plan) => { plan = PRIVATE.some((p) => p.id === plan) ? "eto_ultra" : plan; const out = []; for (const p of ORDER) { out.push(...FEAT[p]); if (p === plan) break; } return out; };
   P.minPlan = (f) => ORDER.find((p) => FEAT[p].includes(f)) || "eto_free";
@@ -76,7 +76,7 @@
   P.isPrivate = (id) => PRIVATE.some((p) => p.id === (id || P.current()));
   P.can = (f) => P.features(P.current()).includes(f);
   // modules soumis à une offre ; tout le reste (échecs compris) est libre
-  const MOD = { pc: "pc_control", "b-sy": "pc_control", "b-rg": "pc_control", colis: "pc_control", codelab: "codelab", cinepulse: "studio", audiolab: "studio", "b-hb": "team", improver: "tools", gateway: "gateway", improver_auto_gate: "improver_auto" };
+  const MOD = { pc: "pc_control", "b-sy": "pc_control", "b-rg": "pc_control", colis: "pc_control", codelab: "codelab", cinepulse: "studio", audiolab: "studio", "b-hb": "team", improver: "tools", gateway: "gateway", improver_auto_gate: "improver_auto", coach_gate: "coach_plan" };
   P.featureOf = (id) => MOD[id] || "";
   /** true si le module est ouvert pour l'offre active ; sinon feuille « Disponible avec ETO … » et false */
   P.gate = (id) => {

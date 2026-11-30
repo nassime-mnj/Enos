@@ -21,6 +21,7 @@ import java.util.regex.Pattern;
  * et on diffuse la réponse par morceaux (flux SSE du chat, audio en base64). Aucun hôte ni en-tête d'authentification ne vient du JavaScript.
  *
  *   groq → api.groq.com/openai/v1/…      openrouter → openrouter.ai/api/v1/… (clé ETO Gateway)      eleven_enos / eleven_eto → api.elevenlabs.io/v1/… (clés distinctes)
+ *   chesscom → api.chess.com/pub/player/… · lichess → lichess.org/api/games/user/… (GET publics, sans clé : ETO Coach)
  *   zeus / moodle → lien .ics du coffre (GET https uniquement)      pc → API du PC (PcLink : TLS épinglé + Bearer)
  *   cloud → serveur Dual Pulse (/launcher/v1/…, adresse https + jeton d'accès pris dans le coffre)      cloud_refresh → renouvelle la session cloud SANS rien renvoyer au JavaScript
  */
@@ -95,6 +96,18 @@ final class NativeHttp {
                 String u = vault.get("ics_" + provider);
                 if (!u.startsWith("https://")) throw new IllegalStateException("lien .ics absent");
                 c = (HttpURLConnection) new URL(u).openConnection();
+                break;
+            }
+            case "chesscom": {                                       // ETO Coach : parties publiques d'un joueur (API publique de Chess.com), lecture seule, aucune clé
+                if (!method.equals("GET") || !okPath(path, "/pub/player/")) throw new IllegalArgumentException("chemin refusé");
+                c = (HttpURLConnection) new URL("https://api.chess.com" + path).openConnection();
+                c.setRequestProperty("User-Agent", "ETO-Android");
+                break;
+            }
+            case "lichess": {                                        // ETO Coach : parties publiques d'un joueur (API publique de Lichess), lecture seule, aucune clé
+                if (!method.equals("GET") || !okPath(path, "/api/games/user/")) throw new IllegalArgumentException("chemin refusé");
+                c = (HttpURLConnection) new URL("https://lichess.org" + path).openConnection();
+                c.setRequestProperty("User-Agent", "ETO-Android");
                 break;
             }
             case "pc":

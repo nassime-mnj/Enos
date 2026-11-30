@@ -9,6 +9,7 @@
     chessedit: ["stockfish_src.js", "chess_local.js", "chess_brain.js", "chess_review.js", "levy_data.js", "fahh_data.js", "edit_sfx_data.js", "clash_sfx_data.js", "edit_fonts_data.js", "chess_edit_audio.js", "chess_edit_map.js", "chess_edit_fx.js", "chess_edit_sfx.js", "mp4-muxer.js", "render_assets.js", "chess_edit_render.js", "chess_edit_scenes.js", "chess_edit_simul.js", "chess_edit_gl.js", "chess_edit_export.js", "m_chessedit.js"],
     clips: ["stockfish_src.js", "chess_local.js", "chess_brain.js", "levy_data.js", "fahh_data.js", "edit_sfx_data.js", "clash_sfx_data.js", "edit_fonts_data.js", "chess_edit_audio.js", "chess_edit_map.js", "chess_edit_fx.js", "chess_edit_sfx.js", "mp4-muxer.js", "render_assets.js", "chess_edit_render.js", "chess_edit_scenes.js", "chess_edit_simul.js", "chess_edit_gl.js", "chess_edit_export.js", "m_chessedit.js", "prime.js", "clips.js", "m_clips.js"],
     backup: ["backup.js", "m_backup.js"],
+    coach: ["stockfish_src.js", "chess_local.js", "chess_brain.js", "chess_review.js", "coach_engine.js", "m_coach.js"],   // ETO Coach : diagnostic et exercices tirés de ses parties
     // jeux : socle 3D + sons + salon commun, puis tous les jeux (chargés une fois, au premier jeu ouvert)
     games: ["js/games/g3d.js", "js/games/sfx_bank.js", "js/games/sfx.js", "js/games/highlights.js", "js/games/core.js", "js/games/dames_rules.js", "js/games/g_dames.js", "js/games/chroma_rules.js", "js/games/g_chroma.js",
       "js/games/flick_rules.js", "js/games/flick_decor.js", "js/games/decor_more.js", "js/games/g_flick.js", "js/games/poker_rules.js", "js/games/g_poker.js", "js/games/neocite_rules.js", "js/games/neocite_art.js", "js/games/g_neocite.js",
@@ -50,7 +51,7 @@
       } catch (e) { $("#app-game").innerHTML = `<div class="card"><p class="muted">Revue indisponible : ${E.esc(e.message)}</p></div>`; }
       return;
     }
-    if (built[t]) { const m0 = GAME_IDS.includes(t) && E.suite.modules.find((x) => x.id === t); if (m0 && m0.onShow) m0.onShow(); return; }
+    if (built[t]) { const m0 = (GAME_IDS.includes(t) || t === "coach") && E.suite.modules.find((x) => x.id === t); if (m0 && m0.onShow) m0.onShow(); return; }
     built[t] = true;
     try {
       for (const f of need[t] || (GAME_IDS.includes(t) ? need.games : [])) { if (!built["f:" + f]) { await load(f); built["f:" + f] = true; } }
@@ -63,7 +64,7 @@
   document.querySelectorAll("[data-i]").forEach((b) => b.insertAdjacentHTML("afterbegin", E.hubIcon(b.dataset.i)));          // icônes de la barre latérale
   const ti = $("#top-search .ts-i"), tp = $("#top-play .tp-i"); if (ti) ti.outerHTML = E.hubIcon("search"); if (tp) tp.outerHTML = E.hubIcon("play");
   if (E.hub) E.hub.init();
-  const H = location.hash.slice(1), TABS = [...GAME_IDS, "advisor", "course", "game", "arena", "simul", "royale", "variants", "chessedit", "clips", "backup", "learn", "prime"];
+  const H = location.hash.slice(1), TABS = [...GAME_IDS, "advisor", "course", "game", "arena", "simul", "royale", "variants", "chessedit", "clips", "backup", "learn", "coach", "prime"];
   show(TABS.includes(H) ? H : "hub");
   if (window.parent !== window) {
     const b = $("#close");

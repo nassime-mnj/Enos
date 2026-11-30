@@ -91,6 +91,7 @@ def sync_pc():
     files += [("js/mind_lines.js", "mind_lines.js"), ("js/voice_index.js", "voice_index.js"), ("js/mind_games.js", "mind_games.js")]
     files += [("audio/raph/fish.mp3", "audio/raph/fish.mp3")]
     files += [("css/enos_theme.css", "enos_theme.css"), ("js/enos_mind_view.js", "enos_mind_view.js"), ("audio/enos/ost.mp3", "audio/enos/ost.mp3"), ("js/eto_mind.js", "eto_mind.js"), ("js/clash_sfx_data.js", "clash_sfx_data.js"), ("audio/eto/ost.mp3", "audio/eto/ost.mp3")]   # thème E.N.O.S. + cortex                       # Raph -> E.N.O.S. : musique « fish » (ralenti)
+    files += [("js/coach_engine.js", "coach_engine.js"), ("js/m_coach.js", "m_coach.js"), ("css/coach.css", "coach.css")]   # ETO Coach
     files += [("audio/voice/enos/" + n, "audio/voice/enos/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "enos")) if n.endswith(".js")]
     files += [("img/bots/" + n, "img/bots/" + n) for n in os.listdir(os.path.join(MOBILE, "img", "bots")) if n.endswith(".png")]
     files += [("img/roster/" + n, "img/roster/" + n) for n in os.listdir(os.path.join(MOBILE, "img", "roster")) if n.endswith(".png")]

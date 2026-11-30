@@ -35,7 +35,7 @@ SEATS = {"eto_free": 1, "eto_pro": 1, "eto_max": 1, "eto_ultra": 10}
 # droits par offre : chaque offre contient les précédentes ; les échecs sont TOUJOURS gratuits
 FEATURES = {
     "eto_free": ["chess", "tools", "chat_byok"],
-    "eto_pro": ["improver_auto", "cleaner_auto", "backup_pc", "report"],
+    "eto_pro": ["improver_auto", "cleaner_auto", "backup_pc", "report", "coach_plan"],
     "eto_max": ["pc_control", "clipper", "copilot", "gateway", "studio", "codelab"],
     "eto_ultra": ["team", "fleet", "depot", "qa", "white_label", "chess_engine"],
 }

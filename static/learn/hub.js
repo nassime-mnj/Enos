@@ -22,6 +22,7 @@
     { id: "variants", t: "variants", g: "jouer", icon: "flask", title: "Variantes", desc: "Élixir façon Clash Royale, Deux Rois, Protège la Dame : des règles inventées.", art: "img/clash_arena.png", tags: ["Contre un bot", "À deux"] },
     { id: "prime", t: "prime", g: "jouer", icon: "bot", title: "ChatGPT Prime", desc: "Il triche avec aplomb : coups aberrants annoncés, pièces ressuscitées, edits goofy.", art: "img/bots/prime.png", tags: ["Goofy", "Edits"] },
     { id: "cond", act: "cond", g: "jouer", icon: "target", title: "Mise en condition", desc: "Plateau libre : pose tes pièces, colle une capture, réveille E.N.O.S. ou ETO.", tags: ["Position libre", "Capture d'écran"] },
+    { id: "coach", t: "coach", g: "apprendre", icon: "target", title: "ETO Coach", desc: "+100 Elo en 30 jours : ETO relit tes parties, trouve tes fuites d'Elo et te fait retravailler tes propres erreurs.", tags: ["Diagnostic", "Plan 30 jours"] },
     { id: "learn", t: "learn", g: "apprendre", icon: "grad", title: "Apprendre", desc: "Puzzles, ouvertures, coups brillants, leçons et conseils personnalisés.", tags: ["Puzzles", "Ouvertures"] },
     { id: "course", t: "course", g: "apprendre", icon: "radio", title: "Cours en direct", desc: "ETO commente chaque coup pendant que tu joues, flèches à l'appui.", tags: ["Coach ETO"] },
     { id: "study", act: "study", g: "apprendre", icon: "book", title: "Ouvertures avec ETO", desc: "ETO enseigne les ouvertures : flèches, retour en arrière, pratique guidée.", tags: ["Répertoire"] },

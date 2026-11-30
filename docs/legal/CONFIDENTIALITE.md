@@ -21,6 +21,7 @@ Photos, fichiers, parties et documents restent sur les appareils de l'utilisateu
 - Stripe (paiement) et Google (Google Play) ;
 - OpenRouter et les fournisseurs de modèles d'IA, pour les requêtes envoyées depuis l'application avec ETO Gateway ;
 - Groq et ElevenLabs, uniquement si l'utilisateur y connecte sa propre clé ;
+- Chess.com et Lichess, uniquement si l'utilisateur demande l'import de ses parties dans ETO Coach : seul le pseudo qu'il saisit leur est transmis, pour lire ses parties publiques ;
 - l'hébergeur du service : [à compléter].
 
 Certains de ces prestataires sont situés hors de l'Union européenne ; les transferts sont encadrés par les clauses contractuelles types de la Commission européenne.

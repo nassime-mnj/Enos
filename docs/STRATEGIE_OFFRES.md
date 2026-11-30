@@ -54,6 +54,17 @@ Ce qui existe déjà et que peu d'acteurs ont ensemble :
 
 Ce qui existe déjà : l'analyse de galerie et la compression manuelle. À construire : le travail de nuit (Java), le réencodage HEVC matériel, la corbeille, le rapport.
 
+### ETO Coach (deuxième raison de prendre ETO Pro, depuis la 1.133)
+
+Les échecs restent gratuits : jouer, analyser, monter des vidéos. Ce qui se vend, c'est un **résultat mesurable** : « +100 Elo en 30 jours ».
+
+1. **Le déclic est gratuit** : le joueur donne son pseudo Chess.com ou Lichess (ou joue ici), et reçoit en quelques minutes ses trois fuites d'Elo, avec ses propres positions en exemple. C'est personnel, donc partagé (carte à partager).
+2. **L'habitude est gratuite mais courte** : une séance de 5 exercices par jour sur ses propres erreurs.
+3. **Le plan complet est payant** (ETO Pro, 2,99 €/mois) : 40 parties, séances de 8, séances bonus, séances ciblées sur une fuite.
+4. **Coût de serveur : zéro.** L'analyse tourne sur le moteur embarqué. Les concurrents (bilans de partie limités de Chess.com, Aimchess, Noctie) paient des serveurs et facturent 5 à 15 € par mois.
+
+À mesurer avant d'y croire : part des joueurs qui lancent le diagnostic, part qui revient le lendemain, part qui touche une limite gratuite. Le gain en Elo affiché est une estimation, à présenter comme telle.
+
 ### Économie unitaire (ordre de grandeur, TVA 20 %)
 
 | Offre | Prix TTC | HT | Après Google Play (≈ 15 %) | Coût serveur | Marge brute |
