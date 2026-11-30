@@ -85,6 +85,21 @@ html.os header #tag{order:4}
 .hm-g .v{margin-top:-78px;font:400 15px var(--hm-pixel)!important;color:var(--hm-text);height:54px;display:flex;align-items:center}
 .hm-g .l{margin-top:22px;font:700 12px var(--hm-ui);letter-spacing:2px;color:var(--hm-muted)}
 .hm-g .s{font-size:12px;color:#6c6c76;text-align:center;min-height:1.2em}
+.hm-g .s.hot{color:#ff5a66;font-weight:700}
+/* luminosité des écrans */
+.hm-bright{margin-top:12px;padding-top:12px;border-top:1px solid var(--hm-line)}
+.hm-bh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:13px;color:var(--hm-text)}
+.hm-bh button{background:none;border:1px solid var(--hm-line);color:var(--hm-muted);border-radius:8px;width:26px;height:24px;cursor:pointer}
+.hm-bh button:hover{color:var(--hm-text);border-color:var(--hm-muted)}
+.hm-br{display:grid;grid-template-columns:minmax(90px,34%) 1fr 42px;align-items:center;gap:10px;padding:5px 0;font-size:12.5px;color:var(--hm-text)}
+.hm-br span{display:flex;flex-direction:column;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-br small{color:var(--hm-muted);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.hm-br b{text-align:right;font-variant-numeric:tabular-nums}
+.hm-br.off{opacity:.55}
+.hm-br input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:linear-gradient(90deg,#ffd60a var(--v,50%),#26262c var(--v,50%));outline:none;cursor:pointer}
+.hm-br input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,214,10,.35),0 0 10px rgba(255,214,10,.6);transition:transform .15s}
+.hm-br input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
+.hm-br input[type=range]:disabled{cursor:not-allowed;background:#26262c}
 .hm-hwfoot{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--hm-line);font-size:13px;color:var(--hm-muted)}
 .hm-hwfoot b{color:var(--hm-text);font-weight:700}
 

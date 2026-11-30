@@ -34,7 +34,9 @@
   // anim = coup UCI qui vient d'être joué : sans lui (nouvelle partie, annulation, retournement) les pièces sont simplement replacées.
   const PIECE_URL = (p) => `img/chess/${p === p.toUpperCase() ? "w" : "b"}${p.toLowerCase()}.png`;
   const pos = (sq, flip) => { const f = sq.charCodeAt(0) - 97, r = +sq[1] - 1; return [flip ? 7 - f : f, flip ? r : 7 - r]; };
-  const place = (node, sq, flip) => { const [x, y] = pos(sq, flip); node.style.transform = `translate(${x * 100}%,${y * 100}%)`; };
+  // Placement par la propriété CSS `translate` (et non `transform`) : `transform` et `scale` restent libres pour les effets (lueur, rebond
+  // d'arrivée, écrasement), qui s'appliquent alors autour du CENTRE de la pièce sans la faire sortir de sa case.
+  const place = (node, sq, flip) => { const [x, y] = pos(sq, flip); node.style.translate = `${x * 100}% ${y * 100}%`; };
 
   // Symboles de qualité de coup (style Chess.com) posés en coin de la case d'arrivée : [glyphe, couleur]. Clés = celles de chess_brain / chess_review.
   // VRAIS badges (feuille fournie : img/badges/*.png) — affichés avec un halo « HDR » (css/badges.css). B.BADGES garde glyphe + couleur (texte de secours, couleur du halo).
@@ -54,9 +56,15 @@
       for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, d = 90 + (i % 3) * 22, sp = document.createElement("i"); sp.className = "fx-sp"; sp.style.setProperty("--dx", Math.cos(a) * d + "%"); sp.style.setProperty("--dy", Math.sin(a) * d + "%"); sp.style.animationDelay = (i % 4) * 40 + "ms"; c.append(sp); }
       pulse("fx-flash", 900);
     } else if (kind === "great") { ring(0); ring(160); }
-    else if (kind === "capture") ring(0);
-    else if (kind === "tap") { ring(0); ring(110); }                                         // clic sur une case : onde + éclat
-    else if (kind === "land") { ring(0); ring(120); ring(240); }                             // arrivée d'un coup
+    else if (kind === "capture") {                                                           // prise : onde blanche + éclats orangés
+      ring(0);
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.4, d = 85 + (i % 2) * 25, sp = document.createElement("i"); sp.className = "fx-sp fx-sp-hot"; sp.style.setProperty("--dx", Math.cos(a) * d + "%"); sp.style.setProperty("--dy", Math.sin(a) * d + "%"); c.append(sp); }
+    }
+    else if (kind === "tap") ring(0);                                                        // clic sur une case : onde discrète (la case sélectionnée a sa propre animation)
+    else if (kind === "land") {                                                              // arrivée d'un coup : flash doré, onde de choc, étincelles
+      ring(0); ring(110); ring(230);
+      for (let i = 0; i < 10; i++) { const a = (i / 10 + Math.random() * 0.05) * Math.PI * 2, d = 70 + (i % 3) * 18, sp = document.createElement("i"); sp.className = "fx-sp fx-sp-gold"; sp.style.setProperty("--dx", Math.cos(a) * d + "%"); sp.style.setProperty("--dy", Math.sin(a) * d + "%"); sp.style.animationDelay = (i % 3) * 30 + "ms"; c.append(sp); }
+    }
     else if (kind === "blunder") { ring(0); pulse("fx-shake", 450); }
     else if (kind === "mate") { ring(0); ring(220); ring(440); pulse("fx-mate", 1400); }
     setTimeout(() => c.remove(), 1500);
@@ -149,15 +157,15 @@
         if (!d.on) {
           if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 7) return;
           d.on = true; try { el.setPointerCapture(e.pointerId); } catch (err) { /* pointeur déjà relâché */ }
-          st.onTap(d.from); d.n = st.nodes.get(d.from) || d.n; d.n.classList.add("drag"); if (E.vibrate) E.vibrate(5);
+          st.onTap(d.from); d.n = st.nodes.get(d.from) || d.n; d.n.classList.add("drag"); el.classList.add("dragging"); if (E.vibrate) E.vibrate(5);
         }
         const r = el.getBoundingClientRect(), cell = r.width / 8, x = (e.clientX - r.left) / cell * 100 - 50, y = (e.clientY - r.top) / cell * 100 - 50;
-        d.n.style.transform = `translate(${x}%,${y - 35}%) scale(1.3)`; over(sqAt(e)); e.preventDefault();
+        d.n.style.translate = `${x}% ${y - (e.pointerType === "mouse" ? 0 : 35)}%`; over(sqAt(e)); e.preventDefault();   // doigt : la pièce flotte au-dessus ; souris : sous le curseur
       });
       const drop = (e) => {
         const st = el._cb, d = st.dg; if (!d || e.pointerId !== d.id) return; st.dg = null; if (!d.on) return;      // simple toucher : le « click » s'en charge
         st.noClick = Date.now(); const to = e.type === "pointercancel" ? "" : sqAt(e); over(""); const o = st.sq.querySelector(".dragover"); if (o) o.classList.remove("dragover");
-        d.n.classList.remove("drag");
+        d.n.classList.remove("drag"); el.classList.remove("dragging");
         if (to && to !== d.from) { place(d.n, to, st.flip); st.onTap(to); setTimeout(() => { if (st.nodes.get(d.from) === d.n) place(d.n, d.from, st.flip); }, 60); }       // coup refusé / premove : la pièce revient
         else place(d.n, d.from, st.flip);
       };
@@ -202,9 +210,10 @@
       if (n) {
         const gone = nodes.get(to) || (n.dataset.p.toLowerCase() === "p" && from[0] !== to[0] ? nodes.get(to[0] + from[1]) : null);
         if (gone) { const gs = [...nodes].find(([, v]) => v === gone)[0]; nodes.delete(gs); gone.classList.add("cap-out"); setTimeout(() => gone.remove(), 260); B.burst(el, to, "capture"); }
-        nodes.delete(from); nodes.set(to, n); n.classList.remove("nt"); n.style.zIndex = 5; place(n, to, flip);
+        nodes.delete(from); nodes.set(to, n); n.classList.remove("nt", "landed"); n.style.zIndex = 5; place(n, to, flip);
+        void n.offsetWidth; n.classList.add("landed");                                         // rebond d'arrivée (rejoué à chaque coup)
         B.burst(el, to, "land");
-        setTimeout(() => { n.style.zIndex = ""; }, 260);
+        setTimeout(() => { n.style.zIndex = ""; }, 260); setTimeout(() => n.classList.remove("landed"), 750);
         if (n.dataset.p.toLowerCase() === "k" && Math.abs(from.charCodeAt(0) - to.charCodeAt(0)) === 2) {     // roque : la tour glisse aussi
           const rk = from[1], king = to[0] === "g", rf = (king ? "h" : "a") + rk, rt = (king ? "f" : "d") + rk, rn = nodes.get(rf);
           if (rn) { nodes.delete(rf); nodes.set(rt, rn); place(rn, rt, flip); }

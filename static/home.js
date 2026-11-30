@@ -112,6 +112,7 @@
       </article>
       <article class="hm-card hm-hw dev-ok" style="--d:1"><h3>Monitoring matériel<span class="sp" id="hm-hwt">temps réel</span></h3>
         <div class="hm-gauges">${["cpu:CPU", "gpu:GPU", "ram:RAM"].map((x) => { const [k, l] = x.split(":"); return `<div class="hm-g" id="g-${k}"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50" pathLength="100"/><circle class="fg" cx="60" cy="60" r="50" pathLength="100"/></svg><div class="v">--</div><div class="l">${l}</div><div class="s">—</div></div>`; }).join("")}</div>
+        <div class="hm-bright" id="hm-bright"><div class="hm-bh"><b>☀ Luminosité des écrans</b><button id="hm-bright-r" title="Relire les écrans">↻</button></div><div id="hm-bright-l"><div class="hm-empty">Détection des écrans…</div></div></div>
         <div class="hm-hwfoot" id="hm-hwfoot"></div></article>
       <article class="hm-card hm-day" style="--d:2"><h3>Aperçu de la journée<button id="hm-open-ag">AGENDA ›</button></h3><div id="hm-day"><div class="hm-empty">Chargement…</div></div></article>
       <article class="hm-card hm-ai" style="--d:3"><h3>IA proactive<span class="hm-led" id="hm-led"><i></i><span id="hm-ledt">active</span></span></h3>
@@ -131,6 +132,8 @@
       setTimeout(() => { sm.textContent = old; b.disabled = false; }, 2500);
     };
     $("hm-open-ag").onclick = openAgenda;
+    $("hm-bright-r").onclick = () => brightLoad(true);
+    brightLoad(false);
     $("hm-run").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; try { await J("/api/agent/run", { method: "POST" }); } catch (x) {} b.disabled = false; feedTick(); };
     $("hm-brief").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; try { await J("/api/agent/run?brief=true", { method: "POST" }); } catch (x) {} b.disabled = false; feedTick(); };
   }
@@ -176,7 +179,9 @@
       try {
         const h = await J("/api/sys/history?seconds=30");
         const cpu = last(h.cpu), gpu = last(h.gpu), ram = last(h.ram);
-        setGauge("cpu", cpu, h.cpu_mhz && last(h.cpu_mhz) ? (last(h.cpu_mhz) / 1000).toFixed(2) + " GHz" : (h.cores || []).length + " cœurs");
+        const ct = last(h.cpu_temp), cf = h.cpu_mhz && last(h.cpu_mhz) ? (last(h.cpu_mhz) / 1000).toFixed(2) + " GHz" : (h.cores || []).length + " cœurs";
+        setGauge("cpu", cpu, ct != null ? `${Math.round(ct)} °C · ${cf}` : cf);
+        const cs = $("g-cpu") && $("g-cpu").querySelector(".s"); if (cs) cs.classList.toggle("hot", ct != null && ct >= 85);
         setGauge("gpu", gpu, last(h.gpu_temp) != null ? `${Math.round(last(h.gpu_temp))} °C · ${last(h.gpu_vram_gb) ?? "?"} Go VRAM` : "indisponible");
         setGauge("ram", ram, last(h.ram_gb) != null ? last(h.ram_gb).toFixed(1) + " Go utilisés" : "");
         const f = (b) => (b == null ? "—" : b > 1048576 ? (b / 1048576).toFixed(1) + " Mo/s" : Math.round(b / 1024) + " Ko/s");
@@ -186,6 +191,29 @@
       hwBusy = false;
     }
     hwTimer = setTimeout(hwTick, 2000);
+  }
+
+  // --- luminosité des écrans : un curseur par écran (DDC/CI ou écran intégré) + « tous » ; envoi limité pendant le glissement
+  async function brightLoad(refresh) {
+    const box = $("hm-bright-l"); if (!box) return;
+    let list = [];
+    try { list = (await J("/api/sys/brightness" + (refresh ? "?refresh=true" : ""))).screens || []; }
+    catch (e) { box.innerHTML = `<div class="hm-empty">Luminosité indisponible : ${esc(e.message || "erreur")}</div>`; return; }
+    if (!list.length) { box.innerHTML = '<div class="hm-empty">Aucun écran réglable détecté.</div>'; return; }
+    const ok = list.filter((s) => s.ok), row = (id, name, sub, v, dis) => `<label class="hm-br${dis ? " off" : ""}"><span>${esc(name)}<small>${esc(sub || "")}</small></span><input type="range" min="0" max="100" step="1" value="${v ?? 0}" data-br="${id}" ${dis ? "disabled" : ""}><b>${dis ? "—" : (v ?? 0) + "%"}</b></label>`;
+    box.innerHTML = (ok.length > 1 ? row("all", "Tous les écrans", "", Math.round(ok.reduce((a, s) => a + s.value, 0) / ok.length)) : "") +
+      list.map((s) => row(s.id, s.name, s.ok ? (s.size || s.kind) : s.why, s.value, !s.ok)).join("");
+    const timers = {};
+    box.querySelectorAll("input[data-br]").forEach((inp) => {
+      const send = async () => {
+        try {
+          const r = await J("/api/sys/brightness", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ screen: inp.dataset.br, value: +inp.value }) });
+          if (inp.dataset.br === "all") (r.screens || []).forEach((s) => { const o = box.querySelector(`input[data-br="${s.id}"]`); if (o && s.ok) { o.value = s.value; o.nextElementSibling.textContent = s.value + "%"; } });
+        } catch (e) { inp.nextElementSibling.textContent = "✕"; }
+      };
+      inp.oninput = () => { inp.nextElementSibling.textContent = inp.value + "%"; inp.style.setProperty("--v", inp.value + "%"); clearTimeout(timers[inp.dataset.br]); timers[inp.dataset.br] = setTimeout(send, 120); };
+      inp.style.setProperty("--v", inp.value + "%");
+    });
   }
 
   // --- journée

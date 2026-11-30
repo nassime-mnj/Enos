@@ -45,18 +45,21 @@ with sync_playwright() as pw:
     check(snd == "function", "effets sonores Web Audio sans erreur")
 
     slide = pg.evaluate("""async () => {
-      const b = document.querySelector('#ch-board'), E = ENOS, START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+      const b = document.createElement('div'), E = ENOS; b.style.cssText = 'position:fixed;left:0;top:0;width:320px;z-index:99999'; document.body.appendChild(b);   // plateau VISIBLE : un plateau masqué n'anime rien
+      const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
       const after = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
       E.board.render(b, E.board.parse(START).m, {});
-      const img = [...b.querySelectorAll('img.pce')].find(i => i.style.transform.replace(/ /g, '') === 'translate(400%,600%)');
+      const img = [...b.querySelectorAll('img.pce')].find(i => i.style.translate === '400% 600%');
+      const top = () => img.getBoundingClientRect().top, y0 = top(), cell = b.getBoundingClientRect().height / 8;   // position de départ, rendue (comme entre deux coups réels)
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       E.board.render(b, E.board.parse(after).m, { anim: 'e2e4' });
-      const mid = new Promise(r => setTimeout(() => r(getComputedStyle(img).transform), 90));
+      const mid = new Promise(r => setTimeout(() => r((y0 - top()) / cell), 90));                 // cases parcourues à mi-chemin (0 = départ, 2 = arrivée)
       await new Promise(r => setTimeout(r, 400));
-      return { same: img.isConnected && img.style.transform.replace(/ /g, '') === 'translate(400%,400%)', mid: await mid, n: b.querySelectorAll('img.pce').length };
+      return { same: img.isConnected && img.style.translate === '400% 400%', mid: await mid, end: (y0 - top()) / cell, n: b.querySelectorAll('img.pce').length };
     }""")
     check(slide["same"] and slide["n"] == 32, "le MÊME pion glisse de e2 vers e4 (32 pièces conservées)")
     m = slide["mid"]
-    check(m not in ("none", "matrix(1, 0, 0, 1, 0, 0)"), "position intermédiaire pendant l'animation : " + m)
+    check(0.15 < m < 1.95 and abs(slide["end"] - 2) < 0.05, "position intermédiaire pendant l'animation : %.2f case(s) sur 2" % m)
 
     # ---------------------------------------------------------------- grille des modules
     pg.evaluate("ENOS.tools.show('')"); pg.click('#tabbar [data-tab="tools"]'); pg.wait_for_selector(".hub-cat")

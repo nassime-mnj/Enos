@@ -72,6 +72,7 @@
     return `<div class="sd-wins">${[[60, "1 min"], [300, "5 min"], [900, "15 min"]].map(([s, l]) => `<button data-win="${s}" class="${win === s ? "on" : ""}">${l}</button>`).join("")}<span class="sd-note">Un point toutes les 2 s · l'historique se remplit tant que ce panneau est ouvert</span></div>
     <div class="cb-grid sd-charts">
       ${chart({ title: "Processeur", sub: " charge totale", data: h, series: [{ key: "cpu", label: "CPU", color: C.red }], max: 100, fmt: pct, axis: ax, extra: `<div class="sd-cores-h">Charge par cœur logique (${(h.cores || []).length})</div><div class="sd-cores">${cores}</div>` })}
+      ${chart({ title: "Température du processeur", sub: lastv("cpu_temp") == null ? " lancez LibreHardwareMonitor (serveur web activé) pour l'afficher" : "", data: h, series: [{ key: "cpu_temp", label: "CPU", color: C.red }], max: 100, fmt: tmp, axis: ax })}
       ${chart({ title: "Fréquence du processeur", data: h, series: [{ key: "cpu_mhz", label: "Fréquence", color: C.amber }], max: "auto", floor: 1000, fmt: mhz, axis: ax })}
       ${chart({ title: "Mémoire RAM", sub: ` ${num(lastv("ram_gb"), 1)} Go · échange ${num(lastv("swap_gb"), 1)} Go`, data: h, series: [{ key: "ram", label: "RAM", color: C.violet }], max: 100, fmt: pct, axis: ax })}
       ${chart({ title: "GPU", sub: " charge et VRAM", data: h, series: [{ key: "gpu", label: "Charge", color: C.red }, { key: "gpu_mem", label: "VRAM", color: C.blue }], max: 100, fmt: pct, axis: ax })}

@@ -90,6 +90,7 @@ import nasko_loopback
 import nasko_apimon
 import nasko_sysctl
 import nasko_sysmon
+import nasko_brightness
 import nasko_diag
 import nasko_godotdiag
 import nasko_sync
@@ -3988,6 +3989,25 @@ class GodotProject(BaseModel):
 @app.get("/api/sys/history", dependencies=_LOCAL)
 def sys_history(seconds: int = 300):
     return nasko_sysmon.sampler.history(seconds)
+
+
+# --- luminosité des écrans (DDC/CI pour les écrans externes, WMI pour l'écran d'un portable) : réservé à ce PC
+class Brightness(BaseModel):
+    screen: str = "all"
+    value: int
+
+
+@app.get("/api/sys/brightness", dependencies=_LOCAL)
+def sys_brightness(refresh: bool = False):
+    return {"screens": nasko_brightness.screens(refresh)}
+
+
+@app.post("/api/sys/brightness", dependencies=_LOCAL)
+def sys_brightness_set(b: Brightness):
+    try:
+        return {"screens": nasko_brightness.set_brightness(b.screen, b.value)}
+    except (ValueError, RuntimeError) as e:
+        raise HTTPException(400, str(e))
 
 
 @app.post("/api/sys/diag", dependencies=_LOCAL)

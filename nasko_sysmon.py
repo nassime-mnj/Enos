@@ -20,7 +20,7 @@ log = logging.getLogger("nasko.sysmon")
 INTERVAL = 2.0
 SIZE = 450
 IDLE_STOP = 120.0
-KEYS = ("cpu", "cpu_mhz", "ram", "ram_gb", "swap_gb", "net_down", "net_up", "disk_r", "disk_w", "gpu", "gpu_mem", "gpu_temp", "gpu_w", "gpu_mhz", "gpu_vram_gb")
+KEYS = ("cpu", "cpu_mhz", "cpu_temp", "ram", "ram_gb", "swap_gb", "net_down", "net_up", "disk_r", "disk_w", "gpu", "gpu_mem", "gpu_temp", "gpu_w", "gpu_mhz", "gpu_vram_gb")
 
 
 class Sampler:
@@ -77,6 +77,12 @@ class Sampler:
             row.update(gpu=g["util"], gpu_temp=g["temp"], gpu_w=g["watts"], gpu_mhz=g["mhz"],
                        gpu_mem=round(g["mem_used_mb"] / g["mem_total_mb"] * 100, 1) if g.get("mem_total_mb") else None,
                        gpu_vram_gb=round(g["mem_used_mb"] / 1024, 2) if g.get("mem_used_mb") is not None else None)
+        try:                                                        # température CPU : LibreHardwareMonitor (Windows ne l'expose pas sans pilote)
+            lhm = nasko_sysctl._cached("lhm", 2.0, nasko_sysctl._lhm, neg_ttl=30.0)
+            if lhm and lhm.get("cpu_temp") is not None:
+                row["cpu_temp"] = round(lhm["cpu_temp"], 1)
+        except Exception:                                           # noqa: BLE001
+            pass
         with self._lock:
             self._rows.append(row)
             self._cores = [round(c) for c in cores]
@@ -91,7 +97,7 @@ class Sampler:
         out = {"t": [round(r["t"], 1) for r in rows], "cores": cores, "interval": INTERVAL}
         for k in KEYS:
             out[k] = [r.get(k) for r in rows]
-        out["stats"] = {k: _stats(out[k]) for k in ("cpu", "ram", "gpu", "gpu_temp", "gpu_w", "gpu_mem")}
+        out["stats"] = {k: _stats(out[k]) for k in ("cpu", "cpu_temp", "ram", "gpu", "gpu_temp", "gpu_w", "gpu_mem")}
         return out
 
 
