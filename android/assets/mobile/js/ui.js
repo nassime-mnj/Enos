@@ -116,6 +116,7 @@
     if (U.closeSheet()) return true;
     for (const h of (E.backHandlers || [])) { try { if (h()) return true; } catch (e) { /* un module ne doit pas bloquer le retour */ } }
     if (E.codelab && E.codelab.back && E.codelab.back()) return true;
+    if (E.academy && E.academy.back && E.academy.back()) return true;
     const open = E.$$(".subview").find((x) => !x.hidden);
     if (open) { E.emit("tools-back"); return true; }
     if (index !== 0) { U.go(0); return true; }

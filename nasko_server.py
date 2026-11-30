@@ -34,6 +34,8 @@ import nasko_pdf
 import nasko_receipts
 import nasko_studio
 import nasko_syllabus
+import nasko_academy
+import nasko_animsetup
 import subs_analyzer
 import nasko_roles
 import nasko_cloud
@@ -1252,7 +1254,7 @@ def ping():
 
 
 _VENDOR = {"codemirror.bundle.js": "codemirror.bundle.js", "wavesurfer.min.js": "wavesurfer.min.js", "wavesurfer.regions.min.js": "wavesurfer.regions.min.js"}
-_STATIC_FILES = {"chess_ui.js": "text/javascript", "crashlog.js": "text/javascript", "chess_ui.css": "text/css", "subs.js": "text/javascript", "subs.css": "text/css", "roles.js": "text/javascript", "cloud.js": "text/javascript", "gaming.js": "text/javascript", "depot.js": "text/javascript", "depot.css": "text/css", "updatebar.js": "text/javascript", "updatebar.css": "text/css", "roles.css": "text/css", "accent.css": "text/css", "tour.js": "text/javascript", "tour.css": "text/css", "deeplink.js": "text/javascript", "pair.js": "text/javascript", "pair.css": "text/css", "onboarding.js": "text/javascript", "onboarding.css": "text/css", "home.js": "text/javascript", "home.css": "text/css", "agenda.js": "text/javascript", "agenda.css": "text/css", "study.js": "text/javascript", "learn_launch.js": "text/javascript", "purge_launch.js": "text/javascript", "purge.js": "text/javascript", "scan_launch.js": "text/javascript", "study.css": "text/css", "cm_base.css": "text/css", "theme.js": "text/javascript", "team.js": "text/javascript", "team.css": "text/css", "themes.css": "text/css", "theme_coreboard.css": "text/css", "sysdash.js": "text/javascript", "sysdash.css": "text/css", "sysdiag.js": "text/javascript", "motion.js": "text/javascript", "motion.css": "text/css", "sec.js": "text/javascript", "security.js": "text/javascript", "security.css": "text/css", "f6.js": "text/javascript", "f6.css": "text/css", "power.js": "text/javascript",
+_STATIC_FILES = {"chess_ui.js": "text/javascript", "crashlog.js": "text/javascript", "chess_ui.css": "text/css", "subs.js": "text/javascript", "subs.css": "text/css", "roles.js": "text/javascript", "cloud.js": "text/javascript", "gaming.js": "text/javascript", "depot.js": "text/javascript", "depot.css": "text/css", "updatebar.js": "text/javascript", "updatebar.css": "text/css", "roles.css": "text/css", "accent.css": "text/css", "tour.js": "text/javascript", "tour.css": "text/css", "deeplink.js": "text/javascript", "pair.js": "text/javascript", "pair.css": "text/css", "onboarding.js": "text/javascript", "onboarding.css": "text/css", "home.js": "text/javascript", "home.css": "text/css", "agenda.js": "text/javascript", "agenda.css": "text/css", "study.js": "text/javascript", "learn_launch.js": "text/javascript", "animsetup.js": "text/javascript", "purge_launch.js": "text/javascript", "purge.js": "text/javascript", "scan_launch.js": "text/javascript", "study.css": "text/css", "cm_base.css": "text/css", "theme.js": "text/javascript", "team.js": "text/javascript", "team.css": "text/css", "themes.css": "text/css", "theme_coreboard.css": "text/css", "sysdash.js": "text/javascript", "sysdash.css": "text/css", "sysdiag.js": "text/javascript", "motion.js": "text/javascript", "motion.css": "text/css", "sec.js": "text/javascript", "security.js": "text/javascript", "security.css": "text/css", "f6.js": "text/javascript", "f6.css": "text/css", "power.js": "text/javascript",
                  "imgproc.js": "text/javascript", "imgproc.css": "text/css", "anim.js": "text/javascript", "anim.css": "text/css",
                  "sync.js": "text/javascript", "sync.css": "text/css", "chill.js": "text/javascript", "chill.css": "text/css", "voicemod.js": "text/javascript", "voicemod.css": "text/css",
                  "tabs.js": "text/javascript", "tabs.css": "text/css", "env.js": "text/javascript", "env.css": "text/css", "audio.js": "text/javascript", "audio.css": "text/css", "compress.js": "text/javascript", "compress.css": "text/css", "pdfed.js": "text/javascript", "pdfed.css": "text/css", "studio.js": "text/javascript", "studio.css": "text/css", "syllabus.js": "text/javascript", "syllabus.css": "text/css", "quick.js": "text/javascript", "background.js": "text/javascript", "background.css": "text/css", "quick.css": "text/css", "quicklib.js": "text/javascript", "talk.js": "text/javascript", "talk.css": "text/css", "colis.js": "text/javascript", "colis.css": "text/css", "search.js": "text/javascript", "search.css": "text/css",
@@ -6483,6 +6485,61 @@ def static_ext(lib: str, path: str):
     if not full.startswith(base + os.sep) or ext not in _EXT_MIME or not os.path.isfile(full):
         raise HTTPException(404)
     return FileResponse(full, media_type=_EXT_MIME[ext], headers={"Cache-Control": "public, max-age=86400"})
+
+
+_ACAD_MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json"}
+
+
+@app.get("/static/academy/{path:path}")
+def static_academy(path: str):
+    """Code Academy (cours, animations, exercices) : fichiers de static/academy/, chemin résolu strictement dans le dossier."""
+    path = path or "index.html"
+    if "\x00" in path or "\\" in path:
+        raise HTTPException(404)
+    base = os.path.realpath(resource_path("static", "academy"))
+    full = os.path.realpath(os.path.join(base, path))
+    ext = os.path.splitext(full)[1].lower()
+    if not full.startswith(base + os.sep) or ext not in _ACAD_MIME or not os.path.isfile(full):
+        raise HTTPException(404)
+    return FileResponse(full, media_type=_ACAD_MIME[ext], headers={"Cache-Control": "no-cache"})
+
+
+@app.post("/api/animsetup/run", dependencies=_LOCAL)
+async def animsetup_run():
+    """Setup Animation : ouvre le sélecteur de dossier natif puis range chaque fichier dans un sous-dossier portant son nom."""
+    try:
+        path = await asyncio.to_thread(nasko_devmanager.pick_folder, "Setup Animation : choisis le dossier à ranger (un sous-dossier par fichier)")
+    except nasko_devmanager.DevError as e:
+        raise HTTPException(400, str(e))
+    if not path:
+        return {"cancelled": True}
+    try:
+        return {"cancelled": False, **await asyncio.to_thread(nasko_animsetup.organize, path)}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/academy/status", dependencies=_LOCAL)
+def academy_status():
+    return nasko_academy.status()
+
+
+@app.post("/api/academy/run", dependencies=_LOCAL)
+async def academy_run(request: Request):
+    b = await request.json()
+    return await asyncio.to_thread(nasko_academy.run, str(b.get("lang", "")), str(b.get("code", "")), str(b.get("stdin", ""))[:20000])
+
+
+@app.post("/api/academy/trace", dependencies=_LOCAL)
+async def academy_trace(request: Request):
+    b = await request.json()
+    return await asyncio.to_thread(nasko_academy.trace_python, str(b.get("code", "")))
+
+
+@app.post("/api/academy/vscode", dependencies=_LOCAL)
+async def academy_vscode(request: Request):
+    b = await request.json()
+    return await asyncio.to_thread(nasko_academy.open_vscode, str(b.get("lang", "")), str(b.get("code", "")), str(b.get("name", "")))
 
 
 _LEARN_MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2"}
