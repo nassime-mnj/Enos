@@ -139,6 +139,7 @@ setTimeout(()=>postMessage({out:_o.join('\\n')+(_o.length?'\\n':''),err:_e}),300
   const key = (les) => lang + ":" + les.id;
   function setView(v) {
     view = v; $$("#act button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+    document.body.classList.toggle("v-piscine", v === "piscine");
     disposeEditors(); stopPlay(); renderSide(); renderWork();
   }
   function renderLangs() {
@@ -147,6 +148,7 @@ setTimeout(()=>postMessage({out:_o.join('\\n')+(_o.length?'\\n':''),err:_e}),300
   }
   function renderSide() {
     const s = $("#side");
+    if (view === "piscine") { if (window.PISCINE) window.PISCINE.side(s); return; }   // parcours Piscine : piscine.js
     if (view === "learn") {
       const d = L().filter((x) => P.done[key(x)]).length;
       s.innerHTML = `<h3>Parcours ${esc(A.langs.find((l) => l.id === lang).n)} · ${d}/${L().length}</h3>
@@ -166,6 +168,7 @@ setTimeout(()=>postMessage({out:_o.join('\\n')+(_o.length?'\\n':''),err:_e}),300
   }
   function renderWork() {
     const w = $("#work");
+    if (view === "piscine") return window.PISCINE ? window.PISCINE.work() : (w.innerHTML = "");
     if (view === "learn") return cur ? lessonView() : (w.innerHTML = learnHome());
     if (view === "compile") return compileView();
     if (view === "lab") return labView();
@@ -443,11 +446,11 @@ setTimeout(()=>postMessage({out:_o.join('\\n')+(_o.length?'\\n':''),err:_e}),300
     if (view !== "learn" || !PL.st || !$("#b-play") || /INPUT|TEXTAREA/.test((e.target || {}).tagName) || (e.target.closest && e.target.closest(".monaco-editor"))) return;
     if (e.key === "ArrowRight") { stopPlay(); goStep(PL.i + 1); } else if (e.key === "ArrowLeft") { stopPlay(); goStep(PL.i - 1); } else if (e.key === " ") { e.preventDefault(); play(); }
   });
-  $("#act").onclick = (e) => { const b = e.target.closest("button[data-v]"); if (!b) return; if (b.dataset.v === "learn" && view === "learn") cur = null; setView(b.dataset.v); };
+  $("#act").onclick = (e) => { const b = e.target.closest("button[data-v]"); if (!b) return; if (b.dataset.v === "learn" && view === "learn") cur = null; if (b.dataset.v === "piscine" && view === "piscine" && window.PISCINE) { window.PISCINE.home(); renderSide(); return; } setView(b.dataset.v); };
   $("#b-set").onclick = settings;
   if (par) { const c = $("#close"); c.hidden = false; c.onclick = () => par.postMessage({ enos: "learn-close" }, "*"); }
   header(); renderLangs(); loadTools(); setView("learn");
   // lien direct : #python/func (ou #c/ptr/exercice)
   { const h = location.hash.slice(1).split("/"); const i = h[0] && A.lessons[h[0]] ? A.lessons[h[0]].findIndex((x) => x.id === h[1]) : -1; if (i >= 0) { lang = h[0]; P.lang = lang; renderLangs(); openLesson(i); if (h[2]) { PL.tab = h[2]; lessonView(); } } }
-  window.ACADEMY = { P, api, runCode };
+  window.ACADEMY = { P, api, runCode, $, $$, esc, md, toast, confetti, addXP, mkEditor, ensureMonaco, disposeEditors, ls, MOBILE, setView, renderSide, view: () => view };
 })();

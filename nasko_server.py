@@ -35,6 +35,7 @@ import nasko_receipts
 import nasko_studio
 import nasko_syllabus
 import nasko_academy
+import nasko_piscine
 import nasko_animsetup
 import subs_analyzer
 import nasko_roles
@@ -6560,6 +6561,31 @@ async def academy_trace(request: Request):
 async def academy_vscode(request: Request):
     b = await request.json()
     return await asyncio.to_thread(nasko_academy.open_vscode, str(b.get("lang", "")), str(b.get("code", "")), str(b.get("name", "")))
+
+
+# Piscine C/Unix : le contenu (sujets, corrections, tests) est privé et reste hors du dépôt, dans ~/ENOS_Academy/piscine_gb (voir nasko_piscine.py).
+@app.get("/api/academy/piscine", dependencies=_LOCAL)
+async def academy_piscine():
+    return await asyncio.to_thread(nasko_piscine.catalog)
+
+
+@app.post("/api/academy/piscine/judge", dependencies=_LOCAL)
+async def academy_piscine_judge(request: Request):
+    b = await request.json()
+    return await asyncio.to_thread(nasko_piscine.judge_api, b.get("id", ""), b.get("files") or {})
+
+
+@app.post("/api/academy/piscine/format", dependencies=_LOCAL)
+async def academy_piscine_format(request: Request):
+    b = await request.json()
+    f = b.get("files") if isinstance(b.get("files"), dict) else {}
+    return await asyncio.to_thread(nasko_piscine.clang_format, f)
+
+
+@app.post("/api/academy/piscine/pdf", dependencies=_LOCAL)
+async def academy_piscine_pdf(request: Request):
+    b = await request.json()
+    return await asyncio.to_thread(nasko_piscine.open_pdf, b.get("id", ""))
 
 
 _LEARN_MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2"}

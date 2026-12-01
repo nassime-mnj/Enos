@@ -1,0 +1,41 @@
+/* Piscine C/Unix (piscine.js) : s'appuie sur les variables et composants de academy.css */
+#act button[hidden]{display:none}
+body.v-piscine #langs{visibility:hidden}
+.psc-q{width:100%;box-sizing:border-box;background:var(--bg3);border:1px solid var(--line);border-radius:7px;color:var(--tx);padding:6px 8px;margin:0 0 8px}
+.psc-q:focus{outline:none;border-color:var(--acc2)}
+.psc-g{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 4px 7px;margin-top:4px;font-weight:700;font-size:12.5px;color:var(--tx);cursor:pointer}
+.psc-g:hover{color:var(--acc)}
+.psc-g .meta{font-weight:400;font-size:11px;color:var(--mut);flex:none}
+.chap.psc-l1 .num{border-color:var(--warn);color:var(--warn)}
+.chap.psc-l2 .num{background:var(--ok);color:#00110a;border-color:var(--ok)}
+.chap.psc-l3 .num{background:var(--acc2);color:#00110a;border-color:var(--acc2)}
+.psc-exam{border:1px solid var(--warn);border-radius:9px;padding:8px 10px;margin:0 0 10px;color:var(--warn);font-size:12.5px;line-height:1.7}
+.psc-bar{position:relative;height:9px}
+.psc-bar b{position:absolute;left:0;top:0;bottom:0;background:var(--acc2);border-radius:inherit}
+.psc-day{display:grid;grid-template-columns:54px minmax(0,1fr) 110px 44px 72px;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid var(--line)}
+.psc-day .bar{width:auto;height:7px}
+.psc-day .meta{font-size:11.5px;color:var(--mut)}
+.psc-day.done b{color:var(--ok)}
+.psc-chrono{float:right;font:600 14px var(--mono);color:var(--acc2);border:1px solid var(--line);border-radius:7px;padding:1px 8px}
+.psc-ex{grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr)}
+.psc-ed{display:flex;flex-direction:column}
+.psc-ed .psc-files{flex:none;padding:0 6px}
+.psc-ed .psc-files button{padding:6px 12px;font:12.5px var(--mono)}
+.psc-ed .psc-host{position:relative;flex:1;min-height:0}
+.psc-ed .ctl{position:static;flex:none}
+.psc-panel .md h3:first-child{margin-top:0}
+.psc-panel code{background:var(--bg3);border-radius:4px;padding:0 4px;font:12.5px var(--mono)}
+.psc-hint{border-left:3px solid var(--warn);background:var(--bg3);border-radius:0 8px 8px 0;padding:8px 10px;margin-top:10px}
+.psc-note{color:var(--acc2);margin:0 0 10px}
+.psc-err{color:#ffb3c0;white-space:pre-wrap;max-height:46vh}
+.psc-why{color:var(--warn);font-family:"Segoe UI",system-ui,sans-serif;margin-top:4px}
+.psc-diff{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.psc-diff>div{min-width:0}
+.psc-diff pre{background:#06080a;border:1px solid var(--line);border-radius:7px;padding:6px 8px;margin:2px 0 0;white-space:pre;overflow:auto;max-height:220px;color:var(--tx)}
+.psc-diff .ws{color:var(--bad);font-style:normal;opacity:.75}
+.psc-stderr{color:var(--mut);white-space:pre-wrap;margin:6px 0 0;font:12px var(--mono)}
+.test.warn{border-left:3px solid var(--warn)}
+.psc-style{cursor:pointer;font-family:"Segoe UI",system-ui,sans-serif}
+.psc-style:hover{outline:1px solid var(--line)}
+.psc-style .tag{font-size:11px;padding:0 7px}
+.psc-panel .opt{display:block;width:100%;text-align:left}

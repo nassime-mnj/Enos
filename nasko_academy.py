@@ -72,7 +72,7 @@ def tools() -> dict:
     now = time.time()
     if now - _cache["t"] < 30 and _cache["v"]:
         return _cache["v"]
-    ms = [r"C:\msys64\ucrt64\bin", r"C:\msys64\mingw64\bin", r"C:\mingw64\bin", r"C:\MinGW\bin"]
+    ms = [r"C:\msys64\ucrt64\bin", r"C:\msys64\mingw64\bin", r"C:\msys64\usr\bin", r"C:\mingw64\bin", r"C:\MinGW\bin"]
     gcc = _first("gcc", "cc", *[os.path.join(d, "gcc.exe") for d in ms])
     gpp = _first("g++", "c++", *[os.path.join(d, "g++.exe") for d in ms])
     if not gcc or not gpp:                                   # pas de gcc : on se rabat sur le compilateur de Visual Studio Build Tools (cl.exe)
