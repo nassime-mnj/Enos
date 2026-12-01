@@ -116,12 +116,13 @@ setTimeout(()=>postMessage({out:_o.join('\\n')+(_o.length?'\\n':''),err:_e}),300
   }
   async function runCode(lang, code, stdin) {
     if (lang === "js") return runJS(code, stdin);
+    if (lang === "sql") { code = (stdin ? stdin + "\n" : "") + code; stdin = ""; }   // SQL : l'« entrée » d'un test est le script qui prépare les tables
     if (MOBILE) { try { return await HOST.run(lang, code, stdin || ""); } catch (e) { return { ok: false, phase: "run", stdout: "", stderr: "Exécution impossible : " + e.message, missing: true }; } }
     try { return await api("/api/academy/run", { lang, code, stdin: stdin || "" }); } catch (e) { return { ok: false, phase: "setup", stdout: "", stderr: "Serveur ENOS injoignable : ouvre la page depuis ENOS. (" + e.message + ")", missing: true }; }
   }
   let TOOLS = {};
   async function loadTools() {
-    if (MOBILE) { const up = !!(HOST.online && HOST.online()); TOOLS = { python: up, c: up, cpp: up, java: up, shell: up, js: true, vscode: false }; }
+    if (MOBILE) { const up = !!(HOST.online && HOST.online()); TOOLS = { python: up, c: up, cpp: up, java: up, shell: up, sql: up, js: true, vscode: false }; }
     else { try { TOOLS = await api("/api/academy/status"); } catch (e) { TOOLS = {}; } }
     TOOLS.js = true;
     $("#st-tools").innerHTML = A.langs.map((l) => `<span class="t ${TOOLS[l.id] ? "on" : ""}" title="${TOOLS[l.id] ? "exécution réelle" : "outil absent : correction statique seulement"}">${l.n} ${TOOLS[l.id] ? "✓" : "✗"}</span>`).join(" ") + ` <span class="t ${TOOLS.vscode ? "on" : ""}">VS Code ${TOOLS.vscode ? "✓" : "✗"}</span>`;
@@ -229,7 +230,7 @@ setTimeout(()=>postMessage({out:_o.join('\\n')+(_o.length?'\\n':''),err:_e}),300
       return `<div class="frame"><b>${esc(f.n)}()</b>${vars}</div>`;
     }).join("");
     const hp = Object.keys(sn.heap).map((n) => `<div class="hobj"><b style="color:var(--warn)">${esc(n)}</b> → ${esc(sn.heap[n])}</div>`).join("");
-    const T = lang === "shell" ? ["Variables du script", "Fichiers et tubes"] : lang === "js" ? ["Pile d'appels (call stack)", "Tas et files d'événements"] : ["Pile (stack)", "Tas (heap)"];
+    const T = lang === "shell" ? ["Variables du script", "Fichiers et tubes"] : lang === "sql" ? ["Repères", "Tables et résultats"] : lang === "js" ? ["Pile d'appels (call stack)", "Tas et files d'événements"] : ["Pile (stack)", "Tas (heap)"];
     return `<div class="mem"><div><h4>${T[0]}</h4><div class="stack">${fr}</div></div>${hp || sn.s.h ? `<div class="heap"><h4>${T[1]}</h4>${hp || '<span class="muted" style="font-size:12px">vide</span>'}</div>` : ""}</div>`;
   }
   function goStep(i) {
@@ -317,10 +318,10 @@ setTimeout(()=>postMessage({out:_o.join('\\n')+(_o.length?'\\n':''),err:_e}),300
       const miss = (ex.checks || []).filter((c) => !new RegExp(c[0], "m").test(code));
       if (TOOLS[lang]) {
         for (const t of ex.tests) {
-          const r = await runCode(lang, code, t.in);
+          const r = await runCode(lang, t.after ? code.replace(/\s+$/, "") + (/;\s*$/.test(code) ? "" : ";") + "\n" + t.after : code, t.in);
           if (r.phase === "compile" || r.phase === "setup") { compErr = r.stderr; break; }
           ran++; const good = r.ok && norm(r.stdout) === norm(t.out); if (good) pass++;
-          html += `<div class="test ${good ? "ok" : "ko"}"><b>${good ? "✓" : "✗"}</b><div>${t.in ? `entrée : <code>${esc(t.in.replace(/\n/g, "↵"))}</code><br>` : ""}attendu : <code>${esc(norm(t.out).replace(/\n/g, "↵"))}</code>${good ? "" : `<pre>obtenu : ${esc(norm(r.stdout).replace(/\n/g, "↵") || "(rien)")}${r.stderr ? "\n" + esc(r.stderr.slice(0, 300)) : ""}</pre>`}</div></div>`;
+          html += `<div class="test ${good ? "ok" : "ko"}"><b>${good ? "✓" : "✗"}</b><div>${t.in ? `${lang === "sql" ? "tables" : "entrée"} : <code>${esc(t.in.replace(/\n/g, "↵"))}</code><br>` : ""}${t.after ? `vérification : <code>${esc(t.after.replace(/\n/g, "↵"))}</code><br>` : ""}attendu : <code>${esc(norm(t.out).replace(/\n/g, "↵"))}</code>${good ? "" : `<pre>obtenu : ${esc(norm(r.stdout).replace(/\n/g, "↵") || "(rien)")}${r.stderr ? "\n" + esc(r.stderr.slice(0, 300)) : ""}</pre>`}</div></div>`;
         }
       }
       const all = !compErr && ran > 0 && pass === ran, stat = !TOOLS[lang] && !miss.length;

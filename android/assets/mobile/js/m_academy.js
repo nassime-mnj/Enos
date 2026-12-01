@@ -4,7 +4,7 @@
 // Python, C, C++, Java et Shell passent par le serveur cloud (même bac à sable que CodeLab : Modules → Cloud pour se connecter).
 (() => {
   const E = window.ENOS, A = (E.academy = E.academy || {});
-  const SERVER = { python: "python", c: "c", cpp: "cpp", java: "java", shell: "shell" };
+  const SERVER = { python: "python", c: "c", cpp: "cpp", java: "java", shell: "shell", sql: "sql" };
   let box = null;
   A.online = () => !!(E.cloud && E.cloud.loggedIn && E.cloud.loggedIn());
   A.run = async (lang, code, stdin) => {
@@ -30,10 +30,10 @@
   A.back = () => { if (!box) return false; A.close(); return true; };       // bouton retour d'Android (voir ui.js)
   window.addEventListener("message", (e) => { if (box && e.data && e.data.enos === "learn-close" && box.contains && e.source === box.querySelector("iframe").contentWindow) A.close(); });
   E.suite.register({
-    id: "academy", group: "dev", title: "Code Academy", sub: "Cours animés Python · C · C++ · Java · JS · Shell",
+    id: "academy", group: "dev", title: "Code Academy", sub: "Cours animés Python · C · C++ · Java · JS · Shell · SQL",
     icon: '<path d="M16 18l6-6-6-6"/><path d="M8 6l-6 6 6 6"/><path d="M14 4l-4 16"/>',
     build(el) {
-      el.innerHTML = `<div class="card"><h3>Code Academy</h3><p class="muted">69 chapitres courts pour devenir expert : le code s'exécute pas à pas avec la mémoire animée, la compilation est expliquée en direct, puis des exercices corrigés automatiquement. JavaScript tourne sur le téléphone ; les autres langages utilisent le serveur cloud.</p><button class="btn" id="ac-go">Ouvrir Code Academy</button></div>`;
+      el.innerHTML = `<div class="card"><h3>Code Academy</h3><p class="muted">79 chapitres courts pour devenir expert : le code s'exécute pas à pas avec la mémoire animée, la compilation est expliquée en direct, puis des exercices corrigés automatiquement. JavaScript tourne sur le téléphone ; les autres langages utilisent le serveur cloud.</p><button class="btn" id="ac-go">Ouvrir Code Academy</button></div>`;
       el.querySelector("#ac-go").onclick = () => A.open();
     },
     onShow() { A.open(); },
