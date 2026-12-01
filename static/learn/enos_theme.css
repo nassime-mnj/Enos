@@ -77,6 +77,8 @@ html.enostheme.et-enter #app{animation:etEnter 1.6s ease-out}
 html.etotheme{--red:#1aa3ff;--red2:#5cc8ff;--halo:#3ab8ff55;--et-cut:13px}
 html.etotheme body{background:#eaf6ff}
 html.etotheme #app{background:linear-gradient(180deg,#8fd3ff 0%,#c9ecff 32%,#f4fbff 62%,#ffffff 100%);color:#0d2a45}
+/* messages et feuilles du bas gardent leur fond sombre : leur texte reste clair (sinon bleu nuit sur noir, illisible) */
+html.etotheme :is(.toast,.sheet){color:#ececef}
 /* rayons de soleil azur qui tournent lentement + nuages qui dérivent */
 html.etotheme #app::before{content:"";position:fixed;left:50%;top:-60vh;width:220vmax;height:220vmax;margin-left:-110vmax;pointer-events:none;z-index:-1;opacity:.55;mix-blend-mode:screen;
   background:repeating-conic-gradient(from 0deg at 50% 50%,#ffffff00 0deg 7deg,#bfe9ff55 9deg 12deg,#ffffff00 14deg 22deg);animation:etoRays 60s linear infinite;mask-image:radial-gradient(circle at 50% 50%,#000 8%,#0000 42%)}

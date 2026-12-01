@@ -70,3 +70,16 @@ html.ingame #tool-defis>.suite-body{flex:1 0 auto;display:flex;flex-direction:co
 html.ingame #df-game{flex:1 0 auto}
 html.ingame #df-game>.card{margin-block:auto}
 html.ingame .foot-pad{display:none}
+
+/* ---------------------------------------------------------------- ETO COACH : séance d'exercices en plein écran (html.incoach-ses, posé par m_coach.js)
+   Même principe que la scène de jeu : plateau bord à bord, ETO et sa bulle à hauteur fixe, une ligne de boutons, rien à faire défiler. */
+html.incoach-ses #tabbar,html.incoach-ses #top,html.incoach-ses .foot-pad,html.incoach-ses #tool-coach>.back{display:none}
+html.incoach-ses #tool-coach{flex:1 0 auto;padding-top:var(--safe-t);gap:0}
+html.incoach-ses #tool-coach>.suite-body{flex:1 0 auto;display:flex;flex-direction:column}
+html.incoach-ses .co{--bw:min(100vw,calc(100dvh - 270px));gap:8px;margin-block:auto;padding-bottom:6px}
+html.incoach-ses #co-board{width:var(--bw);max-width:none;margin:0 0 0 calc(50% - var(--bw)/2);border-radius:0}
+html.incoach-ses .co-bwrap{padding:0}
+html.incoach-ses #co-btns{flex-wrap:nowrap;gap:6px;min-height:46px}
+html.incoach-ses #co-btns .btn{flex:1 1 0;min-width:0;height:46px;padding:0 4px;font-size:11.5px;letter-spacing:.8px;white-space:nowrap}
+/* dans l'ambiance d'ETO, le retour « ◂ MODULES » et la traînée des coups prennent ses couleurs */
+html.incoach #tool-coach>.back{color:#0d2a45;background:#ffffffd9;border-color:#9fdff0}

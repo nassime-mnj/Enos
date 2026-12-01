@@ -6,7 +6,7 @@ Réponds et rédige en **français** (interface, commentaires, rapports). Livre 
 ## Où en est le code
 - Tout le travail récent est sur la branche **`ccr-a6e76697-f4pk5u`** (pas encore fusionnée dans `main`) :
   `git fetch origin && git checkout ccr-a6e76697-f4pk5u`
-- Version : `android/version.txt` (= n° de build ; l'APK s'appelle 1.(n+1)). Journal détaillé de chaque version : **`android/MOBILE.md`** (lire les entrées 1.117 → 1.135 pour le contexte récent).
+- Version : `android/version.txt` (= n° de build ; l'APK s'appelle 1.(n+1)). Journal détaillé de chaque version : **`android/MOBILE.md`** (lire les entrées 1.117 → 1.136 pour le contexte récent).
 - APK : construit par la CI à chaque push (`.github/workflows/mobile-apk.yml`), publié en pré-release `mobile-test` → `ENOS-test.apk` ; `assets/build_info.txt` (généré par la CI) contient la branche et le commit.
 - Mise à jour web sans réinstaller : `WebUpdater.java` superpose les fichiers web depuis GitHub (compare le commit de l'APK à celui de la branche).
 
@@ -39,5 +39,5 @@ Réponds et rédige en **français** (interface, commentaires, rapports). Livre 
 - ElevenLabs : compte gratuit (≈ 1 400 caractères restants sur le mois en cours). La clé est sur le PC du propriétaire (`nasko_config.json`) ; ne jamais lancer de génération payante sans son accord.
 - Les musiques fournies (Rocket League, FNAF, Chainsaw Man, « fish ») sont pour un usage perso : à remplacer avant toute diffusion publique.
 - Site DualPulse : nouvelle version « machine qui se construit seule » (`static/js/assembly.js`) poussée mais **pas encore déployée**.
-- ETO Coach : tester l'import Chess.com / Lichess sur un vrai téléphone (jamais exécuté contre les vrais services) ; rappel quotidien par notification à faire.
+- ETO Coach : tester l'import Chess.com / Lichess sur un vrai téléphone (jamais exécuté contre les vrais services) et confirmer la vitesse d'analyse avec le moteur natif (la 1.136 ajoute un contrôle du moteur et un repli WASM, non vérifiés sur appareil) ; rappel quotidien par notification à faire.
 - Anciens chantiers : jeux vague 2 (ping-pong, basket), lot 6 (Forge Edu, Chess Edit Engine, Godot QA).

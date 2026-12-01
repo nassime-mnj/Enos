@@ -60,6 +60,8 @@
     return ready;
   }
   L.start = start;
+  /** arrête le moteur courant ; le prochain appel en relance un (o : {forceWasm} pour quitter le moteur natif s'il ne répond pas) */
+  L.restart = (o) => { const w = worker; worker = null; ready = null; if (o) Object.assign(L, o); try { if (w) w.terminate(); } catch (e) { /* déjà arrêté */ } };
 
   // power 1..100 -> Skill Level 0..20 et temps de réflexion
   const skillOf = (power) => Math.max(0, Math.min(20, Math.round(((power || 50) - 1) / 99 * 20)));
@@ -78,7 +80,7 @@
         const byPv = {}; let nodes = 0;
         let done = false; const end = (r) => { if (done) return; done = true; clearTimeout(guard); w.removeEventListener("message", onMsg); w.removeEventListener("error", onDie); resolve(r); };
         const onDie = () => end({ best: "", lines: [] });                                          // le moteur meurt pendant la recherche : on rend la main au lieu de bloquer la file
-        const guard = setTimeout(() => { try { w.postMessage("stop"); } catch (e) { /* déjà arrêté */ } setTimeout(() => end({ best: "", lines: [] }), 3000); }, (o.movetime || 600) + 15000);
+        const guard = setTimeout(() => { try { w.postMessage("stop"); } catch (e) { /* déjà arrêté */ } setTimeout(() => end({ best: "", lines: [] }), 3000); }, o.guard || (o.movetime || 600) + 15000);                       // o.guard : délai de garde plus court pour les analyses en lot (ETO Coach) — un moteur muet ne coûte pas 18 s par position
         const onMsg = (e) => {
           const line = String(e.data);
           if (line.startsWith("info") && / pv /.test(line) && !/lowerbound|upperbound/.test(line)) {
