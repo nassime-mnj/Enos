@@ -6,7 +6,7 @@ Réponds et rédige en **français** (interface, commentaires, rapports). Livre 
 ## Où en est le code
 - Tout le travail récent est sur la branche **`ccr-a6e76697-f4pk5u`** (pas encore fusionnée dans `main`) :
   `git fetch origin && git checkout ccr-a6e76697-f4pk5u`
-- Version : `android/version.txt` (= n° de build ; l'APK s'appelle 1.(n+1)). Journal détaillé de chaque version : **`android/MOBILE.md`** (lire les entrées 1.117 → 1.136 pour le contexte récent).
+- Version : `android/version.txt` (= n° de build ; l'APK s'appelle 1.(n+1)). Journal détaillé de chaque version : **`android/MOBILE.md`** (lire les entrées 1.117 → 1.137 pour le contexte récent).
 - APK : construit par la CI à chaque push (`.github/workflows/mobile-apk.yml`), publié en pré-release `mobile-test` → `ENOS-test.apk` ; `assets/build_info.txt` (généré par la CI) contient la branche et le commit.
 - Mise à jour web sans réinstaller : `WebUpdater.java` superpose les fichiers web depuis GitHub (compare le commit de l'APK à celui de la branche).
 
@@ -29,6 +29,8 @@ Réponds et rédige en **français** (interface, commentaires, rapports). Livre 
 - Mind games E.N.O.S./Mittens : `js/mind_games.js`, `js/mind_lines.js` ; voix ElevenLabs d'E.N.O.S. (194 phrases + 2 en v3).
 - **ETO Coach** (objectif produit « +100 Elo en 30 jours » : diagnostic des fuites d'Elo sur les vraies parties, exercices tirés de ses propres erreurs, répétition espacée, import Chess.com / Lichess) : `js/coach_engine.js` (logique pure), `js/m_coach.js`, `css/coach.css` ; plan complet = droit `coach_plan` (ETO Pro).
 - **Scène de jeu des Défis** (plateau bord à bord, rien ne bouge quand le bot parle, tout tient sans défiler) : `css/play_feel.css` (téléphone seulement), classe `ingame` posée par `stage()` dans `js/m_defis.js` ; déplacements (soulèvement, traînée, pose) dans `js/board.js` / `css/chess.css`. Toute nouvelle zone de la partie doit avoir une hauteur fixe et être comptée dans `--chrome`.
+- **Bilan de la partie** (fin de partie des Défis : coups des deux camps, classement estimé, brillants possibles, coup par coup commenté) : `js/game_review.js`, `css/review.css`. **Voix et roasts d'E.N.O.S.** : phrases fixes dans `js/review_lines.js`, enregistrées par `android/tools/gen_enos_voice.py` (recyclage par empreinte : `--dry` d'abord, jamais sans l'accord du propriétaire) ; `js/enos_peek.js` = `E.enosVoice` (tirage sans répétition, voix en direct avec cache) + `E.enosPeek` (il vient voir les gaffes). Réglages : `review.voice` / `review.roast` / `review.peek`.
+- **Drawfish** (4000 Elo, cherche la nulle) : `drawMove` dans `js/m_defis.js`, fiche `drawfish` dans `js/ai_bots.js`.
 - Bot Raph (800 → 1200 → E.N.O.S. prend le relais) : `raphCheck`/`raphTakeover` dans `js/m_defis.js`.
 - Thèmes de partie : E.N.O.S. (HUD rouge + OST) et ETO (blanc, bleu cyan ciel, nuages + OST) : `css/enos_theme.css`, `enosMode`/`etoMode` dans `js/m_defis.js` ; pensée d'ETO + « Pourquoi ? » sur les gaffes : `js/eto_mind.js`.
 - Chess Edit : rendu cinéma (profondeur de champ, projecteur, étalonnage) dans `js/chess_edit_gl.js` / `js/chess_edit_render.js`.
@@ -36,7 +38,7 @@ Réponds et rédige en **français** (interface, commentaires, rapports). Livre 
 
 ## En attente
 - Pack « The complete pack for starting chess editing » (icônes HD, sons de plateau, pièces) : **archive chiffrée**, attendre le mot de passe du propriétaire puis l'intégrer au Chess Edit.
-- ElevenLabs : compte gratuit (≈ 1 400 caractères restants sur le mois en cours). La clé est sur le PC du propriétaire (`nasko_config.json`) ; ne jamais lancer de génération payante sans son accord.
+- ElevenLabs : le propriétaire a un compte Creator (≈ 110 000 caractères restants début décembre 2026 ; la clé est enregistrée dans l'environnement cloud, injectée par le proxy). Ne jamais lancer de génération sans son accord ; toujours `python android/tools/gen_enos_voice.py --dry` avant.
 - Les musiques fournies (Rocket League, FNAF, Chainsaw Man, « fish ») sont pour un usage perso : à remplacer avant toute diffusion publique.
 - Site DualPulse : nouvelle version « machine qui se construit seule » (`static/js/assembly.js`) poussée mais **pas encore déployée**.
 - ETO Coach : tester l'import Chess.com / Lichess sur un vrai téléphone (jamais exécuté contre les vrais services) et confirmer la vitesse d'analyse avec le moteur natif (la 1.136 ajoute un contrôle du moteur et un repli WASM, non vérifiés sur appareil) ; rappel quotidien par notification à faire.

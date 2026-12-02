@@ -24,6 +24,8 @@
   };
   U.tab = () => TABS[index];
   const measure = () => { W = $("#pager").clientWidth || window.innerWidth; place(-index * W, false); };
+  // le pager ne défile jamais : un scrollIntoView ou la mise au point d'un champ ne doit pas pouvoir décaler toute l'application (overflow:hidden reste défilable par programme)
+  try { $("#pager").addEventListener("scroll", () => { const p = $("#pager"); if (p.scrollLeft) p.scrollLeft = 0; if (p.scrollTop) p.scrollTop = 0; }); } catch (e) { /* page sans pager */ }
 
   // ------------------------------------------------------------------ appui long (délégué) : handler(élément) ; le clic qui suit est supprimé
   U.longPress = (container, selector, handler) => {

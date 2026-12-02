@@ -51,8 +51,10 @@
     }
     return worst;
   }
+  C.hanging = hanging;                                                 // aussi utilisé par E.N.O.S. quand il vient regarder une gaffe (m_defis.js)
   const matesInOne = (ch) => ch.moves({ verbose: true }).some((m) => { const c = new Chess(ch.fen()); c.move(m); return c.in_checkmate(); });
 
+  C.matesInOne = matesInOne;
   /**
    * Relit une partie. rec : enregistrement defi.hist (mv, me, t, pw, pb, result, fen de départ facultative) ; me : camp du joueur (défaut rec.me).
    * -> { ok, me, moves (coups du joueur), loss (somme des pertes, plafonnées), acc (précision), elo, phases:{ouverture:{n,loss,acc}…}, fautes:[…], adv, won (avantages décisifs), thrown }

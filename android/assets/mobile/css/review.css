@@ -1,0 +1,68 @@
+/* BILAN DE LA PARTIE (js/game_review.js) et E.N.O.S. qui passe la tête par le bord de l'écran (js/enos_peek.js).
+   Le bilan est une couche plein écran à lui : noir profond, liseré rouge d'E.N.O.S., chiffres gros et lisibles. */
+.gr-ov{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;background:radial-gradient(120% 60% at 100% 0%,#3a060e,transparent 62%),#070708;color:#ececef;
+  padding:calc(8px + var(--safe-t,0px)) 0 calc(8px + var(--safe-b,0px));opacity:0;transform:translateY(14px);transition:opacity .22s,transform .24s cubic-bezier(.2,.9,.25,1);--bw:min(100vw,calc(100dvh - 292px))}
+.gr-ov.on{opacity:1;transform:none}
+.gr-top{flex:none;display:flex;align-items:center;gap:10px;padding:0 12px 8px;min-width:0}
+.gr-top b{flex:1;min-width:0;font:800 13.5px var(--ui);letter-spacing:2px;color:#ff4d63;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr-top span{flex:none;max-width:46%;font:600 12.5px var(--ui);color:#a9a9b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr-x{flex:none;width:38px;height:38px;border-radius:12px;border:1px solid #33333a;background:#141417;color:#fff;font-size:19px;line-height:1}
+.gr-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 10px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start}
+.gr-foot{flex:none;padding:8px 12px 0;display:flex;gap:6px}
+.gr-foot .btn{flex:1;min-width:0;height:50px;font-size:14px;letter-spacing:1.6px}
+.gr-foot.nav .btn{height:46px;padding:0 4px;font-size:11.5px;letter-spacing:.8px}.gr-foot.nav #gr-prev{flex:0 0 52px;font-size:17px}.gr-foot.nav #gr-next{flex:1.5}
+.gr-foot .btn.on{border-color:#7bd64d;color:#b9f09a}
+
+/* E.N.O.S. et sa bulle */
+.gr-coach{display:flex;align-items:center;gap:10px;min-width:0}
+.gr-coach.walk{flex:1 1 0;min-height:112px;max-height:210px;align-items:stretch;padding:0 12px 6px}.gr-coach.walk .gr-av{align-self:center}
+.gr-av{flex:none;width:62px;height:62px;filter:drop-shadow(0 0 10px #ff1a2e) drop-shadow(0 0 24px #ff001e66);image-rendering:pixelated;object-fit:contain}
+.gr-bub{position:relative;flex:1;min-width:0;min-height:62px;max-height:132px;overflow-y:auto;padding:9px 12px;border:1.5px solid #ff2a3a;border-radius:3px 14px 3px 14px;background:linear-gradient(160deg,#2a050b,#120306);box-shadow:0 0 14px #ff1a2e44,inset 0 0 18px #ff1a2e1c;font:500 14px/1.32 var(--ui)}
+.gr-coach.walk .gr-bub{max-height:none;font-size:13.5px;line-height:1.3}
+.gr-bub p{margin:0 0 5px}.gr-bub p:last-child{margin-bottom:0}.gr-bub b{color:#fff}
+.gr-bub .gr-say{color:#ff8d9b;font-style:italic}
+.gr-bub i{font-style:normal;font-weight:900;padding:0 2px}.gr-bub i.k-brilliant{color:#1acfd6}.gr-bub i.k-inaccuracy{color:#f5c542}.gr-bub i.k-mistake{color:#f5a524}.gr-bub i.k-miss{color:#ff6b7d}.gr-bub i.k-blunder{color:#ff3b52}
+.gr-q{display:flex;align-items:center;gap:7px;margin-bottom:5px}.gr-q b{font:800 13px var(--ui);letter-spacing:.6px;text-transform:uppercase;color:var(--c)}
+.gr-q span{margin-left:auto;padding:1px 7px;border-radius:7px;background:#ffffff14;font:800 12.5px var(--ui);color:#fff}
+.gr-bd,.gr-ov .hdr-badge{width:22px;height:22px;flex:none;vertical-align:middle;object-fit:contain}
+.gr-brill{margin-top:5px;padding-top:5px;border-top:1px solid #ff2a3a44;color:#8fe9ee}.gr-brill b{color:#1acfd6}
+
+/* résumé : tableau des deux camps */
+.gr-card{padding:10px 12px;border-radius:14px;border:1px solid #2a2a30;background:linear-gradient(165deg,#151518,#0d0d0f)}
+.gr-row{display:grid;grid-template-columns:minmax(0,1fr) 64px 30px 64px;gap:6px;align-items:center;min-height:38px;font:700 15px var(--ui)}
+.gr-row>b{text-align:center;font:800 19px var(--ui);color:var(--c,#fff)}.gr-row>i{display:block}
+.gr-row .gr-bd,.gr-row .hdr-badge{justify-self:center;width:24px;height:24px}
+.gr-row.head{min-height:26px}.gr-row.head b{font:700 11.5px var(--ui);letter-spacing:.3px;color:#a9a9b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gr-row.head b.me{color:#fff}
+.gr-row.big{min-height:50px}
+.gr-box{display:block;padding:8px 0;border-radius:9px;font:800 19px var(--ui)!important;text-align:center}.gr-box.w{background:#f1f1f1;color:#111!important}.gr-box.b{background:#3a3a3f;color:#fff!important}
+.gr-row[data-k]{cursor:pointer}.gr-row[data-k]:active{background:#ffffff0a}
+.gr-row.ph>b{display:grid;place-items:center;font-size:15px;color:#6d6d77}
+#gr-missed h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:800 12.5px var(--ui);letter-spacing:1.4px;text-transform:uppercase;color:#8fe9ee}
+#gr-missed h4 small{margin-left:auto;font:600 11.5px var(--ui);letter-spacing:0;text-transform:none;color:#8d8d97}
+.gr-miss{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:9px 10px;margin-top:6px;border-radius:10px;border:1px solid #1acfd655;background:#1acfd612;text-align:left}
+.gr-miss span{font:600 12.5px var(--ui);color:#a9a9b3}.gr-miss b{font:800 16px var(--ui);color:#1acfd6}.gr-miss small{font-size:12px;color:#8d8d97}
+.gr-none{font-size:13.5px;line-height:1.4;color:#8d8d97}
+.gr-acts{display:flex;gap:6px;flex-wrap:wrap}.gr-acts .btn{flex:1;min-width:0;height:42px;padding:0 6px;font-size:11px;letter-spacing:.8px;white-space:nowrap}
+
+/* coup par coup */
+.gr-evbar{flex:none;height:6px;width:var(--bw);margin:0 auto;background:#2a2a30}.gr-evbar i{display:block;height:100%;width:50%;background:linear-gradient(90deg,#d9d9de,#fff);transition:width .4s}
+.gr-ov #gr-board{flex:none;width:var(--bw);max-width:none;margin:0 auto;border-radius:0}
+.gr-moves{flex:none;display:flex;align-items:center;gap:4px;overflow-x:auto;padding:8px 12px 2px;white-space:nowrap;scrollbar-width:none}.gr-moves::-webkit-scrollbar{display:none}
+.gr-moves em{flex:none;font:600 12px var(--ui);font-style:normal;color:#6d6d77;margin-left:4px}
+.gr-moves button{flex:none;padding:5px 7px;border-radius:8px;font:700 13.5px var(--ui);color:#cfcfd6;border-bottom:2px solid var(--c)}
+.gr-moves button i{font-style:normal;font-weight:900;margin-left:1px;color:var(--c)}
+.gr-moves button.cur{background:#ffffff1c;color:#fff}
+
+/* ---------------------------------------------------------------- E.N.O.S. passe la tête par le bord droit */
+.peek{position:fixed;right:0;z-index:65;display:flex;align-items:center;gap:8px;pointer-events:none;transform:translateX(100%);transition:transform .46s cubic-bezier(.2,1.2,.3,1)}
+.peek.in{transform:translateX(26px)}.peek.out{transform:translateX(100%);transition:transform .42s ease-in}
+.peek-av{width:112px;height:112px;transform:rotate(-9deg);filter:drop-shadow(0 0 14px #ff1a2e) drop-shadow(0 0 34px #ff001e88)}
+.peek-eye{width:100%;height:100%;image-rendering:pixelated;object-fit:contain}
+.peek-bub{max-width:min(62vw,290px);padding:9px 12px;border:1.5px solid #ff2a3a;border-radius:14px 3px 14px 3px;background:linear-gradient(160deg,#2a050bf2,#120306f2);box-shadow:0 0 18px #ff1a2e66;color:#fff;animation:peekPop .26s cubic-bezier(.2,1.3,.4,1)}
+.peek-bub.pop{animation:peekPop .26s cubic-bezier(.2,1.3,.4,1)}
+@keyframes peekPop{from{opacity:0;transform:translateX(18px) scale(.94)}}
+.peek-bub b{display:block;font:700 14.5px/1.28 var(--ui)}.peek-bub small{display:block;margin-top:4px;font:500 12px/1.25 var(--ui);color:#ff9aa6}.peek-bub small:empty{display:none}
+/* la case qu'il regarde */
+.sq.peeked{box-shadow:inset 0 0 0 3px #ff2a3a,inset 0 0 18px #ff1a2eaa;animation:peekSq .9s ease-in-out infinite alternate}
+@keyframes peekSq{to{box-shadow:inset 0 0 0 3px #ff6b7d,inset 0 0 26px #ff1a2e}}
+@media (prefers-reduced-motion:reduce){.gr-ov,.peek,.peek-bub{transition:none;animation:none}.sq.peeked{animation:none}}

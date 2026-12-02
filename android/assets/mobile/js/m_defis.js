@@ -91,7 +91,7 @@
       // TOUT est un bot : on range par FAMILLES (pas une catégorie « Bots ») — les bots inventés pour E.N.O.S., les LÉGENDES (ordis surpuissants), puis les autres
       const RBI = (c) => (E.botRoster ? E.botRoster.list.filter((b) => b.cat === c).map((b) => b.id) : []), LEG_R = ["r_mittens", "r_pal_9000", "r_skyweb", "r_chessgpt"];
       const DFG = [["Bots E.N.O.S.", ["brillant", "enos", "raph", "nasko", "lelex", "penoire", "naskurieux", "ghorghor", "naskolit", "jester"]],
-        ["Légendes", ["boss", "obsidian", "plenty", "caissa", "viridithas", "lc0", "berserk", "ethereal", "koivisto", ...LEG_R]],
+        ["Légendes", ["boss", "drawfish", "obsidian", "plenty", "caissa", "viridithas", "lc0", "berserk", "ethereal", "koivisto", ...LEG_R]],
         ["Joueurs pro", RBI("pro")], ["Streamers", RBI("str")], ["Célébrités", RBI("cel")], ["IA", ["claude", "gpt", "gemini", "deepseek", "maia1100", "maia1500", "maia1900"]],
         ["Débutants", RBI("deb")], ["Intermédiaires", RBI("int")], ["Avancés", RBI("adv")], ["Maîtres", RBI("mai")],
         ["Chats & spéciaux", RBI("spe").filter((id) => !LEG_R.includes(id))], ["Coachs", ["coach", ...RBI("coa")]], ["Adaptatifs", RBI("ada")], ["Odyssée", RBI("ody")],
@@ -140,10 +140,11 @@
       function paintHist() {
         const h = hist().slice().reverse();
         $("#df-hn").textContent = h.length ? h.length + " partie" + (h.length > 1 ? "s" : "") : "";
-        $("#df-hist").innerHTML = h.length ? h.map((x, i) => `<div class="it"><span class="n">${esc(x.title)}<small>${esc(x.result)} · ${x.plies} coups · ✦ ${x.brill} brillant${x.brill > 1 ? "s" : ""}${x.acc != null ? " · précision " + x.acc + " %" : ""} · ${new Date(x.t).toLocaleDateString("fr-FR")}</small></span>${x.mv ? `<button class="mini" data-rev="${h.length - 1 - i}">▶ REVOIR</button>` : ""}${x.mv && E.chessEdit ? `<button class="mini" data-edit="${h.length - 1 - i}">🎬</button>` : ""}<button class="mini" data-pgn="${h.length - 1 - i}">PGN</button></div>`).join("") : '<p class="muted">Aucune partie pour l\'instant.</p>';
+        $("#df-hist").innerHTML = h.length ? h.map((x, i) => `<div class="it"><span class="n">${esc(x.title)}<small>${esc(x.result)} · ${x.plies} coups · ✦ ${x.brill} brillant${x.brill > 1 ? "s" : ""}${x.acc != null ? " · précision " + x.acc + " %" : ""} · ${new Date(x.t).toLocaleDateString("fr-FR")}</small></span>${x.mv ? `<button class="mini" data-rev="${h.length - 1 - i}">▶ REVOIR</button>` : ""}${x.mv && x.mv.length >= 8 && E.gameReview ? `<button class="mini" data-bilan="${h.length - 1 - i}">BILAN</button>` : ""}${x.mv && E.chessEdit ? `<button class="mini" data-edit="${h.length - 1 - i}">🎬</button>` : ""}<button class="mini" data-pgn="${h.length - 1 - i}">PGN</button></div>`).join("") : '<p class="muted">Aucune partie pour l\'instant.</p>';
       }
       $("#df-hist").onclick = (e) => {
         const r = e.target.closest("[data-rev]"); if (r) return replay(hist()[+r.dataset.rev]);
+        const bl = e.target.closest("[data-bilan]"); if (bl && E.gameReview) return review(hist()[+bl.dataset.bilan]);
         const ed = e.target.closest("[data-edit]"); if (ed && E.chessEdit) return E.chessEdit.open(hist()[+ed.dataset.edit]);
         const b = e.target.closest("[data-pgn]"); if (b) A.copy(hist()[+b.dataset.pgn].pgn || "");
       };
@@ -458,6 +459,7 @@
       }
       async function botMove(fen, p, duo) {
         const ch = new Chess(fen);
+        if (p.kind === "style" && prof(p.style) && prof(p.style).draw) return drawMove(fen);       // Drawfish : la nulle est son but, la règle « pas de nulle par répétition » ne s'applique pas à lui
         if (p.kind === "style") { const r = await styleMove(fen, p); return { ...r, uci: await nodraw(fen, r.uci) }; }
         if (p.kind === "penoire") {                                          // 2500 Elo, mais cherche le sacrifice brillant comme ETO
           const m = await K.etoMove(fen, { topMs: 500, sacMs: 800 });
@@ -488,8 +490,34 @@
 
       // ---- bots de style (Nasko, Lelex) : livre d'ouvertures du joueur, puis Stockfish + fréquence d'erreurs mesurée sur ses parties
       const wpick = (items) => { let t = items.reduce((a, x) => a + x[1], 0), r = Math.random() * t; for (const [v, w] of items) { if ((r -= w) <= 0) return v; } return items[items.length - 1][0]; };
+      /**
+       * DRAWFISH : il ne veut ni gagner ni perdre. 1) un coup qui fait nulle tout de suite (pat, triple répétition, matériel insuffisant) est joué sans réfléchir ;
+       * 2) sinon TOUS ses coups sont évalués et il prend celui qui ramène la position le plus près de l'égalité (un avantage se rend, un mat ne se donne jamais),
+       *    avec un penchant pour revenir sur une position déjà vue, pour échanger, et — quand l'adversaire n'a plus que son roi — pour lui retirer ses cases sans échec.
+       */
+      async function drawMove(fen) {
+        const ch = new Chess(fen), all = ch.moves({ verbose: true }), uciOf = (m) => m.from + m.to + (m.promotion || ""), opp = ch.turn() === "w" ? "b" : "w";
+        const C = all.filter((m) => !m.promotion || m.promotion === "q" || m.promotion === "n").map((m) => { const c = new Chess(fen); c.move(m); const rep = (g && g.seen && g.seen[L.keyOf(c.fen())]) || 0;
+          return { m, uci: uciOf(m), rep, mate: c.in_checkmate(), pat: c.in_stalemate(), dead: c.insufficient_material(), check: c.in_check(), mob: c.moves().length, c }; });
+        const now = C.find((x) => x.pat) || C.find((x) => x.rep >= 2) || C.find((x) => x.dead);
+        if (now) return { uci: now.uci };
+        // tous ses coups doivent recevoir une note (c'est souvent le « mauvais » coup qui annule) : recherche par paquets de 10 coups imposés (searchmoves)
+        const lines = [], total = g && g.tcMs ? Math.max(300, Math.min(1100, g.tcMs(ch.turn()))) : 1100, packs = Math.ceil(C.length / 10);
+        for (let k = 0; k < packs; k++) { const part = C.slice(k * 10, k * 10 + 10).map((x) => x.uci); try { const r = await E.chessLocal.analyse(fen, { multipv: part.length, movetime: Math.max(160, Math.round(total / packs)), searchmoves: part }); lines.push(...(r.lines || [])); } catch (e) { /* paquet suivant */ } }
+        const sc = {}; lines.forEach((l) => { sc[l.uci] = l.mate != null ? (l.mate > 0 ? 10000 - l.mate : -10000 - l.mate) : l.cp || 0; });
+        let bare = true; ch.board().forEach((r) => r.forEach((p) => { if (p && p.color === opp && p.type !== "k" && p.type !== "p") bare = false; }));
+        let best = null;
+        for (const x of C) {
+          const s = sc[x.uci]; if (s === undefined) continue;
+          let v = x.mate ? -1e6 : s <= -9000 ? -4000 - (10000 + s) * -10 : -Math.abs(Math.max(-2000, Math.min(2000, s))) * (s < 0 ? 1.5 : 1);      // jamais de mat donné ; être maté le plus tard possible ; un retard coûte plus cher qu'une avance
+          if (!x.mate) v += x.rep * 120 + (x.m.captured ? 25 : 0) + (bare && !x.check ? (12 - Math.min(12, x.mob)) * 30 : 0);
+          if (!best || v > best.v) best = { v, uci: x.uci };
+        }
+        return { uci: best ? best.uci : (C.find((x) => !x.mate) || C[0]).uci };
+      }
       async function styleMove(fen, p) {
         const S = prof(p.style), ch = new Chess(fen), turn = ch.turn();
+        if (S && S.draw) return drawMove(fen);
         const hist = g.ch.history({ verbose: true }), path = hist.map((m) => m.from + m.to + (m.promotion || "")).join(" ");
         const legal = new Set(ch.moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")));
         const alien = p.style === "nasko" && turn === "w" ? ALIEN[path] : null;                     // le Gambit Alien contre la Caro-Kann reste son arme favorite
@@ -558,7 +586,20 @@
         if (g.pl[victim].lose && (q.key === "best" || q.key === "brilliant")) dropElo(victim);                         // ... ou l'adversaire trouve le meilleur coup
         if (m.captured && (m.captured === "n" || m.captured === "b")) { g.lostMinor[victim]++; mvRec.minorLost = { col: victim, n: g.lostMinor[victim] }; }
         if (q.key === "brilliant") { g.brill[turn]++; E.vibrate(30); setTimeout(() => E.chessSound && E.chessSound.play("brilliant"), 250); }
-        judge(g.moves[g.moves.length - 1], meta);
+        // GAFFE DU JOUEUR contre un autre bot : avant le verdict, un silence — E.N.O.S. passe la tête par le bord de l'écran, regarde la case, regarde le joueur,
+        // refait l'aller-retour, et c'est seulement quand il parle que le jugement s'affiche (js/enos_peek.js).
+        const peekOk = !!(E.enosPeek && E.enosVoice && E.enosVoice.peekOn() && g.mode.human && g.pl[turn].human && !g.teams && g.id !== "coach" && !enosOpp());
+        if (peekOk && q.key === "blunder" && !g.ch.game_over()) {
+          const L2 = E.coachLib, UN = { p: "un pion", n: "ton cavalier", b: "ton fou", r: "ta tour", q: "ta dame" }, frS = (t) => String(t || "").replace(/^[KQRBN]/, (x) => ({ K: "R", Q: "D", R: "T", B: "F", N: "C" })[x]); let kind = "blunder", piece = "", sq = m.to, detail = bestSan ? `Il fallait ${frS(bestSan)}.` : "";
+          try {
+            if (q.before >= 9000 && q.after < 9000) { kind = "mate_missed"; detail = bestSan ? `Il y avait mat : ${frS(bestSan)}.` : "Il y avait mat."; }
+            else if (q.after <= -9000 || (L2 && L2.matesInOne && L2.matesInOne(g.ch))) { kind = "mate_allowed"; detail = `${frS(m.san)} laisse un mat.`; }
+            else { const h = L2 && L2.hanging ? L2.hanging(g.ch, m.to) : null; if (h) { kind = "hang"; piece = h.piece; sq = h.sq; detail = `${frS(m.san)} laisse ${UN[h.piece] || "une pièce"} en prise en ${h.sq}.`; } }
+          } catch (e) { /* roast générique */ }
+          let shown = false; const reveal = () => { if (shown) return; shown = true; judge(g.moves[g.moves.length - 1], meta); paint(); };
+          await E.enosPeek.run({ board: $("#df-board"), sq, kind, piece, detail, onReveal: reveal }); reveal();
+          if (tok !== g.token) return;
+        } else judge(g.moves[g.moves.length - 1], meta);
         g.busy = false;
         paint(); saveDaily();
         // gaffe catastrophique du joueur : continuer ou annuler ?
@@ -570,6 +611,10 @@
             g.busy = false; if (tok === g.token) { rewind(1); return; }
           }
           if (cancel === true && tok === g.token) { rewind(1); return; }
+        }
+        if (peekOk && g.ch.in_stalemate() && q.before >= 300) {                                   // PAT offert alors que le joueur gagnait : E.N.O.S. vient voir ça aussi
+          const ks = Object.entries(B.parse(g.fen).m).find(([, p]) => p === (turn === "w" ? "k" : "K"));
+          g.busy = true; await E.enosPeek.run({ board: $("#df-board"), sq: ks ? ks[0] : m.to, kind: "stalemate", detail: "Le roi adverse n'a plus aucun coup : la partie est nulle." }); g.busy = false; if (tok !== g.token) return;
         }
         if (g.ch.game_over()) return finish(overText());
         for (const col of ["w", "b"]) { if (g.pl[col].transform && !g.pl[col].done && g.lostMinor[col] >= minorNeed(col)) { await ghorTransform(col, tok); if (tok !== g.token) return; } }   // plus de 2 pièces mineures perdues : GhorGhor se réveille
@@ -854,8 +899,15 @@
         }
         const row = (c) => `<div class="df-sum"><b>${esc(sideName(c))}</b><span>précision ${(c === "w" ? accW : accB) == null ? "—" : (c === "w" ? accW : accB) + " %"}</span><span style="color:#1acfd6">✦ ${g.brill[c]} brillant${g.brill[c] > 1 ? "s" : ""}</span></div>`;
         E.vibrate(40);
+        if (g.moves.length >= 8 && E.gameReview && !stopped) {                                    // BILAN DE LA PARTIE (js/game_review.js) : coups des deux camps, classement estimé, brillants possibles, coup par coup commenté
+          const gg = g, rec0 = hist()[hist().length - 1], model = E.gameReview.build({ moves: g.moves, me: g.mode.human ? g.me || "" : "", result, names: { w: sideName("w"), b: sideName("b") }, pgn: g.ch.pgn() });
+          setTimeout(() => { if (g !== gg || $("#df-game").hidden) return; E.gameReview.open(model, { flip: gg.flip, onReplay: () => launch(gg.id, gg.o), onEdit: E.chessEdit && rec0 ? () => E.chessEdit.open(rec0) : null }); }, g.talk && E.botChat && E.botChat.count() ? 2400 : 900);
+        } else
         if (g.moves.length >= 2) E.ui.sheet({ title: result, html: `${row("w")}${row("b")}<p class="muted" style="margin-top:10px;font-size:13px">${rev.critical.length ? "Moments clés : " + rev.critical.map((c) => `coup ${Math.ceil(c.n / 2)} (${c.san} ${c.label.toLowerCase()})`).join(", ") + "." : "Aucune gaffe majeure."}</p>`, options: [{ label: "COPIER LE PGN", fn: () => A.copy(g.ch.pgn()) }, ...(E.chessEdit ? [{ label: "🎬 CHESS EDIT STUDIO", fn: () => { const r = hist()[hist().length - 1]; if (r) E.chessEdit.open(r); } }] : []), { label: "REJOUER", fn: () => launch(g.id, g.o) }, { label: "FERMER" }] });
       }
+
+      /** bilan d'une partie de l'historique */
+      function review(rec) { if (!rec || !rec.mv || !E.gameReview) return; E.gameReview.open(E.gameReview.fromRec(rec), { onReplay: () => replay(rec), onEdit: E.chessEdit ? () => E.chessEdit.open(rec) : null }); }
 
       // ------------------------------------------------------------------ replay d'une partie enregistrée (même plateau, mêmes jugements)
       function replay(rec) {
@@ -906,7 +958,7 @@
         go(0);
       }
 
-      el._api = { launch, replay, get g() { return g; }, setup, raphCheck: (col) => raphCheck(col, g.token),
+      el._api = { launch, replay, review, drawMove, get g() { return g; }, setup, raphCheck: (col) => raphCheck(col, g.token),
         /** familles de l'accueil (pour l'Arène PC) : [[titre, [{id, name, img, elo}]]] */
         families: () => DFG.map(([t, ids]) => [t, ids.filter((id) => MODES.some((x) => x.id === id)).map((id) => { const m = MODES.find((x) => x.id === id), d = DFN[id] || [m.t.replace(/^[^\p{L}\p{N}]+/u, "")], rb = E.botRoster && E.botRoster.byId[id], ad = E.aiBots && E.aiBots.def[id];
           return { id, name: d[0], img: d[1] && !d[1].startsWith("cc:") ? d[1] : botImg(id), elo: rb ? (rb.adapt ? "ton niveau" : (rb.title ? rb.title + " " : "") + rb.elo) : ad ? ad.elo : "" }; })]),

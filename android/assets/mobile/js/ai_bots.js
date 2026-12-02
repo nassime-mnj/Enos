@@ -115,6 +115,16 @@
       b: [[4, "e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6 Nc3 Qc7"], [4, "d4 Nf6 c4 e6 Nc3 Bb4 Qc2 O-O a3 Bxc3 Qxc3"]],
       lines: { greet: ["Viridithas pousse lentement… comme du lierre.", "On y va, {me}."], good: ["Ça pousse.", "Je prends racine."], check: ["Échec."], bot_brilliant: ["Le lierre a tout recouvert."], bot_blunder: ["Une branche cassée."], bot_mistake: ["Mauvaise herbe."], h_brilliant: ["Belle pousse, {me}."], h_blunder: ["Je prends."] },
     },
+    // DRAWFISH (`draw: true`) : la force d'un moteur, un seul but — la NULLE. Pat, triple répétition, matériel insuffisant, échanges : tout plutôt que gagner ou perdre
+    // (son choix de coup : drawMove dans m_defis.js). Le « 4000 Elo » est son étiquette : c'est Stockfish qui calcule, à pleine force.
+    drawfish: {
+      name: "Drawfish", short: "Drawfish", elo: 4000, tag: "cherche la nulle à tout prix · pat, répétition, échanges", img: "img/bots/drawfish.png", engine: true, draw: true,
+      skill: { mistake: 0, blunder: 0, acpl: 0 }, capRate: 0.3, checkRate: 0.05, w: [], b: [],
+      lines: { greet: ["Drawfish. Je ne suis pas venu gagner, {me}. Je suis venu pour que personne ne gagne.", "Un demi-point chacun. C'est déjà décidé, {me}."], good: ["Équilibre maintenu.", "Zéro virgule zéro zéro. Parfait.", "Rien ne bouge. C'est très bien ainsi."],
+        check: ["Échec. Sans conséquence, rassure-toi."], bot_brilliant: ["Un sacrifice… pour rétablir l'égalité."], bot_blunder: ["J'ai rendu l'avantage. Il me gênait."], bot_mistake: ["Trop d'avance. Je corrige."],
+        h_brilliant: ["Joli coup, {me}. Dommage, ça finira nulle quand même."], h_blunder: ["Tu me donnes l'avantage ? Je n'en veux pas.", "Ne t'inquiète pas, {me}, je ne vais pas en profiter."],
+        mate_win: ["J'ai gagné. Quelle honte."], mate_lose: ["Tu as gagné, {me}. Tu as tout gâché."], draw: ["Nulle. Comme prévu. Comme toujours.", "Pat. Le plus beau résultat des échecs.", "Un demi-point chacun. La justice."], open_announce: ["{open}. Peu importe : ça finira nulle."] },
+    },
     // GRANDS JOUEURS (`player: true`) : PROFILS DE STYLE inspirés de joueurs réels — répertoire d'ouvertures public, force calibrée ; Stockfish joue
     // (aucune citation inventée : répliques neutres ; avatars du pack illustré img/roster, pas de photos). Elo = ordre de grandeur FIDE classique (mi-2026) / estimation historique.
     magnus: {
@@ -162,7 +172,7 @@
   E.aiBots = { ids: Object.keys(DEF), def: DEF, prof: P };
   Object.entries(DEF).forEach(([id, d]) => {
     let bk = null;                                                                               // livre construit à la demande (chess.js est chargé après ce fichier)
-    P[id] = { name: d.name, eloEst: d.elo, native: d.native || "", player: !!d.player, skill: d.skill, capRate: d.capRate, checkRate: d.checkRate, games: 0, ai: true, tag: d.tag, get book() { return (bk = bk || { w: book(d.w, "w"), b: book(d.b, "b") }); } };
+    P[id] = { name: d.name, eloEst: d.elo, native: d.native || "", player: !!d.player, draw: !!d.draw, skill: d.skill, capRate: d.capRate, checkRate: d.checkRate, games: 0, ai: true, tag: d.tag, get book() { return (bk = bk || { w: book(d.w, "w"), b: book(d.b, "b") }); } };
     if (E.botChat && E.botChat.bots) E.botChat.bots[id] = { name: d.name, img: d.img, style: `Tu es ${d.name}, un assistant IA qui joue aux échecs (${d.tag}). Phrases courtes, en français.` };
     window.ENOS_BOT_LINES = window.ENOS_BOT_LINES || {}; window.ENOS_BOT_LINES[id] = d.lines;
   });
