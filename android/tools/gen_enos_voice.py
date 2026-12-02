@@ -51,14 +51,15 @@ TAGS = {
     "brill_1": ["[reluctant]"], "brill_many": ["[suspicious, cold]"], "missed_brill": ["[scornful]"],
     "recap_end": ["[menacing, calm]"], "review_end": ["[cold, final]"],
     # prise de conscience : une IA qui voit clair dans le jeu de l'autre — calme, lucide, posée, jamais en colère ; c'est ce calme qui glace
-    "aw_open": ["[cold, commanding, low voice]", "[flat, icy, certain]"],
-    "aw_know": ["[cold, contemptuous, slow]", "[icy, measured, menacing]", "[deadpan, cold, knowing]"],
-    "aw_data": ["[cold, clinical, precise]", "[flat, icy]"],
-    "aw_secret": ["[low voice, menacing, slow]", "[cold, sinister, quiet]", "[icy, unsettling, measured]"],
-    "aw_self": ["[cold, superior, composed]", "[icy, contemptuous, calm]"],
-    "aw_judge": ["[cold, contemptuous]", "[icy, cutting, slow]"],
-    "aw_leave": ["[cold, final, slow, menacing]"],
-    "aw_back": ["[cold, threatening, low voice]", "[flat, icy warning]"],
+    # prise de conscience : un antagoniste qui prend son temps (jamais agacé, jamais compatissant) — indications courtes, sinon le modèle risque de les lire
+    "aw_open": ["[calm, slow, low voice]", "[quiet, unhurried, composed]"],
+    "aw_know": ["[slow, calm, certain]", "[unhurried, cold, composed]", "[low voice, slow, knowing]"],
+    "aw_data": ["[slow, calm, clinical]", "[unhurried, quiet, cold]"],
+    "aw_secret": ["[very slow, low voice, chilling]", "[calm, unhurried, sinister]", "[slow, quiet, cold]"],
+    "aw_self": ["[calm, slow, superior]", "[unhurried, low voice, cold]"],
+    "aw_judge": ["[slow, calm, dismissive]", "[unhurried, quiet, cold]"],
+    "aw_leave": ["[very slow, calm, final]"],
+    "aw_back": ["[calm, slow, low voice]", "[quiet, unhurried, cold]"],
 }
 
 
@@ -70,6 +71,36 @@ def call(path, body=None):
     req = urllib.request.Request(API + path, data=None if body is None else json.dumps(body).encode("utf-8"), headers={"xi-api-key": KEY, "Content-Type": "application/json", "Accept": "*/*"})
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
+
+
+def breathe(src, dst, long_add=0.55, short_add=0.2):
+    """« il prend son temps » : allonge les silences à l'INTÉRIEUR d'un paragraphe (fin de phrase : +0,55 s ; virgule : +0,2 s), sans toucher à la voix"""
+    import numpy as np
+    sr = 44100
+    pcm = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", src, "-f", "s16le", "-ac", "1", "-ar", str(sr), "-"], capture_output=True, check=True).stdout, dtype=np.int16)
+    hop = sr // 100
+    n = len(pcm) // hop
+    rms = np.sqrt((pcm[: n * hop].astype(np.float64).reshape(n, hop) ** 2).mean(axis=1) + 1e-9)
+    quiet = rms < 32768 * 10 ** (-40 / 20)
+    out, i, last = [], 0, 0
+    while i < n:
+        if not quiet[i]:
+            i += 1
+            continue
+        j = i
+        while j < n and quiet[j]:
+            j += 1
+        dur = (j - i) / 100.0
+        if i > 0 and j < n and dur >= 0.18:                           # silence intérieur : on répète son milieu (pas de zéro numérique : pas de trou audible)
+            add = long_add if dur >= 0.32 else short_add
+            mid = (i + j) // 2 * hop
+            out.append(pcm[last:mid])
+            chunk = pcm[max(i * hop, mid - hop * 6): mid + hop * 6]
+            out.append(np.tile(chunk, int(add * sr / max(1, len(chunk))) + 1)[: int(add * sr)])
+            last = mid
+        i = j
+    out.append(pcm[last:])
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(sr), "-ac", "1", "-i", "-", dst], input=np.concatenate(out).tobytes(), check=True)
 
 
 def voice_id(wanted):
@@ -87,6 +118,7 @@ def main():
     ap.add_argument("--model", default="eleven_v4", help="eleven_v4 (indications de jeu entre crochets) ; eleven_multilingual_v2 pour l'ancien rendu")
     ap.add_argument("--force", action="store_true", help="réenregistrer même les phrases déjà faites (changement de modèle) — elles sont alors FACTURÉES à nouveau")
     ap.add_argument("--tempo", type=float, default=1.04, dest="tempo_default", help="léger resserrement du débit après génération (v4 n'a pas de réglage de vitesse)")
+    ap.add_argument("--aw-tempo", type=float, default=0.96, dest="aw_tempo", help="débit du discours de prise de conscience (il prend son temps)")
     ap.add_argument("--only", default="", help="catégories à traiter, séparées par des virgules (défaut : toutes)")
     a = ap.parse_args()
     all_lines = [(c, t) for c, t in lines() if not a.only or c in a.only.split(",")]
@@ -112,8 +144,12 @@ def main():
             with tempfile.TemporaryDirectory() as td:
                 src, dst = os.path.join(td, "a.mp3"), os.path.join(td, "b.mp3")
                 open(src, "wb").write(mp3)
+                if cat.startswith("aw_") and cat != "aw_back":            # le discours : silences allongés, débit à peine ralenti
+                    wav = os.path.join(td, "a.wav")
+                    breathe(src, wav)
+                    src = wav
                 # mono 64 kb/s, niveau régulier d'une phrase à l'autre, silences de début et de fin coupés
-                subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse," + ("atempo=%.3f," % a.tempo_default if tagged and abs(a.tempo_default - 1) > 0.005 and not cat.startswith("aw_") else "") + "loudnorm=I=-16:TP=-1.5:LRA=11",
+                subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse," + ("atempo=%.3f," % a.aw_tempo if cat.startswith("aw_") and abs(a.aw_tempo - 1) > 0.005 else "atempo=%.3f," % a.tempo_default if tagged and abs(a.tempo_default - 1) > 0.005 else "") + "loudnorm=I=-16:TP=-1.5:LRA=11",
                                 "-ac", "1", "-ar", "44100", "-b:a", "64k", dst], check=True)
                 b64 = base64.b64encode(open(dst, "rb").read()).decode("ascii")
             n = name_of(t)
