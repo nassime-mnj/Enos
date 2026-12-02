@@ -42,15 +42,19 @@
     await idb("readwrite", (s) => s.put(r.bytes, k)); return r.bytes;
   }
 
-  /** URL d'une phrase PERSONNELLE dite en direct (prise de conscience) : Eleven v4, ton calme ; générée une fois puis gardée sur l'appareil. "" si pas de clé / voix muette */
+  /** URL d'une phrase PERSONNELLE dite en direct (prise de conscience) : Eleven v4, ton posé ; générée une fois puis gardée sur l'appareil. "" si pas de clé / voix muette */
+  V.AWAKE_VOICE = "nCQJzhnDPBm0DdcTcHzj";                                    // « ENOS3 » sur le compte ElevenLabs du propriétaire
   V.liveUrl = async (text) => {
-    if (!text || V.mode() === "off") return ""; const k = hash("aw4:" + text), hit = await idb("readonly", (s) => s.get(k));
+    if (!text || V.mode() === "off") return ""; const k = hash("aw5:" + text), hit = await idb("readonly", (s) => s.get(k));
     let bytes = hit || null;
     if (!bytes) {
-      const N = E.native, id = E.settings.get("voice_enos", ""); if (!N || !N.fetch || !N.vault || !N.vault.has("eleven_enos") || !id) return "";
-      try { const r = await N.fetch({ provider: "eleven_enos", path: `/v1/text-to-speech/${encodeURIComponent(id)}?output_format=mp3_44100_64`, method: "POST", bin: true, headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: "[calm, lucid, unsettling] " + text.slice(0, 400), model_id: "eleven_v4", language_code: "fr", voice_settings: { stability: 0.5, similarity_boost: 0.8 } }) });
-        if (r.status === 200 && r.bytes && r.bytes.length > 500) { bytes = r.bytes; await idb("readwrite", (s) => s.put(bytes, k)); } } catch (e) { bytes = null; }
+      const N = E.native; if (!N || !N.fetch || !N.vault || !N.vault.has("eleven_enos")) return "";
+      // la voix du discours : ENOS3 (retouche d'ENOS2 à l'accent français natif, celle des paragraphes enregistrés) ; si le compte de la clé ne l'a pas, la voix choisie dans les réglages
+      for (const id of [V.AWAKE_VOICE, E.settings.get("voice_enos", "")].filter((x, i, a) => x && a.indexOf(x) === i)) {
+        try { const r = await N.fetch({ provider: "eleven_enos", path: `/v1/text-to-speech/${encodeURIComponent(id)}?output_format=mp3_44100_64`, method: "POST", bin: true, headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: "[calm, slow, low voice] " + text.slice(0, 400), model_id: "eleven_v4", language_code: "fr", voice_settings: { stability: 0.5, similarity_boost: 0.8 } }) });
+          if (r.status === 200 && r.bytes && r.bytes.length > 500) { bytes = r.bytes; await idb("readwrite", (s) => s.put(bytes, k)); break; } } catch (e) { bytes = null; }
+      }
       if (!bytes) bytes = await liveBytes(text).catch(() => null);                                 // modèle v4 refusé : le modèle habituel de la voix
     }
     return bytes ? URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" })) : "";

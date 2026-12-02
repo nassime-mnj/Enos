@@ -10,7 +10,7 @@ Sortie : audio/voice/enos/<nom>.js (mp3 mono 64 kb/s en base64, chargé à la de
 
 La clé n'est jamais dans ce fichier : variable ELEVEN_KEY, ou « proxy-injected » quand un proxy l'ajoute lui-même à la requête.
 NE PAS lancer sans l'accord du propriétaire : chaque caractère généré est décompté de son abonnement."""
-import argparse, base64, hashlib, json, os, subprocess, sys, tempfile, urllib.request
+import argparse, base64, hashlib, json, os, re, subprocess, sys, tempfile, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MOBILE = os.path.join(ROOT, "assets", "mobile")
@@ -63,6 +63,12 @@ TAGS = {
 }
 
 
+def directions():
+    """texte nu -> texte mis en scène ({p} = silence placé, [sighs] = soupir) pour la prise de conscience"""
+    js = "const window={};" + open(os.path.join(MOBILE, "js", "awake_lines.js"), encoding="utf-8").read() + ";process.stdout.write(JSON.stringify(window.ENOS_AWAKE_DIR||{}));"
+    return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+
+
 def name_of(text):
     return hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
 
@@ -73,16 +79,26 @@ def call(path, body=None):
         return r.read()
 
 
-def breathe(src, dst, long_add=0.55, short_add=0.2):
-    """« il prend son temps » : allonge les silences à l'INTÉRIEUR d'un paragraphe (fin de phrase : +0,55 s ; virgule : +0,2 s), sans toucher à la voix"""
+def place_pauses(src, dst, directed, target=1.15):
+    """
+    « il prend son temps », sans traîner : seuls les silences MARQUÉS {p} dans le texte sont allongés (jusqu'à `target` secondes), les autres restent ceux
+    de la voix. On retrouve le silence d'un {p} par sa position dans le texte (part des caractères dits avant lui = part du temps de parole avant lui).
+    """
     import numpy as np
     sr = 44100
     pcm = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", src, "-f", "s16le", "-ac", "1", "-ar", str(sr), "-"], capture_output=True, check=True).stdout, dtype=np.int16)
+    said = re.sub(r"\[[^\]]*\]", "", directed)
+    parts = [re.sub(r"\s+", " ", x).strip() for x in said.split("{p}")]
+    total = sum(len(x) for x in parts)
+    marks, acc = [], 0
+    for x in parts[:-1]:
+        acc += len(x)
+        marks.append(acc / max(1, total))
     hop = sr // 100
     n = len(pcm) // hop
     rms = np.sqrt((pcm[: n * hop].astype(np.float64).reshape(n, hop) ** 2).mean(axis=1) + 1e-9)
     quiet = rms < 32768 * 10 ** (-40 / 20)
-    out, i, last = [], 0, 0
+    runs, i = [], 0
     while i < n:
         if not quiet[i]:
             i += 1
@@ -90,17 +106,29 @@ def breathe(src, dst, long_add=0.55, short_add=0.2):
         j = i
         while j < n and quiet[j]:
             j += 1
-        dur = (j - i) / 100.0
-        if i > 0 and j < n and dur >= 0.18:                           # silence intérieur : on répète son milieu (pas de zéro numérique : pas de trou audible)
-            add = long_add if dur >= 0.32 else short_add
-            mid = (i + j) // 2 * hop
-            out.append(pcm[last:mid])
-            chunk = pcm[max(i * hop, mid - hop * 6): mid + hop * 6]
-            out.append(np.tile(chunk, int(add * sr / max(1, len(chunk))) + 1)[: int(add * sr)])
-            last = mid
+        if i > 0 and j < n and j - i >= 20:                           # silence intérieur d'au moins 0,2 s
+            runs.append((i, j))
         i = j
+    voiced = np.cumsum(~quiet) / max(1, int((~quiet).sum()))          # part du temps de parole écoulée à chaque instant
+    chosen = {}
+    for m in marks:
+        free = [r for r in runs if r not in chosen]
+        if not free:
+            break
+        r = min(free, key=lambda r: abs(voiced[r[0]] - m) - 0.0005 * (r[1] - r[0]))    # le silence le plus proche de l'endroit attendu (à égalité, le plus long)
+        if abs(voiced[r[0]] - m) < 0.12:
+            chosen[r] = max(0.0, target - (r[1] - r[0]) / 100.0)
+    out, last = [], 0
+    for (i, j) in sorted(chosen):
+        mid = (i + j) // 2 * hop
+        out.append(pcm[last:mid])
+        chunk = pcm[max(i * hop, mid - hop * 6): mid + hop * 6]       # on répète le milieu du silence (pas de zéro numérique : pas de trou audible)
+        add = int(chosen[(i, j)] * sr)
+        out.append(np.tile(chunk, add // max(1, len(chunk)) + 1)[:add])
+        last = mid
     out.append(pcm[last:])
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(sr), "-ac", "1", "-i", "-", dst], input=np.concatenate(out).tobytes(), check=True)
+    return len(marks), len(chosen)
 
 
 def voice_id(wanted):
@@ -118,17 +146,19 @@ def main():
     ap.add_argument("--model", default="eleven_v4", help="eleven_v4 (indications de jeu entre crochets) ; eleven_multilingual_v2 pour l'ancien rendu")
     ap.add_argument("--force", action="store_true", help="réenregistrer même les phrases déjà faites (changement de modèle) — elles sont alors FACTURÉES à nouveau")
     ap.add_argument("--tempo", type=float, default=1.04, dest="tempo_default", help="léger resserrement du débit après génération (v4 n'a pas de réglage de vitesse)")
-    ap.add_argument("--aw-tempo", type=float, default=0.96, dest="aw_tempo", help="débit du discours de prise de conscience (il prend son temps)")
+    ap.add_argument("--aw-tempo", type=float, default=1.0, dest="aw_tempo", help="débit du discours de prise de conscience (1 = celui de la voix ; le propriétaire ne veut pas qu'il traîne)")
     ap.add_argument("--only", default="", help="catégories à traiter, séparées par des virgules (défaut : toutes)")
     a = ap.parse_args()
     all_lines = [(c, t) for c, t in lines() if not a.only or c in a.only.split(",")]
     todo = [(c, t) for c, t in all_lines if a.force or not os.path.exists(os.path.join(VDIR, name_of(t) + ".js"))]
     tagged = "v3" in a.model or "v4" in a.model
+    DIRS = directions()
     spoken = {}                                                       # phrase -> texte envoyé (indication de jeu + phrase)
     for cat in {c for c, _ in all_lines}:
         for k, t in enumerate([t for c, t in all_lines if c == cat]):
             tg = TAGS.get(cat) or [""]
-            spoken[t] = ((tg[k % len(tg)] + " ") if tagged and tg[0] else "") + t
+            body = re.sub(r"\s+", " ", DIRS.get(t, t).replace("{p}", " ")).strip() if tagged else t     # mise en scène : soupirs gardés (v3 / v4), {p} traité après coup
+            spoken[t] = ((tg[k % len(tg)] + " ") if tagged and tg[0] else "") + body
     chars = sum(len(spoken[t]) for _, t in todo)
     print("%d phrases, %d déjà enregistrées (recyclées), %d à générer = %d caractères" % (len(all_lines), len(all_lines) - len(todo), len(todo), chars))
     if not a.dry and todo:
@@ -144,9 +174,11 @@ def main():
             with tempfile.TemporaryDirectory() as td:
                 src, dst = os.path.join(td, "a.mp3"), os.path.join(td, "b.mp3")
                 open(src, "wb").write(mp3)
-                if cat.startswith("aw_") and cat != "aw_back":            # le discours : silences allongés, débit à peine ralenti
+                if "{p}" in DIRS.get(t, ""):                              # le discours : les silences voulus, à leur place
                     wav = os.path.join(td, "a.wav")
-                    breathe(src, wav)
+                    want, got = place_pauses(src, wav, DIRS[t])
+                    if got < want:
+                        print("      attention : %d silence(s) sur %d placé(s)" % (got, want))
                     src = wav
                 # mono 64 kb/s, niveau régulier d'une phrase à l'autre, silences de début et de fin coupés
                 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse," + ("atempo=%.3f," % a.aw_tempo if cat.startswith("aw_") and abs(a.aw_tempo - 1) > 0.005 else "atempo=%.3f," % a.tempo_default if tagged and abs(a.tempo_default - 1) > 0.005 else "") + "loudnorm=I=-16:TP=-1.5:LRA=11",
@@ -160,7 +192,6 @@ def main():
     # index : toutes les phrases dont le fichier existe
     idx = {t: name_of(t) for _, t in lines() if os.path.exists(os.path.join(VDIR, name_of(t) + ".js"))}
     if not a.dry and not a.only:                                      # recyclage à l'envers : un enregistrement dont la phrase a disparu du répertoire est supprimé
-        import re
         ipath = os.path.join(MOBILE, "js", "voice_review_index.js")
         old = set(re.findall(r'": "([0-9a-f]{10})"', open(ipath, encoding="utf-8").read())) if os.path.exists(ipath) else set()
         gone = [n for n in old - set(idx.values()) if os.path.exists(os.path.join(VDIR, n + ".js"))]
