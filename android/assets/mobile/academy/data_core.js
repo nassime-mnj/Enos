@@ -10,6 +10,7 @@ window.ACAD = {
     { id: "java", n: "Java", ic: "☕", mo: "java", ext: "java" },
     { id: "js", n: "JavaScript", ic: "🟨", mo: "javascript", ext: "js" },
     { id: "shell", n: "Shell", ic: "🐚", mo: "shell", ext: "sh" },
+    { id: "sql", n: "SQL", ic: "🗄️", mo: "sql", ext: "sql" },
   ],
   ranks: [[0, "Novice"], [60, "Apprenti"], [180, "Codeur"], [400, "Développeur"], [800, "Ingénieur"], [1400, "Expert"], [2200, "Architecte"], [3200, "Légende"]],
   badges: [
@@ -24,7 +25,7 @@ window.ACAD = {
     { id: "compile", e: "🛠️", n: "Sous le capot", d: "Voir une compilation animée", f: (s) => s.comp >= 1 },
     { id: "streak3", e: "📆", n: "3 jours de suite", d: "Série de 3 jours", f: (s) => s.streak >= 3 },
   ],
-  lessons: { python: [], c: [], cpp: [], java: [], js: [], shell: [] },
+  lessons: { python: [], c: [], cpp: [], java: [], js: [], shell: [], sql: [] },
   sheets: {},
   compile: {},
 };

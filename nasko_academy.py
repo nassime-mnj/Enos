@@ -1,4 +1,4 @@
-"""Code Academy : exécution locale (Python, C, C++, Java, Shell, JS), trace pas à pas de Python et ouverture dans VS Code.
+"""Code Academy : exécution locale (Python, C, C++, Java, Shell, JS, SQL), trace pas à pas de Python et ouverture dans VS Code.
 
 Tout tourne dans un dossier temporaire avec délai maximal et sortie bornée. Les routes sont réservées au PC (voir nasko_server : _LOCAL).
 Aucune dépendance : on utilise les outils déjà installés (gcc/g++, javac, bash, node, python) et l'interface dit lesquels manquent.
@@ -18,7 +18,7 @@ TIMEOUT = 8
 MAX_OUT = 20000
 MAX_CODE = 60000
 
-_EXT = {"python": "py", "c": "c", "cpp": "cpp", "java": "java", "shell": "sh", "js": "js"}
+_EXT = {"python": "py", "c": "c", "cpp": "cpp", "java": "java", "shell": "sh", "js": "js", "sql": "sql"}
 _cache: dict = {"t": 0.0, "v": {}}
 
 
@@ -78,7 +78,7 @@ def tools() -> dict:
     if not gcc or not gpp:                                   # pas de gcc : on se rabat sur le compilateur de Visual Studio Build Tools (cl.exe)
         vc = _find_vcvars()
         gcc, gpp = gcc or vc, gpp or vc
-    v = {"python": _find_python(), "c": gcc, "cpp": gpp, "java": _first("javac"), "shell": _find_bash(), "js": _first("node"),
+    v = {"python": _find_python(), "c": gcc, "cpp": gpp, "java": _first("javac"), "shell": _find_bash(), "js": _first("node"), "sql": "sqlite",
          "vscode": _first("code", "code.cmd", r"C:\Users\%s\AppData\Local\Programs\Microsoft VS Code\bin\code.cmd" % os.environ.get("USERNAME", ""))}
     _cache.update(t=now, v=v)
     return v
@@ -129,6 +129,8 @@ def run(lang: str, code: str, stdin: str = "") -> dict:
         return {"ok": False, "phase": "setup", "stderr": "langage inconnu", "stdout": "", "missing": False}
     if len(code) > MAX_CODE:
         return {"ok": False, "phase": "setup", "stderr": "code trop long", "stdout": "", "missing": False}
+    if lang == "sql":
+        return run_sql(code)
     t = tools()
     need = t.get(lang)
     if not need:
@@ -172,6 +174,82 @@ def run(lang: str, code: str, stdin: str = "") -> dict:
         return {**r, "ok": r["code"] == 0 and not r["timeout"], "phase": "run", "missing": False}
     finally:
         shutil.rmtree(d, ignore_errors=True)
+
+
+# ------------------------------------------------------------------ SQL (SQLite intégré à Python : rien à installer)
+_SQL_SAFE_PRAGMAS = {"table_info", "table_xinfo", "table_list", "index_list", "index_info", "foreign_key_list", "foreign_keys", "case_sensitive_like",
+                     "count_changes", "encoding", "user_version", "schema_version", "collation_list", "database_list", "compile_options",
+                     "integrity_check", "quick_check"}
+SQL_ROWS = 1000
+
+
+def _sql_table(cols: list, rows: list) -> str:
+    w = [len(c) for c in cols]
+    for r in rows:
+        for i, v in enumerate(r):
+            w[i] = max(w[i], len(v))
+    line = lambda r: " | ".join(v.ljust(w[i]) for i, v in enumerate(r)).rstrip()  # noqa: E731
+    return "\n".join([line(cols), "-+-".join("-" * x for x in w)] + [line(r) for r in rows])
+
+
+def run_sql(code: str) -> dict:
+    """Exécute un script SQL dans une base SQLite en mémoire, jetée à la fin. Même présentation que le bac à sable cloud
+    (dualpulse_site/app/codelab/runner.py) : un tableau par requête qui renvoie des lignes, puis « (n lignes) »."""
+    import sqlite3
+    if len(code) > MAX_CODE:
+        return {"ok": False, "phase": "setup", "stderr": "code trop long", "stdout": "", "missing": False}
+    t0 = time.time()
+    out: list = []
+    err, timeout = "", False
+
+    def auth(action, a1, a2, _db, _trigger):
+        if action in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH):
+            return sqlite3.SQLITE_DENY
+        if action == sqlite3.SQLITE_PRAGMA and (a1 or "").lower() not in _SQL_SAFE_PRAGMAS:
+            return sqlite3.SQLITE_DENY
+        if action == sqlite3.SQLITE_FUNCTION and (a2 or "").lower() in ("load_extension", "readfile", "writefile", "edit"):
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    def fmt(v):
+        if v is None:
+            return "NULL"
+        if isinstance(v, bytes):
+            return "x'" + v.hex() + "'"
+        return str(v).replace("\n", "\\n")
+
+    con = sqlite3.connect(":memory:", isolation_level=None)
+    try:
+        con.execute("PRAGMA max_page_count=4000")            # ≈ 16 Mo : une requête folle ne remplit pas la mémoire
+        con.set_authorizer(auth)
+        con.set_progress_handler(lambda: 1 if time.time() - t0 > TIMEOUT else 0, 20000)
+        buf, stmts = "", []
+        for ch in code:
+            buf += ch
+            if ch == ";" and sqlite3.complete_statement(buf):
+                stmts.append(buf)
+                buf = ""
+        if buf.strip():
+            stmts.append(buf)
+        for st in stmts:
+            if not st.strip():
+                continue
+            try:
+                cur = con.execute(st)
+                if cur.description:
+                    cols = [d[0] for d in cur.description]
+                    rows = [[fmt(v) for v in r] for r in cur.fetchmany(SQL_ROWS)]
+                    more = cur.fetchone() is not None
+                    out.append(_sql_table(cols, rows))
+                    out.append("(%d ligne%s%s)\n" % (len(rows), "s" if len(rows) > 1 else "", ", tronqué" if more else ""))
+            except sqlite3.Error as e:
+                timeout = time.time() - t0 > TIMEOUT
+                err = "Délai dépassé : la requête tourne trop longtemps." if timeout else "Erreur SQL : %s" % e
+                break
+    finally:
+        con.close()
+    return {"ok": not err, "phase": "run", "code": 1 if err else 0, "stdout": _clip("\n".join(out) + ("\n" if out else "")), "stderr": err,
+            "timeout": timeout, "ms": int((time.time() - t0) * 1000), "missing": False}
 
 
 # ------------------------------------------------------------------ trace Python (réel, ligne par ligne)
