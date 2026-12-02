@@ -31,6 +31,28 @@ def lines():
     return out
 
 
+# DIRECTION DE JEU (Eleven v3 / v4) : une indication entre crochets, en anglais, placée AVANT la phrase — elle n'est pas prononcée et ne change ni le texte
+# affiché ni le nom du fichier (qui reste l'empreinte de la phrase seule). Plusieurs indications par catégorie : elles tournent d'une phrase à l'autre.
+# But : de l'émotion DANS la froideur — mépris, dégoût, menace calme, jamais de cri.
+TAGS = {
+    "roast_blunder": ["[cold, contemptuous]", "[disgusted]", "[icy, menacing]", "[deadpan, cruel]", "[scoffs] [contemptuous]"],
+    "roast_mistake": ["[bored, dismissive]", "[cold]", "[sighs] [unimpressed]"],
+    "roast_miss": ["[incredulous, cold]", "[contemptuous]"],
+    "roast_mate_missed": ["[incredulous, scornful]", "[cold fury]"],
+    "roast_mate_allowed": ["[icy, final]", "[menacing, calm]"],
+    "roast_hang_q": ["[flat, cruel]", "[scoffs] [contemptuous]"], "roast_hang_r": ["[flat, cruel]", "[contemptuous]"], "roast_hang_b": ["[flat, cruel]", "[contemptuous]"], "roast_hang_n": ["[flat, cruel]", "[contemptuous]"],
+    "roast_stalemate": ["[disbelief, disgusted]", "[cold fury]"],
+    "peek_in": ["[suspicious, low voice]", "[disgusted]", "[low, menacing]"],
+    "praise_brilliant": ["[reluctant, cold]", "[grudging respect]"], "praise_good": ["[flat, reluctant]"],
+    "opp_blunder": ["[amused, cruel]", "[dry laugh] [cold]"],
+    "recap_open": ["[cold, authoritative]"], "recap_win": ["[unimpressed, superior]"], "recap_loss": ["[cold satisfaction]", "[cruel, calm]"], "recap_draw": ["[bored, contemptuous]"],
+    "acc_high": ["[suspicious, cold]"], "acc_mid": ["[bored]"], "acc_low": ["[contemptuous]"], "acc_bad": ["[disgusted]"],
+    "blunders_0": ["[reluctant, cold]"], "blunders_1": ["[cold]"], "blunders_2": ["[contemptuous]"], "blunders_3": ["[scornful]"], "blunders_many": ["[dry laugh] [cruel]", "[disgusted]"],
+    "brill_1": ["[reluctant]"], "brill_many": ["[suspicious, cold]"], "missed_brill": ["[scornful]"],
+    "recap_end": ["[menacing, calm]"], "review_end": ["[cold, final]"],
+}
+
+
 def name_of(text):
     return hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
 
@@ -53,12 +75,20 @@ def main():
     ap.add_argument("--dry", action="store_true", help="ne rien générer : compter seulement")
     ap.add_argument("--max-chars", type=int, default=15000, help="plafond de caractères générés pendant ce lancement")
     ap.add_argument("--voice", default="ENOS2")
-    ap.add_argument("--model", default="eleven_multilingual_v2")
+    ap.add_argument("--model", default="eleven_v4", help="eleven_v4 (indications de jeu entre crochets) ; eleven_multilingual_v2 pour l'ancien rendu")
+    ap.add_argument("--force", action="store_true", help="réenregistrer même les phrases déjà faites (changement de modèle) — elles sont alors FACTURÉES à nouveau")
+    ap.add_argument("--tempo", type=float, default=1.04, help="léger resserrement du débit après génération (v4 n'a pas de réglage de vitesse)")
     ap.add_argument("--only", default="", help="catégories à traiter, séparées par des virgules (défaut : toutes)")
     a = ap.parse_args()
     all_lines = [(c, t) for c, t in lines() if not a.only or c in a.only.split(",")]
-    todo = [(c, t) for c, t in all_lines if not os.path.exists(os.path.join(VDIR, name_of(t) + ".js"))]
-    chars = sum(len(t) for _, t in todo)
+    todo = [(c, t) for c, t in all_lines if a.force or not os.path.exists(os.path.join(VDIR, name_of(t) + ".js"))]
+    tagged = "v3" in a.model or "v4" in a.model
+    spoken = {}                                                       # phrase -> texte envoyé (indication de jeu + phrase)
+    for cat in {c for c, _ in all_lines}:
+        for k, t in enumerate([t for c, t in all_lines if c == cat]):
+            tg = TAGS.get(cat) or [""]
+            spoken[t] = ((tg[k % len(tg)] + " ") if tagged and tg[0] else "") + t
+    chars = sum(len(spoken[t]) for _, t in todo)
     print("%d phrases, %d déjà enregistrées (recyclées), %d à générer = %d caractères" % (len(all_lines), len(all_lines) - len(todo), len(todo), chars))
     if not a.dry and todo:
         sub = json.loads(call("/v1/user/subscription"))
@@ -68,21 +98,30 @@ def main():
             raise SystemExit("refus : %d caractères demandés, plafond %d (--max-chars) et %d restants" % (chars, a.max_chars, left))
         vid, spent = voice_id(a.voice), 0
         for i, (cat, t) in enumerate(todo):
-            mp3 = call("/v1/text-to-speech/%s?output_format=mp3_44100_128" % vid, {"text": t, "model_id": a.model, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "style": 0.2, "use_speaker_boost": True, "speed": 1.05}})
+            vs = {"stability": 0.5, "similarity_boost": 0.8} if tagged else {"stability": 0.5, "similarity_boost": 0.75, "style": 0.2, "use_speaker_boost": True, "speed": 1.05}
+            mp3 = call("/v1/text-to-speech/%s?output_format=mp3_44100_128" % vid, {"text": spoken[t], "model_id": a.model, "language_code": "fr", "voice_settings": vs} if tagged else {"text": t, "model_id": a.model, "voice_settings": vs})
             with tempfile.TemporaryDirectory() as td:
                 src, dst = os.path.join(td, "a.mp3"), os.path.join(td, "b.mp3")
                 open(src, "wb").write(mp3)
                 # mono 64 kb/s, niveau régulier d'une phrase à l'autre, silences de début et de fin coupés
-                subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse,loudnorm=I=-16:TP=-1.5:LRA=11",
+                subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse," + ("atempo=%.3f," % a.tempo if tagged and abs(a.tempo - 1) > 0.005 else "") + "loudnorm=I=-16:TP=-1.5:LRA=11",
                                 "-ac", "1", "-ar", "44100", "-b:a", "64k", dst], check=True)
                 b64 = base64.b64encode(open(dst, "rb").read()).decode("ascii")
             n = name_of(t)
             open(os.path.join(VDIR, n + ".js"), "w", encoding="ascii").write('(window.ENOS_VB=window.ENOS_VB||{})["%s"]="%s";\n' % (n, b64))
-            spent += len(t)
+            spent += len(spoken[t])
             print("[%3d/%d] %-18s %s  %s" % (i + 1, len(todo), cat, n, t[:60]), flush=True)
         print("généré : %d caractères" % spent)
     # index : toutes les phrases dont le fichier existe
     idx = {t: name_of(t) for _, t in lines() if os.path.exists(os.path.join(VDIR, name_of(t) + ".js"))}
+    if not a.dry and not a.only:                                      # recyclage à l'envers : un enregistrement dont la phrase a disparu du répertoire est supprimé
+        import re
+        ipath = os.path.join(MOBILE, "js", "voice_review_index.js")
+        old = set(re.findall(r'": "([0-9a-f]{10})"', open(ipath, encoding="utf-8").read())) if os.path.exists(ipath) else set()
+        gone = [n for n in old - set(idx.values()) if os.path.exists(os.path.join(VDIR, n + ".js"))]
+        for n in gone:
+            os.remove(os.path.join(VDIR, n + ".js"))
+        print("supprimés (phrases retirées du répertoire) : %d fichiers" % len(gone))
     if not a.dry:
         out = '"use strict";\n// GÉNÉRÉ par android/tools/gen_enos_voice.py — phrases du bilan et des roasts d\'E.N.O.S. (js/review_lines.js) : phrase exacte -> nom du fichier audio.\n'
         out += "Object.assign((window.ENOS_VOICE = window.ENOS_VOICE || { enos: {} }).enos, " + json.dumps(idx, ensure_ascii=False, indent=0) + ");\n"

@@ -71,8 +71,11 @@ with sync_playwright() as pw:
     pg.evaluate("window.ENOS.gameReview.close(); window.ENOS.settings.set('review.roast', true)")
     # sans répétition : 36 tirages = les 36 phrases
     pg.evaluate("window.ENOS.settings.set('review.bags', {})")
-    seen = pg.evaluate("Array.from({ length: 37 }, () => window.ENOS.enosVoice.pick('roast_blunder'))"); again = seen.pop()
-    check(len(set(seen)) == 36 and again != seen[-1], "roasts sans répétition : 36 tirages, 36 phrases différentes, et le 37e n'est pas le 36e")
+    N = pg.evaluate("window.ENOS_REVIEW_LINES.roast_blunder.length")
+    seen = pg.evaluate("Array.from({ length: %d }, () => window.ENOS.enosVoice.pick('roast_blunder'))" % (N + 1)); again = seen.pop()
+    check(N >= 40 and len(set(seen)) == N and again != seen[-1], "roasts sans répétition : %d tirages, %d phrases différentes, et le suivant n'est pas le dernier" % (N, N))
+    short = pg.evaluate("Object.values(window.ENOS_REVIEW_LINES).flat().map((x) => x.length)")
+    check(sum(short) / len(short) <= 40, "ton sec : %.0f caractères par phrase en moyenne" % (sum(short) / len(short)))
 
     # ---------------------------------------------------------------- en partie : E.N.O.S. vient voir la gaffe
     pg.evaluate(A + ".launch('nasko', {color: 'w'})"); pg.wait_for_selector("#df-board .cb-pc img"); pg.wait_for_timeout(1500)

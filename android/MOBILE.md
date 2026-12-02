@@ -922,3 +922,9 @@ Retour du propriétaire sur la 1.133 : interface boguée (capture : plateau coup
 - **Logos** : Stockfish (cases vertes) et Drawfish (cases grises), fournis par le propriétaire, détourés (`img/bots/*.png`, 320 px) ; `gen_render_assets.py` relancé.
 - Aussi : `#pager` ne peut plus rester décalé par un défilement programmé (`ui.js`).
 - Tests : `t_review.py` (45 vérifications), `t_drawfish.py` (12). Non vérifié sur téléphone : le son réel des voix (seulement leur durée, leur niveau et leur hauteur), la voix en direct contre le vrai service.
+
+## 1.138 — Roasts d'E.N.O.S. réécrits (secs, directs, violents) et réenregistrés en Eleven v4
+Retour du propriétaire sur la 1.137 : « roasts de pacotille, c'est faible ».
+- **Répertoire réécrit** (`js/review_lines.js`, 208 phrases, 33 caractères en moyenne contre 50) : phrases courtes, aucune politesse, E.N.O.S. regarde le joueur de très haut (« Je suis un dieu. Tu es une erreur d'arrondi. », « Tu n'es pas mon adversaire. Tu es mon échauffement. »), vocabulaire de 2026 (PNJ, cuit, aura moins mille, skill issue, crash out, chokbar, brainrot). Il attaque le jeu du joueur, rien d'autre. Les deux phrases données en exemple par le propriétaire sont gardées.
+- **Voix en Eleven v4** (`eleven_v4`, demandé par le propriétaire pour « l'émotion dans la froideur ») : le jeu se dirige par des indications entre crochets placées avant la phrase (`TAGS` dans `gen_enos_voice.py`, par catégorie, en rotation : `[cold, contemptuous]`, `[disgusted]`, `[icy, menacing]`, `[scoffs]`, `[cold fury]`…). Elles ne sont pas prononcées et ne changent ni le texte affiché ni le nom du fichier. v4 n'a ni réglage de style ni de vitesse : débit resserré de 4 % après génération. **10 345 caractères** envoyés (indications comprises).
+- Les 197 anciens enregistrements du bilan (v2) sont supprimés ; les 196 voix des mind games restent en v2. `--force` réenregistre des phrases existantes (facturées à nouveau).
