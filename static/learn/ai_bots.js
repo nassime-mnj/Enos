@@ -102,11 +102,11 @@
       lines: { greet: ["PlentyChess : il y a de la place pour tout le monde… sauf pour tes erreurs.", "On joue, {me} ?"], good: ["Plein d'idées.", "Position riche."], check: ["Échec !"], bot_brilliant: ["Un coup en or."], bot_blunder: ["Trop de choix, mauvais choix."], bot_mistake: ["Pas idéal."], h_brilliant: ["Joli, {me}."], h_blunder: ["Merci."] },
     },
     caissa: {
-      name: "Caissa", short: "Caissa", elo: 3560, tag: "moteur NNUE · la déesse des échecs · harmonieux", img: "img/bots/caissa.png", engine: true, native: "caissa",
+      name: "Caissa", short: "Caissa", elo: 3560, tag: "moteur NNUE · la muse des échecs · harmonieux", img: "img/bots/caissa.png", engine: true, native: "caissa",
       skill: { mistake: 0.003, blunder: 0, acpl: 5 }, capRate: 0.22, checkRate: 0.14,
       w: [[4, "d4 Nf6 c4 e6 Nf3 d5 g3 Be7 Bg2 O-O O-O dxc4"], [3, "Nf3 d5 g3 Nf6 Bg2 c6 O-O Bg4"]],
       b: [[4, "e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 d4 Nd6"], [3, "d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 h6"]],
-      lines: { greet: ["Caissa, déesse des échecs, te salue, {me}.", "Que la partie soit belle."], good: ["L'harmonie avant tout.", "Chaque pièce à sa place."], check: ["Échec, mortel."], bot_brilliant: ["Un coup digne de l'Olympe."], bot_blunder: ["Même une déesse se trompe."], bot_mistake: ["Imparfait."], h_brilliant: ["Tu as la faveur des dieux, {me}."], h_blunder: ["Les dieux sont déçus."] },
+      lines: { greet: ["Caissa, muse des échecs, te salue, {me}.", "Que la partie soit belle."], good: ["L'harmonie avant tout.", "Chaque pièce à sa place."], check: ["Échec, mortel."], bot_brilliant: ["Un coup digne d'une légende."], bot_blunder: ["Même une muse se trompe."], bot_mistake: ["Imparfait."], h_brilliant: ["Tu es inspiré, {me}."], h_blunder: ["Je suis déçue."] },
     },
     viridithas: {
       name: "Viridithas", short: "Viridithas", elo: 3600, tag: "moteur NNUE · cavalier végétal · étouffe lentement", img: "img/bots/viridithas.png", engine: true, native: "viridithas",

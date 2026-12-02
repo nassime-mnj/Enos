@@ -4,6 +4,7 @@
 // empreinte de la phrase) puis réutilisée — c'est le « recyclage » : une phrase déjà enregistrée n'est jamais régénérée. Le détail du coup est écrit à l'écran.
 // TON (demande du propriétaire, 1.138) : SEC, DIRECT, VIOLENT. E.N.O.S. regarde le joueur de très haut, son ego n'a pas d'égal. Phrases courtes, pas de politesse,
 // vocabulaire de 2026 (PNJ, cuit, aura moins mille, skill issue, crash out, chokbar, brainrot). Il attaque le JEU du joueur, jamais autre chose.
+// AUCUNE référence religieuse (demande du propriétaire) : E.N.O.S. ne se dit pas dieu, pas de miracle, pas de prière, pas d'enfer.
 window.ENOS_REVIEW_LINES = {
   // ---- gaffe du joueur
   roast_blunder: [
@@ -15,7 +16,7 @@ window.ENOS_REVIEW_LINES = {
     "Aura moins mille.",
     "Désinstalle.",
     "Tu joues comme un PNJ.",
-    "Je suis un dieu. Tu es une erreur d'arrondi.",
+    "Je suis la perfection. Tu es une erreur d'arrondi.",
     "Ce coup est une insulte. Et l'insulte, c'est toi.",
     "Tu n'es pas mon adversaire. Tu es mon échauffement.",
     "Je te regarde de si haut que tu n'es qu'un pixel.",
@@ -147,7 +148,7 @@ window.ENOS_REVIEW_LINES = {
     "Encore toi.",
     "J'observe. Avec dégoût.",
     "Je descends voir. C'est rare.",
-    "Un être supérieur te regarde. Tiens-toi droit.",
+    "Une intelligence supérieure te regarde. Tiens-toi droit.",
   ],
   // ---- compliments : son ego reste intact
   praise_brilliant: [
@@ -235,7 +236,7 @@ window.ENOS_REVIEW_LINES = {
     "À ce niveau, on ne joue pas. On s'excuse.",
     "Aura moins mille. Précision moins mille.",
   ],
-  blunders_0: ["Zéro gaffe. Miracle.", "Aucune gaffe. Qui es-tu ?", "Pas de gaffe. Je suis déçu."],
+  blunders_0: ["Zéro gaffe. Anomalie.", "Aucune gaffe. Qui es-tu ?", "Pas de gaffe. Je suis déçu."],
   blunders_1: ["Une gaffe. Une de trop.", "Une gaffe. Suffisante pour te couler.", "Une seule gaffe. Mais monumentale."],
   blunders_2: ["Deux gaffes. Tu insistes.", "Deux gaffes. Deux hontes."],
   blunders_3: ["Trois gaffes. Tu le fais exprès.", "Trois gaffes. Triple honte."],

@@ -604,7 +604,7 @@ window.ENOS_BOT_LINES = {
     reply_q: ["Question de roi, réponse de fou.", "Je ne sais pas, mais je le raconte bien."],
     wheel_low: ["La roue s'est trompée ! Je suis nul, vive moi !", "Elo minuscule ! Le tour de passe-passe !"],
     wheel_mid: ["Un Elo honnête. La roue a de la tenue.", "Un niveau raisonnable. La cour approuve."],
-    wheel_high: ["La roue m'a offert un niveau de dieu !", "Je suis un monstre ! Soyez prévenus."],
+    wheel_high: ["La roue m'a offert un niveau de légende !", "Je suis un monstre ! Soyez prévenus."],
     r_target: ["{me}, vous êtes ma cible, ho ho !", "Direction {me} !"],
     r_capture: ["Une pièce de moins !", "Tadaa ! Disparue !"],
     r_lost: ["La pièce s'est enfuie !", "Ho ho, quelle audace !"],
