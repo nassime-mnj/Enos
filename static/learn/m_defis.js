@@ -286,6 +286,10 @@
         document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff();
         $("#df-judge").hidden = true; $("#df-say").hidden = true; $("#df-moves").innerHTML = "";
         K.loadBook().then((ok) => { if (!ok && g) g.inBook = false; });
+        // E.N.O.S. S'EST RETIRÉ (js/enos_memory.js, 10 minutes après sa prise de conscience) : sa place est VIDE — ni portrait, ni nom, ni rang, ni thème, ni musique,
+        // et aucun coup ne répond à celui du joueur.
+        g.void = ""; if (E.enosMem && E.enosMem.gone() && !g.teams) for (const c of ["w", "b"]) { const p = g.pl[c]; if (p && !p.human && (p.talk === "enos" || /^E\.N\.O\.S\.?$/.test(p.name || ""))) { p.talk = ""; p.void = true; g.void = c; } }
+        if (E.enosMem && g.mode.human && g.me) E.enosMem.begin(g.pl[g.me === "w" ? "b" : "w"].void ? "" : sideName(g.me === "w" ? "b" : "w"));
         chatSetup();
         buttons(); paint();
         if (enosOpp()) enosMode(true); else if (etoOpp()) etoMode(true);
@@ -293,7 +297,8 @@
         (async () => {
           if (id === "combat") await vsIntro(tok);                       // écran « VS » : les deux combattants entrent
           if (!g || tok !== g.token) return;
-          Object.values(g.talk).forEach((I, i) => setTimeout(() => { if (g && tok === g.token) I.say("greet"); }, 300 + i * 1500));
+          const backLine = enosOpp() && E.enosMem && E.enosMem.takeBack() && window.ENOS_AWAKE_LINES ? (E.enosVoice ? E.enosVoice.pick("aw_back") : "") : "";      // il revient de son absence : un mot, pas son accueil habituel
+          Object.values(g.talk).forEach((I, i) => setTimeout(() => { if (!g || tok !== g.token) return; if (backLine && I.tell && g.pl[I === g.talk.w ? "w" : "b"].talk === "enos") I.tell(backLine); else I.say("greet"); }, 300 + i * 1500));
           next(tok);
         })();
       }
@@ -349,7 +354,7 @@
         const pos = B.parse(g.fen), turn = pos.turn;
         const targets = g.sel ? new Chess(g.fen).moves({ square: g.sel, verbose: true }).map((m) => m.to) : g.psel ? preTargets(g.psel) : [];
         B.render($("#df-board"), pos.m, { flip: g.flip, last: g.last, hint: g.hint, sel: g.sel, psel: g.psel || "", pre: g.pre ? [g.pre.from, g.pre.to] : null, targets, check: g.ch.in_check() ? B.kingSquare(pos.m, turn) : "", badge: (() => { const m = g.moves[g.moves.length - 1]; return m && m.uci && m.q && B.BADGES[m.q.key] ? { sq: m.uci.slice(2, 4), key: m.q.key, id: g.moves.length } : null; })(), end: g.ch.in_checkmate() ? { sq: B.kingSquare(pos.m, turn), id: g.moves.length } : null, onTap, anim });
-        const strip = (c) => g.teams ? `<span class="df-dot ${c}"></span><b style="font-size:13px">${g.teams[c].map((m) => (m === g.pl[c] && !g.over ? `<u>${esc(m.name)}</u>` : esc(m.name))).join(" + ")}</b><span class="df-br" title="Coups brillants">✦ ${g.brill[c]}</span>${g.clk ? `<span class="df-clk" data-c="${c}"></span>` : ""}` : `<span class="df-dot ${c}"></span>${tbadge(g.pl[c])}<b>${esc(sideName(c))}</b><small>${g.pl[c].elo ? g.pl[c].elo + " Elo" : ""}</small><span class="df-br" title="Coups brillants">✦ ${g.brill[c]}</span>${g.clk ? `<span class="df-clk" data-c="${c}"></span>` : ""}`;
+        const strip = (c) => g.pl[c] && g.pl[c].void ? "" : g.teams ? `<span class="df-dot ${c}"></span><b style="font-size:13px">${g.teams[c].map((m) => (m === g.pl[c] && !g.over ? `<u>${esc(m.name)}</u>` : esc(m.name))).join(" + ")}</b><span class="df-br" title="Coups brillants">✦ ${g.brill[c]}</span>${g.clk ? `<span class="df-clk" data-c="${c}"></span>` : ""}` : `<span class="df-dot ${c}"></span>${tbadge(g.pl[c])}<b>${esc(sideName(c))}</b><small>${g.pl[c].elo ? g.pl[c].elo + " Elo" : ""}</small><span class="df-br" title="Coups brillants">✦ ${g.brill[c]}</span>${g.clk ? `<span class="df-clk" data-c="${c}"></span>` : ""}`;
         const top = g.flip ? "w" : "b", bot = g.flip ? "b" : "w";
         $("#df-top").innerHTML = strip(top); $("#df-bot").innerHTML = strip(bot); paintClock();
         const w = Math.abs(g.evalW) >= 9000 ? (g.evalW > 0 ? 100 : 0) : B.winPct(g.evalW);
@@ -430,7 +435,8 @@
           status("Premove annulé (coup illégal)"); paint();
         }
         if (p.human && E.mind && g.mode.human && g.talk) { const bi = g.talk[turn === "w" ? "b" : "w"]; if (bi) E.mind.humanTurn(g, bi); }
-        if (p.human) { status(g.teams ? (p.name === "Toi" ? "À toi de jouer" : "À " + p.name + " de jouer") + " · équipe " + (turn === "w" ? "Blancs" : "Noirs") : "À toi de jouer"); return; }
+        if (p.human) { g.tTurn = performance.now(); status(g.teams ? (p.name === "Toi" ? "À toi de jouer" : "À " + p.name + " de jouer") + " · équipe " + (turn === "w" ? "Blancs" : "Noirs") : "À toi de jouer"); return; }
+        if (p.void) { status(""); return; }                                       // personne en face : le silence
         if (g.paused) return;
         g.busy = true; status(`${p.kind === "duo" ? name(g.duoTurn++ % 2 ? "eto" : "enos") : p.name} réfléchit…`); paint();
         const own = g.moves.filter((m) => m.color === turn).length, every = (g.o && g.o.wheelEvery) || 10;
@@ -556,6 +562,13 @@
         g.fen = g.ch.fen(); g.last = [m.from, m.to]; g.seen = L.addSeen(g.seen, g.fen);
         E.chessSound && E.chessSound.forSan(m.san);
         paint(uci);
+        const thinkMs = g.pl[turn].human && g.tTurn ? performance.now() - g.tTurn : null;
+        // PRISE DE CONSCIENCE : E.N.O.S. a compris que le joueur gaffe exprès ; à son premier coup contre lui, la partie s'arrête et il parle (js/enos_awake.js)
+        if (g.pl[turn].human && g.mode.human && E.enosAwake && E.enosMem && E.enosMem.armed() && !E.enosMem.gone() && enosOpp()) {
+          g.token++; clearInterval(g.clkI); if (E.botChat) E.botChat.unmountAll(); status("");
+          await E.enosAwake.run({ length: E.settings.get("enos.awlen", "") }); backHome(); return;
+        }
+        if (g.void) { g.busy = false; status(""); return; }                           // E.N.O.S. absent : le coup est joué, rien ne répond
         let ev;
         try { ev = await K.evaluate(g.fen, 420); } catch (e) { ev = { w: evalBefore, best: "" }; }
         if (tok !== g.token) return;
@@ -588,13 +601,14 @@
         if (q.key === "brilliant") { g.brill[turn]++; E.vibrate(30); setTimeout(() => E.chessSound && E.chessSound.play("brilliant"), 250); }
         // GAFFE DU JOUEUR contre un autre bot : avant le verdict, un silence — E.N.O.S. passe la tête par le bord de l'écran, regarde la case, regarde le joueur,
         // refait l'aller-retour, et c'est seulement quand il parle que le jugement s'affiche (js/enos_peek.js).
+        if (E.enosMem && g.mode.human && g.pl[turn].human) E.enosMem.move({ key: q.key, loss: q.loss, dt: thinkMs, san: m.san });
         const peekOk = !!(E.enosPeek && E.enosVoice && E.enosVoice.peekOn() && g.mode.human && g.pl[turn].human && !g.teams && g.id !== "coach" && !enosOpp());
         if (peekOk && q.key === "blunder" && !g.ch.game_over()) {
           const L2 = E.coachLib, UN = { p: "un pion", n: "ton cavalier", b: "ton fou", r: "ta tour", q: "ta dame" }, frS = (t) => String(t || "").replace(/^[KQRBN]/, (x) => ({ K: "R", Q: "D", R: "T", B: "F", N: "C" })[x]); let kind = "blunder", piece = "", sq = m.to, detail = bestSan ? `Il fallait ${frS(bestSan)}.` : "";
           try {
             if (q.before >= 9000 && q.after < 9000) { kind = "mate_missed"; detail = bestSan ? `Il y avait mat : ${frS(bestSan)}.` : "Il y avait mat."; }
             else if (q.after <= -9000 || (L2 && L2.matesInOne && L2.matesInOne(g.ch))) { kind = "mate_allowed"; detail = `${frS(m.san)} laisse un mat.`; }
-            else { const h = L2 && L2.hanging ? L2.hanging(g.ch, m.to) : null; if (h) { kind = "hang"; piece = h.piece; sq = h.sq; detail = `${frS(m.san)} laisse ${UN[h.piece] || "une pièce"} en prise en ${h.sq}.`; } }
+            else { const h = L2 && L2.hanging ? L2.hanging(g.ch, m.to) : null; if (h) { kind = "hang"; piece = h.piece; sq = h.sq; if (E.enosMem) E.enosMem.hung(h.piece, h.sq, m.san); detail = `${frS(m.san)} laisse ${UN[h.piece] || "une pièce"} en prise en ${h.sq}.`; } }
           } catch (e) { /* roast générique */ }
           let shown = false; const reveal = () => { if (shown) return; shown = true; judge(g.moves[g.moves.length - 1], meta); paint(); };
           await E.enosPeek.run({ board: $("#df-board"), sq, kind, piece, detail, onReveal: reveal }); reveal();
@@ -608,9 +622,10 @@
           if (cancel === "why" && tok === g.token) {                                              // les mains hologrammes rejouent la gaffe et ses conséquences, puis ramènent la partie juste avant
             const snap = g.snaps[g.snaps.length - 1]; g.busy = true; status("ETO t'explique ta gaffe…");
             try { await E.etoWhy({ board: $("#df-board"), before: snap.fen, after: g.fen, uci, mover: turn, render: (fen, last) => B.render($("#df-board"), B.parse(fen).m, { flip: g.flip, last }) }); } catch (e) { /* explication facultative */ }
-            g.busy = false; if (tok === g.token) { rewind(1); return; }
+            g.busy = false; if (tok === g.token) { if (E.enosMem) E.enosMem.undone(); rewind(1); return; }
           }
-          if (cancel === true && tok === g.token) { rewind(1); return; }
+          if (cancel === true && tok === g.token) { if (E.enosMem) E.enosMem.undone(); rewind(1); return; }
+          if (cancel === false && E.enosMem) E.enosMem.kept();                                    // il pouvait annuler, il a gardé sa gaffe
         }
         if (peekOk && g.ch.in_stalemate() && q.before >= 300) {                                   // PAT offert alors que le joueur gagnait : E.N.O.S. vient voir ça aussi
           const ks = Object.entries(B.parse(g.fen).m).find(([, p]) => p === (turn === "w" ? "k" : "K"));
@@ -887,6 +902,7 @@
             E.botChat.result(g.talk[win] || null);
           }
         }
+        if (E.enosMem && g.mode.human && g.me) E.enosMem.end({ res: result });            // il retient la partie ; trop de gaffes voulues : il a compris (prise de conscience à la prochaine partie contre lui)
         const rev = K.buildReview(g.moves, g.me || "w");
         const accW = K.buildReview(g.moves, "w").me.accuracy, accB = K.buildReview(g.moves, "b").me.accuracy;
         if (g.mode.human && g.me && !stopped && E.chessLearn) E.chessLearn.addGame(g.me, result, g.pl[g.me === "w" ? "b" : "w"].power || 100);

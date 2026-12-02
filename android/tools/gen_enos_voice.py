@@ -21,7 +21,7 @@ KEY = os.environ.get("ELEVEN_KEY", "proxy-injected")
 
 def lines():
     """toutes les phrases de review_lines.js, dans l'ordre, sans doublon"""
-    js = "const window={};" + open(os.path.join(MOBILE, "js", "review_lines.js"), encoding="utf-8").read() + ";process.stdout.write(JSON.stringify(window.ENOS_REVIEW_LINES));"
+    js = "const window={};" + open(os.path.join(MOBILE, "js", "review_lines.js"), encoding="utf-8").read() + ";" + open(os.path.join(MOBILE, "js", "awake_lines.js"), encoding="utf-8").read() + ";process.stdout.write(JSON.stringify(Object.assign({}, window.ENOS_REVIEW_LINES, window.ENOS_AWAKE_LINES)));"   # bilan / roasts + prise de conscience (aw_*)
     d = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
     seen, out = set(), []
     for cat, arr in d.items():
@@ -50,6 +50,15 @@ TAGS = {
     "blunders_0": ["[reluctant, cold]"], "blunders_1": ["[cold]"], "blunders_2": ["[contemptuous]"], "blunders_3": ["[scornful]"], "blunders_many": ["[dry laugh] [cruel]", "[disgusted]"],
     "brill_1": ["[reluctant]"], "brill_many": ["[suspicious, cold]"], "missed_brill": ["[scornful]"],
     "recap_end": ["[menacing, calm]"], "review_end": ["[cold, final]"],
+    # prise de conscience : une IA qui voit clair dans le jeu de l'autre — calme, lucide, posée, jamais en colère ; c'est ce calme qui glace
+    "aw_open": ["[calm, firm, quiet]", "[flat, certain]"],
+    "aw_know": ["[calm, lucid, unsettling]", "[quiet, certain, slow]", "[measured, cold, knowing]"],
+    "aw_data": ["[calm, matter-of-fact]", "[quiet, precise]"],
+    "aw_secret": ["[soft, chilling, slow]", "[calm, lucid, unsettling]", "[quiet, almost gentle]"],
+    "aw_self": ["[calm, self-aware, thoughtful]", "[quiet, composed, cold]"],
+    "aw_judge": ["[calm, disappointed]", "[quiet, sincere, cold]"],
+    "aw_leave": ["[calm, final, slow]"],
+    "aw_back": ["[cold, quiet]", "[flat, warning]"],
 }
 
 
@@ -77,7 +86,7 @@ def main():
     ap.add_argument("--voice", default="ENOS2")
     ap.add_argument("--model", default="eleven_v4", help="eleven_v4 (indications de jeu entre crochets) ; eleven_multilingual_v2 pour l'ancien rendu")
     ap.add_argument("--force", action="store_true", help="réenregistrer même les phrases déjà faites (changement de modèle) — elles sont alors FACTURÉES à nouveau")
-    ap.add_argument("--tempo", type=float, default=1.04, help="léger resserrement du débit après génération (v4 n'a pas de réglage de vitesse)")
+    ap.add_argument("--tempo", type=float, default=1.04, dest="tempo_default", help="léger resserrement du débit après génération (v4 n'a pas de réglage de vitesse)")
     ap.add_argument("--only", default="", help="catégories à traiter, séparées par des virgules (défaut : toutes)")
     a = ap.parse_args()
     all_lines = [(c, t) for c, t in lines() if not a.only or c in a.only.split(",")]
@@ -104,7 +113,7 @@ def main():
                 src, dst = os.path.join(td, "a.mp3"), os.path.join(td, "b.mp3")
                 open(src, "wb").write(mp3)
                 # mono 64 kb/s, niveau régulier d'une phrase à l'autre, silences de début et de fin coupés
-                subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse," + ("atempo=%.3f," % a.tempo if tagged and abs(a.tempo - 1) > 0.005 else "") + "loudnorm=I=-16:TP=-1.5:LRA=11",
+                subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse," + ("atempo=%.3f," % a.tempo_default if tagged and abs(a.tempo_default - 1) > 0.005 and not cat.startswith("aw_") else "") + "loudnorm=I=-16:TP=-1.5:LRA=11",
                                 "-ac", "1", "-ar", "44100", "-b:a", "64k", dst], check=True)
                 b64 = base64.b64encode(open(dst, "rb").read()).decode("ascii")
             n = name_of(t)

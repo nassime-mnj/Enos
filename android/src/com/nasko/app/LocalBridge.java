@@ -384,6 +384,12 @@ final class LocalBridge {
         return act.getPackageName().endsWith(".test");
     }
 
+    /** L'écran de l'application est-il en cours d'enregistrement ? (Android 15 et plus ; faux ailleurs.) E.N.O.S. s'en sert dans sa prise de conscience. */
+    @JavascriptInterface
+    public boolean isRecording() {
+        return ok() && act.screenRecording();
+    }
+
     @JavascriptInterface
     public void openPcUi() {
         if (ok()) act.openPcUi();

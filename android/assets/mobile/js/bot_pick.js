@@ -18,7 +18,7 @@
     const ex = new Set(o.exclude || []), mk = (id, sub) => ({ id, name: nameOf(id), img: imgOf(id), elo: eloOf(id), sub: sub || "" });
     const roster = (E.botRoster && E.botRoster.list) || [], rIds = new Set(roster.map((b) => b.id));
     const ai = ((E.aiBots && E.aiBots.ids) || []).filter((id) => !rIds.has(id) && !OWN.includes(id) && !CHARS.includes(id));
-    const out = [...(o.extra && o.extra.length ? [{ cat: "humans", title: o.extraTitle || "Joueurs", items: o.extra.map((x) => ({ id: x.id, name: x.name, img: "", elo: x.elo || 0, sub: x.sub || "" })) }] : []), { cat: "top", title: "ETO, E.N.O.S. et Stockfish", items: OWN.map((id) => mk(id)) },
+    const out = [...(o.extra && o.extra.length ? [{ cat: "humans", title: o.extraTitle || "Joueurs", items: o.extra.map((x) => ({ id: x.id, name: x.name, img: "", elo: x.elo || 0, sub: x.sub || "" })) }] : []), { cat: "top", title: E.enosMem && E.enosMem.gone() ? "ETO et Stockfish" : "ETO, E.N.O.S. et Stockfish", items: OWN.filter((id) => !(id === "enos" && E.enosMem && E.enosMem.gone())).map((id) => mk(id)) },      // E.N.O.S. retiré : il n'est plus proposé
       { cat: "chars", title: "Personnages", items: CHARS.filter((id) => chat()[id] && !(o.noPrime && id === "prime")).map((id) => mk(id)) },
       { cat: "ai", title: "Moteurs et IA", items: ai.map((id) => mk(id)) }];
     if (E.botRoster) E.botRoster.CATS.forEach(([c, title]) => { const items = roster.filter((b) => b.cat === c).map((b) => ({ id: b.id, name: b.name, img: b.img, elo: b.adapt ? E.botRoster.adaptElo() : b.elo, sub: b.title || "" })); if (items.length) out.push({ cat: c, title, items }); });

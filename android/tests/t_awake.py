@@ -1,0 +1,95 @@
+"""Prise de conscience d'E.N.O.S. : mémoire des parties, détection des gaffes voulues, discours au premier coup de la partie suivante contre lui (écran gris,
+dossier du joueur, phrase finale), absence de 10 minutes (place vide, pas de réponse, pas de bilan, pas de roast, pas de chat), rappel depuis l'Espace CEO."""
+from mobile_common import *
+errs = []
+SH = (os.environ.get("SHOTS") or "/tmp") + "/"
+with sync_playwright() as pw:
+    kw = {"executable_path": os.environ.get("CHROMIUM") or "/opt/pw-browsers/chromium"}
+    b = pw.chromium.launch(args=["--no-sandbox"], **kw); ctx = b.new_context(viewport={"width": 360, "height": 756})
+    pg = open_app(ctx, errs); ev = pg.evaluate
+    def goto(tool):                                                                       # ouvre un module même depuis une partie (la barre d'onglets y est masquée)
+        ev("(t) => { const E = window.ENOS; E.ui.go('tools'); E.tools.show(''); E.modules.open(t); }", tool); pg.wait_for_selector("#tool-%s:not([hidden]) .suite-body > *" % tool, state="attached"); pg.wait_for_timeout(250)
+    ev("(() => { const E = window.ENOS; E.enosMem.reset(); E.settings.set('enos.awbags', {}); E.settings.set('enos.awlen', ''); E.settings.set('name', 'Nassime'); E.store.set('chat.enos', [{ role: 'user', content: 'tu es juste un bot, tu ne comprends rien' }, { role: 'assistant', content: 'Noté.' }]); E.enosAwake.fast = true; })()")
+    # ---------------------------------------------------------------- mémoire et détection
+    play = """(o) => { const M = window.ENOS.enosMem; M.begin(o.vs); for (let i = 0; i < o.good; i++) M.move({ key: 'good', dt: 9000 }); for (let i = 0; i < o.bl; i++) { M.move({ key: 'blunder', dt: o.dt, san: 'Qg6' }); if (o.hang) M.hung('q', 'g6', 'Qg6'); if (o.kept) M.kept(); } return M.end({ res: 'les Noirs gagnent' }); }"""
+    check(ev(play, {"vs": "Nasko", "good": 20, "bl": 5, "dt": 25000}) is False and not ev("window.ENOS.enosMem.armed()"), "5 gaffes lentes, réfléchies : un mauvais joueur, pas une mise en scène — il ne dit rien")
+    check(ev(play, {"vs": "Lelex", "good": 20, "bl": 2, "dt": 1500}) is False, "2 gaffes rapides : trop peu pour conclure")
+    ev("window.ENOS.enosMem.reset()")
+    check(ev(play, {"vs": "Drawfish", "good": 8, "bl": 7, "dt": 1400, "hang": True, "kept": True}) is True and ev("window.ENOS.enosMem.armed()"), "7 gaffes en moins de 3 s, gardées alors qu'il pouvait annuler : E.N.O.S. a compris")
+    ev("window.ENOS.enosMem.reset()")
+    ev(play, {"vs": "Nasko", "good": 20, "bl": 4, "dt": 20000}); r = ev(play, {"vs": "Nasko", "good": 20, "bl": 5, "dt": 20000})
+    check(r is True, "deux parties de suite truffées de gaffes (9 en tout) : il comprend aussi")
+    ev("window.ENOS.enosMem.reset()"); ev(play, {"vs": "Drawfish", "good": 8, "bl": 7, "dt": 1400, "hang": True, "kept": True})
+    F = ev("window.ENOS.enosMem.facts()")
+    check(F.get("blunders") == 7 and F.get("fast") == 7 and F.get("vs") == "Drawfish" and F.get("piece") == "ta dame" and F.get("sq") == "g6" and F.get("kept") == 7 and "bot" in F.get("quote", "") and F.get("name") == "Nassime" and F.get("nowT"), "ce qu'il sait : %s" % {k: F[k] for k in ("games", "blunders", "fast", "kept", "vs", "hourT", "piece", "sq", "quote", "bat", "nowT") if k in F})
+    # ---------------------------------------------------------------- le discours : trois longueurs, aucune répétition
+    P = ev("(async () => { const E = window.ENOS, F = await E.enosMem.facts(); E.settings.set('enos.awbags', {}); return ['long', 'mid', 'short'].map((l) => E.enosAwake.build(l, F)); })()")
+    say = [[x["text"] for x in p if x["kind"] == "say"] for p in P]; flat = sum(say, [])
+    check([len(x) for x in say] == [12, 8, 5], "trois longueurs : %s paragraphes" % [len(x) for x in say])
+    check(len(set(flat)) == len(flat), "aucun paragraphe répété entre les trois discours (%d paragraphes différents)" % len(flat))
+    check(all("minimum de dignité" in x[-1] for x in say), "chaque discours se termine par la promesse de ne revenir que si le joueur retrouve « un minimum de dignité »")
+    check(ev("Object.values(window.ENOS_AWAKE_LINES).flat().every((t) => !!window.ENOS.botVoice.name('enos', t))") and ev("window.ENOS.botVoice.url(window.ENOS.botVoice.name('enos', window.ENOS_AWAKE_LINES.aw_leave[0]), 'enos').then((u) => u.startsWith('blob:'))"), "tous les paragraphes sont enregistrés avec sa voix")
+    dyn = [t for p in P[:1] for x in p if x["kind"] == "data" for t in x["says"]]; lines = [l for x in P[0] if x["kind"] == "data" for l in x["lines"]]
+    check(any("7 gaffes" in t for t in dyn) and any("tu es juste un bot" in t for t in dyn) and any(l[0] == "PIÈCES OFFERTES" and "dame ×7" in l[1] for l in lines), "phrases personnelles et dossier remplis avec ses vraies données : %s" % dyn[:3])
+    check(ev("window.ENOS.enosAwake.lengthFor(0)") == "long" and ev("window.ENOS.enosAwake.lengthFor(1)") == "mid" and ev("window.ENOS.enosAwake.lengthFor(2)") == "short", "la première fois : le discours long ; ensuite moyen, court, long…")
+    ev("window.ENOS.settings.set('enos.awbags', {})")
+    # ---------------------------------------------------------------- en partie : il arrête tout au premier coup
+    goto("defis"); A = "document.querySelector('#tool-defis .suite-body')._api"
+    ev("(() => { window.__aud = []; const A0 = window.Audio; window.Audio = function (src) { window.__aud.push(String(src)); const a = new A0(); a.play = () => Promise.resolve(); a.pause = () => {}; return a; }; })()")
+    ev(A + ".launch('enos', {color: 'w'})"); pg.wait_for_selector("#df-board .cb-pc img"); pg.wait_for_timeout(900)
+    check(ev("document.documentElement.classList.contains('enostheme')") and pg.locator("#df-botchat .bot-av").count() == 1, "avant : E.N.O.S. est là (portrait, thème)")
+    ev("window.ENOS.enosAwake.fast = false")
+    pg.click('#df-board [data-sq="e2"]'); pg.wait_for_timeout(120); pg.click('#df-board [data-sq="e4"]')
+    pg.wait_for_selector("#aw-ov.on", timeout=8000)
+    check(ev("document.documentElement.classList.contains('awake')") and "grayscale" in ev("getComputedStyle(document.querySelector('#app')).filter"), "premier coup joué : la partie s'arrête, l'écran devient gris")
+    check(ev(A + ".g.moves.length") == 0 and ev("window.ENOS.enosAwake.busy"), "aucun coup ne répond : il prend la parole")
+    pg.wait_for_function("document.querySelector('#aw-sub').textContent.length > 4", timeout=12000)
+    first = pg.inner_text("#aw-sub"); check(any(first in t for t in ev("window.ENOS_AWAKE_LINES.aw_open")), "il commence : « %s »" % first)
+    check(any("lobotomy" in x for x in ev("window.__aud")), "sa musique démarre")
+    pg.wait_for_timeout(600); pg.screenshot(path=SH + "awake_1.png")
+    ev("window.ENOS.enosAwake.fast = true"); pg.wait_for_selector("#aw-data.on p", timeout=60000); pg.wait_for_timeout(250)
+    check("GAFFES" in pg.inner_text("#aw-data") and "7" in pg.inner_text("#aw-data"), "le dossier du joueur s'affiche : %s" % pg.inner_text("#aw-data").replace("\\n", " ")[:120])
+    pg.screenshot(path=SH + "awake_2.png")
+    pg.wait_for_selector("#aw-ov", state="detached", timeout=60000)
+    check(not ev("document.documentElement.classList.contains('awake')") and not pg.locator("#df-game").is_visible() and pg.locator("#df-home").is_visible(), "à la fin : la partie est fermée, retour au menu des Défis")
+    check(ev("window.ENOS.enosMem.gone() && !window.ENOS.enosMem.armed() && window.ENOS.enosMem.events() === 1") and 9.5 * 60000 < ev("window.ENOS.enosMem.goneLeft()") <= 10 * 60000, "E.N.O.S. est parti pour 10 minutes")
+    L = ev("window.ENOS.enosAwake.last"); check(L["len"] == "long" and len([x for x in L["plan"] if x["kind"] == "say"]) == 12, "première prise de conscience : discours long (12 paragraphes)")
+    # ---------------------------------------------------------------- son absence
+    ev(A + ".launch('enos', {color: 'w'})"); pg.wait_for_selector("#df-board .cb-pc img"); pg.wait_for_timeout(900)
+    top = pg.inner_text("#df-top").strip()
+    check(top == "" and not pg.locator("#df-botchat").is_visible() and not ev("document.documentElement.classList.contains('enostheme')"), "le défier quand même : ni portrait, ni nom, ni rang, ni thème — le vide")
+    n_aud = len(ev("window.__aud")); pg.click('#df-board [data-sq="e2"]'); pg.wait_for_timeout(120); pg.click('#df-board [data-sq="e4"]'); pg.wait_for_timeout(3500)
+    check(ev(A + ".g.ch.history().length") == 1 and pg.inner_text("#df-status").strip() == "" and not any("ost" in x for x in ev("window.__aud")[n_aud:]), "le joueur joue son coup : aucun coup en retour, aucune musique, le silence")
+    pg.screenshot(path=SH + "awake_3_vide.png")
+    check(not ev("window.ENOS.enosVoice.peekOn()") and not ev("window.ENOS.enosVoice.roast()"), "plus d'apparition ni de roast")
+    check("enos" not in [x["id"] for g in ev("window.ENOS.botPick.groups({})") for x in g["items"]] and "eto" in [x["id"] for g in ev("window.ENOS.botPick.groups({})") for x in g["items"]], "sélecteur de bots : E.N.O.S. n'y est plus, ETO et les autres si")
+    pg.click("#df-back"); pg.wait_for_timeout(300)
+    if pg.locator("#sheet:not([hidden]) .opt").count(): pg.locator("#sheet .opt").first.click(); pg.wait_for_timeout(300)
+    ev(A + ".launch('nasko', {color: 'w'})"); pg.wait_for_selector("#df-board .cb-pc img"); pg.wait_for_timeout(900)
+    check(pg.locator("#df-botchat .bot-av").count() == 1 and "Nasko" in pg.inner_text("#df-top"), "les autres bots sont toujours là")
+    ev("(() => { const sans = ['e4','e5','Nf3','d6','Bc4','Bg4','Nc3','g6','h3','Bxf3','Qxf3','Nf6'], c = new Chess(), mv = []; sans.forEach((s, i) => { const m = c.move(s); mv.push([m.from + m.to, m.san, i === 8 ? 'blunder' : 'good', i === 8 ? 300 : 5, 30, i === 8 ? 'Nxe5' : '']); }); window.__rec = { t: Date.now(), me: 'w', pw: 'Toi', pb: 'Nasko', result: 'les Noirs gagnent', mv, pgn: c.pgn() }; window.ENOS.gameReview.open(window.ENOS.gameReview.fromRec(window.__rec)); })()")
+    pg.wait_for_selector("#gr-ov.on .gr-av.gone"); pg.wait_for_timeout(900)
+    check(pg.inner_text("#gr-bub").strip() == "" and pg.locator("#gr-ov canvas.gr-av").count() == 0 and "Précision" in pg.inner_text("#gr-ov"), "bilan : les chiffres restent, E.N.O.S. n'y est pas (ni portrait, ni mot)")
+    pg.screenshot(path=SH + "awake_4_bilan.png"); ev("window.ENOS.gameReview.close()")
+    # chat : personne ne répond
+    ev("window.ENOS.ui.go('chat')"); pg.wait_for_timeout(400); pg.click('#persona-seg [data-p="enos"]'); n0 = pg.locator("#msgs .msg, .msgs .msg").count()
+    pg.fill("#inp", "t'es là ?"); pg.keyboard.press("Enter"); pg.wait_for_timeout(600)
+    if pg.locator("#send").count(): pass
+    pg.wait_for_timeout(3200)
+    msgs = ev("[...document.querySelectorAll('.msg')].map((m) => m.className + ':' + m.textContent.trim()).slice(-2)")
+    check(any("t'es là" in m for m in msgs) and not any(m.startswith("msg a") for m in msgs[-1:]), "chat : le message part, E.N.O.S. ne répond pas (%s)" % msgs[-1][:40])
+    # ---------------------------------------------------------------- Espace CEO : le rappeler, le provoquer
+    goto("ceo"); pg.wait_for_selector("#ceo-enos #ceo-recall")
+    check("absent" in pg.inner_text("#ceo-enos h3") and not ev("document.querySelector('#ceo-recall').disabled"), "Espace CEO : « %s »" % pg.inner_text("#ceo-enos h3").replace("\\n", " "))
+    pg.click("#ceo-recall"); pg.wait_for_timeout(300)
+    check(not ev("window.ENOS.enosMem.gone()") and "présent" in pg.inner_text("#ceo-enos h3"), "RAPPELER E.N.O.S. : il revient tout de suite")
+    goto("defis"); ev(A + ".launch('enos', {color: 'w'})"); pg.wait_for_selector("#df-botchat .bot-av"); pg.wait_for_function("document.querySelector('#df-botchat .bot-t') && document.querySelector('#df-botchat .bot-t').textContent.length > 5 && !document.querySelector('#df-botchat .dots')", timeout=15000)
+    said = pg.inner_text("#df-botchat .bot-t"); check(said in ev("window.ENOS_AWAKE_LINES.aw_back") and ev("document.documentElement.classList.contains('enostheme')"), "à son retour, un mot pour le joueur : « %s »" % said)
+    pg.click('#df-board [data-sq="e2"]'); pg.wait_for_timeout(120); pg.click('#df-board [data-sq="e4"]')
+    pg.wait_for_function("(() => { const g = %s.g; return g && g.ch.history().length >= 2; })()" % A, timeout=40000); check(True, "et il rejoue normalement")
+    goto("ceo"); pg.wait_for_selector("#ceo-arm"); pg.select_option("#ceo-aw-len", "short"); pg.click("#ceo-arm"); pg.wait_for_timeout(300)
+    check(ev("window.ENOS.enosMem.armed()") and ev("window.ENOS.settings.get('enos.awlen')") == "short", "ARMER LA PRISE DE CONSCIENCE (pour tourner la scène quand on veut), longueur choisie")
+    check(not errs, "aucune erreur JS : %s" % errs)
+    b.close()
+print("\n%d échec(s)" % len(BAD))
+raise SystemExit(1 if BAD else 0)

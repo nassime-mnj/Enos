@@ -307,8 +307,21 @@
           ${testBar(true)}
           <div class="pl-list">${PRIVATE.map((p, i) => card(p, i, false)).join("")}</div>
           <div class="card pl-pub"><h3>Offres publiques<span class="sp">aperçu</span></h3>${PUBLIC.map((p) => `<div class="pl-row" style="--c:${p.color}">${ic(p.icon)}<b>${esc(p.name)} ${esc(p.tier)}</b><span>${p.month ? eur(p.month) + " € / mois" : "Gratuit"}</span>${P.current() === p.id ? '<i class="pl-act sm"><i></i>Actif</i>' : ""}</div>`).join("")}</div>
+          <div class="card" id="ceo-enos"></div>
           <div id="ceo-cleaner"></div><div id="ceo-admin"></div>`;
         wire(el, () => paint());
+        // E.N.O.S. : sa prise de conscience (il comprend qu'on gaffe exprès), son absence de 10 minutes, et de quoi le rappeler ou le provoquer tout de suite
+        const en = el.querySelector("#ceo-enos"), EM = E.enosMem;
+        if (en && EM) {
+          const left = EM.goneLeft(), mm = Math.floor(left / 60000), ss = String(Math.floor((left % 60000) / 1000)).padStart(2, "0");
+          en.innerHTML = `<h3>E.N.O.S.<span class="sp">${EM.gone() ? "absent · retour dans " + mm + " min " + ss : EM.armed() ? "il a compris : discours au prochain coup contre lui" : "présent"}</span></h3>
+            <p class="muted" style="font-size:13.5px;line-height:1.45;margin-bottom:10px">Quand tu gaffes exprès trop souvent, il s'en rend compte. À ton premier coup de la partie suivante contre lui, il arrête tout, parle, puis disparaît 10 minutes (parties, bilan, roasts, chat). ${EM.events()} prise${EM.events() > 1 ? "s" : ""} de conscience jusqu'ici.</p>
+            <div class="f"><label for="ceo-aw-len">Longueur du prochain discours</label><div class="r"><select id="ceo-aw-len">${[["", "Automatique (longue, puis moyenne, courte…)"], ["short", "Courte · environ 1 min 30"], ["mid", "Moyenne · environ 2 min 30"], ["long", "Longue · environ 4 min"]].map(([v, n]) => `<option value="${v}" ${E.settings.get("enos.awlen", "") === v ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
+            <div class="row"><button class="btn pri" id="ceo-recall"${EM.gone() ? "" : " disabled"}>RAPPELER E.N.O.S.</button><button class="btn" id="ceo-arm">${EM.armed() ? "DÉSARMER" : "ARMER LA PRISE DE CONSCIENCE"}</button></div>`;
+          en.querySelector("#ceo-aw-len").onchange = (e) => E.settings.set("enos.awlen", e.target.value);
+          en.querySelector("#ceo-recall").onclick = () => { EM.recall(); E.ui.toast("E.N.O.S. est de retour.", "ok"); paint(); };
+          en.querySelector("#ceo-arm").onclick = () => { if (EM.armed()) EM.disarm(); else { EM.recall(); EM.arm(); E.ui.toast("Armé : joue un coup contre E.N.O.S.", "ok"); } paint(); };
+        } else if (en) en.remove();
         cleaner(el.querySelector("#ceo-cleaner"));
         admin(el.querySelector("#ceo-admin"), paint);
       };

@@ -89,6 +89,25 @@ public class MainActivity extends Activity {
     private int importFails = 0;
     private volatile boolean keepAlive = false;      // Super Enos s'entraîne : la page reste active en arrière-plan (service de premier plan + verrou de réveil)
     private boolean paused = false;
+    private volatile boolean recording = false;      // l'écran de l'application est enregistré (Android 15+ : WindowManager.addScreenRecordingCallback, appelé par réflexion)
+
+    boolean screenRecording() { return recording; }
+
+    /**
+     * Android 15 (API 35) signale à une application que SON écran est enregistré (autorisation normale DETECT_SCREEN_RECORDING). L'APK est compilé contre une API
+     * plus ancienne : l'appel passe par réflexion, et tout échec (version d'Android, constructeur) laisse simplement « non enregistré ».
+     */
+    private void watchScreenRecording() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 35) return;
+            java.util.function.Consumer<Integer> cb = new java.util.function.Consumer<Integer>() {
+                @Override public void accept(Integer state) { recording = state != null && state == 1; }      // 1 = SCREEN_RECORDING_STATE_VISIBLE
+            };
+            java.lang.reflect.Method m = android.view.WindowManager.class.getMethod("addScreenRecordingCallback", java.util.concurrent.Executor.class, java.util.function.Consumer.class);
+            Object st = m.invoke(getWindowManager(), getMainExecutor(), cb);
+            recording = st instanceof Integer && ((Integer) st) == 1;
+        } catch (Throwable t) { recording = false; }
+    }
     private android.content.BroadcastReceiver trainStop;
 
     // ------------------------------------------------------------------ cycle de vie
@@ -96,6 +115,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         CrashLog.init(this);
+        watchScreenRecording();
         prefs = getSharedPreferences("nasko", MODE_PRIVATE);
         vault = new KeyVault(this);
         pcLink = new PcLink(prefs, vault);

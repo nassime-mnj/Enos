@@ -54,6 +54,7 @@
     const form = host.querySelector(".bot-in");
     if (form) form.onsubmit = (e) => { e.preventDefault(); const i = form.querySelector("input"), t = i.value.trim(); if (t) { i.value = ""; userSays(I, t); } };
     I.say = (kind, d, force) => fire(I, kind, d, force);
+    I.tell = (text) => speak(I, text, "greet");                              // phrase imposée (retour d'E.N.O.S. après son absence) : bulle + voix si elle est enregistrée
     I.ghost = () => ghost(I);
     ALL.push(I);
     return I;

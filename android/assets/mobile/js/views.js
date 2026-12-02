@@ -91,6 +91,7 @@
     const t = bub.querySelector(".t");
     t.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
     E.vibrate(10);
+    if (persona === "enos" && E.enosMem && E.enosMem.gone()) { await E.sleep(2600); bub.remove(); sending = false; return; }      // E.N.O.S. s'est retiré : le message part, personne ne répond
     try {
       const reply = await A.chat(persona, text, (partial) => { t.textContent = partial; box().scrollTop = box().scrollHeight; });
       t.textContent = reply;
