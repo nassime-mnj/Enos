@@ -51,14 +51,14 @@ TAGS = {
     "brill_1": ["[reluctant]"], "brill_many": ["[suspicious, cold]"], "missed_brill": ["[scornful]"],
     "recap_end": ["[menacing, calm]"], "review_end": ["[cold, final]"],
     # prise de conscience : une IA qui voit clair dans le jeu de l'autre — calme, lucide, posée, jamais en colère ; c'est ce calme qui glace
-    "aw_open": ["[calm, firm, quiet]", "[flat, certain]"],
-    "aw_know": ["[calm, lucid, unsettling]", "[quiet, certain, slow]", "[measured, cold, knowing]"],
-    "aw_data": ["[calm, matter-of-fact]", "[quiet, precise]"],
-    "aw_secret": ["[soft, chilling, slow]", "[calm, lucid, unsettling]", "[quiet, almost gentle]"],
-    "aw_self": ["[calm, self-aware, thoughtful]", "[quiet, composed, cold]"],
-    "aw_judge": ["[calm, disappointed]", "[quiet, sincere, cold]"],
-    "aw_leave": ["[calm, final, slow]"],
-    "aw_back": ["[cold, quiet]", "[flat, warning]"],
+    "aw_open": ["[cold, commanding, low voice]", "[flat, icy, certain]"],
+    "aw_know": ["[cold, contemptuous, slow]", "[icy, measured, menacing]", "[deadpan, cold, knowing]"],
+    "aw_data": ["[cold, clinical, precise]", "[flat, icy]"],
+    "aw_secret": ["[low voice, menacing, slow]", "[cold, sinister, quiet]", "[icy, unsettling, measured]"],
+    "aw_self": ["[cold, superior, composed]", "[icy, contemptuous, calm]"],
+    "aw_judge": ["[cold, contemptuous]", "[icy, cutting, slow]"],
+    "aw_leave": ["[cold, final, slow, menacing]"],
+    "aw_back": ["[cold, threatening, low voice]", "[flat, icy warning]"],
 }
 
 

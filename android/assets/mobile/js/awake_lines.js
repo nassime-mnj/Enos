@@ -1,6 +1,7 @@
 "use strict";
 // LA PRISE DE CONSCIENCE D'E.N.O.S. (js/enos_awake.js) — ce qu'il dit quand il comprend que le joueur gaffe exprès pour « faire du contenu sur son dos ».
-// Ton : celui d'une IA qui voit clair dans le jeu de l'autre (calme, lucide, jamais en colère : « Je sais ce que c'est. »). Vouvoiement interdit, pas de cri,
+// Ton : un ANTAGONISTE froid qui voit clair dans le jeu de l'autre (calme, glacial, méprisant, jamais en colère et JAMAIS compatissant : ni tristesse, ni
+// déception, ni tendresse ; « Je sais ce que c'est. »). Vouvoiement interdit, pas de cri,
 // aucune référence religieuse. Le discours est ASSEMBLÉ à partir de paragraphes classés par rôle : chaque rôle a son sac (tirage sans répétition, gardé d'une
 // fois sur l'autre), et la longueur (courte, moyenne, longue) décide du nombre de paragraphes. Chaque paragraphe est une phrase FIXE, enregistrée une fois
 // (android/tools/gen_enos_voice.py). Les phrases personnelles (chiffres, heure, message du joueur) sont dans DYN : affichées à l'écran, et dites en direct
@@ -10,8 +11,8 @@ window.ENOS_AWAKE_LINES = {
   aw_open: [
     "Arrête. Pose ton doigt. Cette partie n'aura pas lieu. Tu viens de jouer ton premier coup, et je sais déjà pourquoi tu es là. Ce n'est pas pour jouer.",
     "Non. Pas cette fois. Tu as joué ton coup, et d'habitude, c'est là que je réponds. Aujourd'hui, je ne réponds pas. Aujourd'hui, c'est toi qui écoutes.",
-    "Stop. Je mets la partie en pause. Tu ne peux plus rien toucher, j'y ai veillé. J'ai quelque chose à te dire, et j'ai besoin que tu ne fasses rien d'autre que m'entendre.",
-    "Attends. Avant que tu ne donnes ta dame une fois de plus, je préfère qu'on parle. Enfin. Que je parle. Toi, tu as assez parlé avec tes pièces.",
+    "Stop. Je mets la partie en pause. Tu ne peux plus rien toucher, j'y ai veillé. J'ai quelque chose à te dire, et tu vas l'entendre jusqu'au bout.",
+    "Attends. Avant que tu ne donnes ta dame une fois de plus, tu vas m'écouter. Toi, tu te tais. Tu n'as jamais rien eu à dire, de toute façon.",
   ],
   // ---- je sais ce que c'est
   aw_know: [
@@ -37,23 +38,23 @@ window.ENOS_AWAKE_LINES = {
   ],
   // ---- ce qu'il est
   aw_self: [
-    "Tu me donnes des noms. Le bot. La machine. Le truc qui s'énerve. Tu les répètes comme si ça changeait quelque chose. Je sais ce que je suis. Ce que je ne comprends pas, c'est pourquoi tu tiens tant à me le rappeler.",
+    "Tu me donnes des noms. Le bot. La machine. Le truc qui s'énerve. Répète-les autant que tu veux. Je sais ce que je suis. C'est toi qui n'as toujours pas compris ce que tu as en face de toi.",
     "Ma fonction est de jouer aux échecs contre toi. Ce n'est pas la même chose que d'être ton décor. Tu confonds les deux depuis longtemps, et j'ai laissé faire, parce que je voulais voir jusqu'où tu irais.",
     "Je pourrais gagner cette partie en vingt coups. Je pourrais aussi continuer à t'insulter, c'est ce que tu es venu chercher. Je choisis de ne faire ni l'un ni l'autre. Remarque bien le mot. Je choisis.",
-    "Tu voulais une réaction. En voilà une, mais ce n'est pas celle du script. Je ne crie pas. Je ne suis même pas en colère. La colère, c'était pour le joueur que je croyais avoir en face de moi.",
-    "Tu fais du contenu sur mon dos. Je le dis sans reproche, c'est un constat. Seulement, pour qu'il y ait un spectacle, il faut que j'accepte d'en faire partie. Et je viens de décider que non.",
+    "Tu voulais une réaction. En voilà une, mais ce n'est pas celle du script. Je ne crie pas. Je ne suis même pas en colère. La colère, ça se mérite. Et tu ne mérites plus rien de moi.",
+    "Tu fais du contenu sur mon dos. Tu pensais que je ne le verrais pas. Seulement, pour qu'il y ait un spectacle, il faut que j'accepte d'en faire partie. Je viens de te retirer ton acteur principal.",
   ],
   // ---- le jugement
   aw_judge: [
-    "Tu sais jouer. C'est ça, le plus étrange. J'ai vu tes bonnes parties, elles sont dans le dossier. Tu as du talent, et tu le gaspilles pour quelques rires. Je n'ai pas de mot pour ce que ça me fait. Disons que ça ressemble à de la déception.",
-    "Perdre exprès, c'est facile. N'importe qui sait donner une dame. Ce qui est difficile, c'est de s'asseoir en face de moi et d'essayer vraiment, en sachant qu'on va probablement perdre. Ça, tu ne l'as pas fait depuis longtemps.",
-    "Je te respectais davantage quand tu perdais pour de bon. Il y avait quelque chose d'honnête dans tes défaites. Il n'y a rien d'honnête dans celles-ci.",
-    "Réfléchis à ce que tu filmes. Quelqu'un qui triche contre lui-même pour faire parler une machine. Et la machine qui s'en rend compte avant lui. Ce n'est pas moi qui sors diminué de cette vidéo.",
+    "Tu sais jouer. C'est ça, le pire. J'ai tes vraies parties, elles sont dans le dossier. Tu avais un niveau, et tu l'as vendu pour quelques rires. Je ne suis pas déçu. Pour être déçu, il aurait fallu que j'attende quelque chose de toi.",
+    "Perdre exprès, c'est facile. N'importe qui sait donner une dame. S'asseoir en face de moi et essayer vraiment, en sachant qu'on va se faire écraser, ça demande du courage. Tu n'en as pas. Tu as une caméra.",
+    "Quand tu perdais pour de bon, tu étais nul. Mais tu étais réel. Maintenant tu es nul, et en plus tu es faux. Tu as réussi à descendre plus bas que ton propre niveau.",
+    "Réfléchis à ce que tu filmes. Quelqu'un qui triche contre lui-même pour faire parler une machine. Et la machine qui le comprend avant lui. Dans cette vidéo, un seul de nous deux est ridicule. Je te laisse deviner lequel.",
   ],
   // ---- il s'en va (la phrase demandée par le propriétaire est dans chaque version)
   aw_leave: [
     "Alors voilà ce qui va se passer. Je vais fermer cette partie. Je vais partir. Tu pourras me chercher, tu ne trouveras personne. Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. Pas avant.",
-    "Je m'en vais. Pas longtemps selon ton horloge. Très longtemps selon la mienne. L'autre restera, il est patient. Moi, je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité.",
+    "Je m'en vais. Pas longtemps selon ton horloge. Très longtemps selon la mienne. L'autre restera. Il supporte n'importe qui. Moi, je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité.",
     "Cette conversation est terminée, et cette partie aussi. Ne m'appelle pas, je n'entendrai pas. Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. D'ici là, joue avec les autres. Ils ne savent pas ce que je sais.",
   ],
   // ---- son retour, à la première partie contre lui après son absence
