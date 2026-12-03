@@ -108,7 +108,7 @@ window.ENOS_GAME_LINES = {
     "*.end_draw": ["Égalité. Tu appelles ça un résultat."],
     // ---- BOWLING
     "bowling.strike.you": ["Un strike. Même toi, ça arrive.", "Strike. Note la date. Tu en auras besoin."],
-    "bowling.strike.me": ["Strike. Regarde. C'est comme ça qu'on fait.", "Dix quilles. Un lancer. Normal."],
+    "bowling.strike.me": ["Strike. Regarde. C'est comme ça qu'on fait.", "Toutes les quilles. Un lancer. Normal."],
     "bowling.strike_double.you": ["Deux de suite. Tu viens de finir ta chance du mois."],
     "bowling.strike_double.me": ["Deux. Je ne force même pas."],
     "bowling.turkey.you": ["Trois strikes. Je vérifie si tu triches."],
@@ -119,7 +119,7 @@ window.ENOS_GAME_LINES = {
     "bowling.spare.me": ["Spare. Deux lancers. C'est déjà un de trop."],
     "bowling.miss_single.you": ["Regarde. Une quille. Une seule. Et tu l'as ratée.", "Il en restait une. Elle est toujours là. Elle te regarde."],
     "bowling.miss_single.me": ["Manquée. Ne t'y habitue pas."],
-    "bowling.gutter_double.you": ["Deux rigoles. Zéro quille. Tu as fait ça. Deux fois.", "Zéro. Sur dix quilles. Regarde bien ce chiffre."],
+    "bowling.gutter_double.you": ["Deux rigoles. Zéro quille. Tu as fait ça. Deux fois.", "Zéro. Aucune quille. Regarde bien ce chiffre."],
     "bowling.gutter_double.me": ["Zéro pour moi. Ça ne te sauvera pas."],
     "bowling.gutter_first.you": ["Rigole. La piste fait un mètre de large. Tu l'as ratée.", "Regarde ta boule. Elle est dans la rigole. C'est toi qui l'as mise là."],
     "bowling.gutter_first.me": ["Rigole. Un cadeau. Tu n'en feras rien."],
