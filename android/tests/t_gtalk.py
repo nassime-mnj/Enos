@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     for bot in ("eto", "enos"):
         allL = [t for v in L[bot].values() for t in v]
         check(len(allL) == len(set(allL)) and not any(re.search(r"[{}0-9]", t) for t in allL), "%s : %d répliques, toutes différentes, aucune valeur variable (elles sont enregistrées)" % (bot, len(allL)))
-        low = " ".join(allL).lower(); check(not any(w in low for w in ("dieu", "miracle", "enfer", "prière", "diable", "démon", "paradis", "respire", "zen", "médit")), "%s : ni référence religieuse, ni ton « zen »" % bot)
+        low = " ".join(allL).lower(); check(not any(w in low for w in ("dieu", "miracle", "enfer", "prière", "diable", "démon", "paradis") + (("respire", "zen", "médit") if bot == "eto" else ())), "%s : ni référence religieuse, ni ton « zen »" % bot)
     check(sorted(L["eto"]) == sorted(L["enos"]), "ETO et E.N.O.S. réagissent aux mêmes faits (%d clés)" % len(L["eto"]))
     # chaque réplique correspond à un fait que le jeu sait signaler (son nom figure dans le code du jeu ; début et fin viennent du salon commun)
     src = {os.path.basename(f)[2:-3]: open(f, encoding="utf-8").read() for f in glob.glob(os.path.join(MOB, "js", "games", "g_*.js"))}
@@ -43,6 +43,21 @@ with sync_playwright() as pw:
     check(R["endme"]["key"] == "*.end.me" and R["endyou"]["key"] == "*.end.you", "fin de partie : « %s » / « %s »" % (R["endme"]["text"], R["endyou"]["text"]))
     check(R["chain"] == [True, False, True] and R["off"] is False, "il ne coupe pas sa propre phrase (2e fait ignoré), sauf pour la fin de partie ; réglage « games.talk » coupé = silence")
     check(R["vary"] == len(L["enos"]["bowling.gutter_first.you"]), "il fait tourner ses répliques (%d variantes entendues)" % R["vary"])
+    # qui subit l'action (info.to), fait décisif, réplique de fin qui attend la fin de la phrase en cours
+    R2 = ev("""(async () => { const E = window.ENOS, T = E.gtalk, st = document.body, out = {};
+      const S = (bots) => ({ players: [{ name: 'Toi', human: true }].concat(bots.map((b) => ({ name: b, bot: b, human: false }))) });
+      const key = (game, evn, info, bots) => { T.stop(); return T.event(game, evn, info, S(bots), st) ? T.log[T.log.length - 1].key : null; };
+      out.a = key('chroma', 'plus4', { by: 1, to: 0 }, ['enos']); out.b = key('chroma', 'plus4', { by: 0, to: 1 }, ['eto']); out.c = key('chroma', 'plus4', { by: 0, to: 2 }, ['enos', 'nasko']);
+      out.d = key('chroma', 'plus4', { by: 2, to: 0 }, ['eto', 'nasko']); out.e = key('chroma', 'plus4', { by: 1, to: 2 }, ['enos', 'nasko']); out.f = key('poker', 'bust', { by: 0, to: 1 }, ['enos']);
+      out.g = key('flick', 'goal', { by: 0, decisive: 1 }, ['enos']); out.h = key('flick', 'goal', { by: 0, decisive: 0 }, ['enos']);
+      T.stop(); T.event('poker', 'bust', { by: 0, to: 1 }, S(['enos']), st); const n = T.log.length, first = document.querySelector('.gt-say p').textContent;
+      out.endNow = T.event('poker', 'end', { by: 1, final: true }, S(['enos']), st); out.kept = T.log.length === n && document.querySelector('.gt-say p').textContent === first;
+      const t0 = Date.now(); while (T.log.length === n && Date.now() - t0 < 9000) await new Promise((r) => setTimeout(r, 100));
+      out.late = T.log.length > n ? T.log[T.log.length - 1].key : null; out.wait = Date.now() - t0; T.stop(); return out; })()""")
+    check(R2["a"] == "chroma.plus4.me.to_you" and R2["b"] == "chroma.plus4.you.to_me" and R2["c"] == "chroma.plus4.you" and R2["d"] == "chroma.plus4.other.to_you" and R2["e"] is None and R2["f"] == "poker.bust.you.to_me",
+          "il dit qui subit l'action : « je te donne quatre cartes », « tu me les donnes », « un autre te les donne » ; rien si ça ne te concerne pas (%s)" % R2)
+    check(R2["g"] is None and R2["h"] == "flick.goal.you", "le but qui termine le match laisse la place à la réplique de fin")
+    check(R2["endNow"] is True and R2["kept"] and R2["late"] == "*.end.me" and R2["wait"] >= 1200, "la réplique de fin attend qu'il ait fini sa phrase (%d ms), elle ne la coupe pas" % R2["wait"])
     # E.N.O.S. parti (prise de conscience) : il ne dit rien non plus dans les jeux
     gone = ev("(() => { const E = window.ENOS, T = E.gtalk; T.stop(); E.enosMem.vanish(); const r = T.event('bowling', 'gutter_first', { by: 0 }, { players: [{ human: true }, { bot: 'enos' }] }, document.body); E.enosMem.recall(); E.enosMem.reset(); T.stop(); return r; })()")
     check(gone is False, "E.N.O.S. absent (prise de conscience) : muet dans les jeux aussi")

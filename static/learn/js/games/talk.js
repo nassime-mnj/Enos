@@ -11,7 +11,7 @@
 (() => {
   const E = window.ENOS, T = (E.gtalk = { log: [], gap: 5200, same: 26000 });
   const L = () => window.ENOS_GAME_LINES || {}, SPEAK = ["eto", "enos"], NAME = { eto: "ETO", enos: "E.N.O.S." };
-  let lastAt = 0, seen = {}, bags = {}, audio = null, box = null, hideT = 0, flip = 0;
+  let lastAt = 0, seen = {}, bags = {}, audio = null, box = null, hideT = 0, flip = 0, busyTo = 0, lateT = 0;
   const here = (id) => id !== "enos" || !(E.enosMem && E.enosMem.gone && E.enosMem.gone());      // E.N.O.S. parti (prise de conscience) : il ne dit rien
   // une clé vide = silence voulu (un bot éliminé ne commente pas sa propre sortie) ; `tgt` = qui subit l'action (« you » : le joueur, « me » : le bot qui parle), si le jeu le dit
   const keyFor = (bot, game, ev, role, tgt) => { const B = L()[bot] || {}; for (const k of [tgt ? game + "." + ev + "." + role + ".to_" + tgt : "", game + "." + ev + "." + role, game + "." + ev, "*." + ev + "." + role, "*." + ev]) if (k && B[k]) return B[k].length ? k : ""; return ""; };
@@ -21,7 +21,7 @@
     const i = bag.pop(); bags[id] = bag; return all[i];
   };
   const soundOn = () => E.settings.get("games.voice", true) && (!E.gsfx || E.gsfx.enabled());
-  T.stop = () => { clearTimeout(hideT); try { if (audio) audio.pause(); } catch (e) { /* rien */ } audio = null; if (box) { box.remove(); box = null; } lastAt = 0; seen = {}; };
+  T.stop = () => { clearTimeout(hideT); clearTimeout(lateT); busyTo = 0; try { if (audio) audio.pause(); } catch (e) { /* rien */ } audio = null; if (box) { box.remove(); box = null; } lastAt = 0; seen = {}; };
   const hide = (b) => { if (!b) return; b.classList.remove("on"); setTimeout(() => { b.remove(); if (box === b) box = null; }, 320); };
   /** affiche la bulle et dit la phrase ; résout quand la voix est lancée (ou absente) */
   T.say = async (bot, text, stage) => {
@@ -31,13 +31,13 @@
     b.innerHTML = `${img ? `<img src="${E.esc(img)}" alt="">` : ""}<div><b>${NAME[bot] || bot}</b><p>${E.esc(text)}</p></div>`;
     (stage || document.body).appendChild(b); requestAnimationFrame(() => b.classList.add("on"));
     let ms = Math.max(2400, text.length * 72);
-    hideT = setTimeout(() => hide(b), ms + 400);
+    hideT = setTimeout(() => hide(b), ms + 400); busyTo = Date.now() + (soundOn() ? ms : 1600);
     if (!soundOn() || !E.botVoice) return false;
     const name = E.botVoice.name(bot, text); if (!name) return false;
     try {
       const url = await E.botVoice.url(name, bot); if (box !== b) return false;
       const a = (audio = new Audio(url)); a.volume = 1;
-      a.onloadedmetadata = () => { if (box === b && isFinite(a.duration)) { clearTimeout(hideT); hideT = setTimeout(() => hide(b), a.duration * 1000 + 700); } };
+      a.onloadedmetadata = () => { if (box === b && isFinite(a.duration)) { clearTimeout(hideT); hideT = setTimeout(() => hide(b), a.duration * 1000 + 700); busyTo = Date.now() + a.duration * 1000; } };
       const p = a.play(); if (p && p.catch) p.catch(() => {});
       return true;
     } catch (e) { return false; }
@@ -53,6 +53,8 @@
       if (key) cands.push({ bot: p.bot, i, role, key });
     });
     if (!cands.length) return false;
+    // la réplique de fin n'interrompt pas la phrase en cours (« tu n'as plus de jetons », puis la fin de partie) : elle attend qu'il ait fini
+    if (info.final && !info.late && now < busyTo) { clearTimeout(lateT); lateT = setTimeout(() => T.event(game, ev, Object.assign({}, info, { late: true }), setup, stage), Math.min(9000, busyTo - now + 350)); return true; }
     if (info.decisive && !major) return false;                                            // l'action qui termine la partie : la réplique de fin arrive juste après, il ne se coupe pas lui-même
     if (!major) {
       if (now - lastAt < T.gap) return false;                                             // il ne coupe pas sa propre phrase
