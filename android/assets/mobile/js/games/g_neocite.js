@@ -285,6 +285,34 @@
       // fenêtres (maquette) : apparition animée, fermeture en fondu
       const modal = (cls, html) => { const m = document.createElement("div"); m.className = "nc-modal " + cls; m.innerHTML = `<div class="nc-mod">${html}</div>`; api.stage.appendChild(m); requestAnimationFrame(() => m.classList.add("in")); return m; };
       const closeModal = (m) => { if (!m || !m.isConnected) return; m.classList.remove("in"); m.classList.add("out"); setTimeout(() => m.remove(), 260); };
+      // ---------------------------------------------------------------- répliques situationnelles d'ETO / E.N.O.S. (js/games/talk.js)
+      // Un seul fait par action (le plus précis), dit quand le résultat est connu ; rien si la partie se termine dans la foulée (core.js émet « end »).
+      const neg = P.map(() => false);                                              // joueurs déjà à découvert au dernier contrôle
+      const safe = (fn) => (...a) => { try { return fn(...a); } catch (e) { return -1; } };                       // une réplique ne doit jamais gêner la partie
+      const ended = () => !alive || !!st.over || (setup.mode === "bots" && st.out[P.findIndex((x) => x.human)]);
+      const talk = (ev, by, info) => { if (!ended()) api.talk(ev, Object.assign({ by }, info)); };
+      /** joueur qui vient de passer sous 0 € depuis le dernier contrôle (un humain d'abord), sinon -1 ; à appeler après chaque action qui touche à l'argent */
+      const overdrawn = safe(() => { let who = -1; st.cash.forEach((c, i) => { const now = !st.out[i] && c < 0; if (now && !neg[i] && (who < 0 || (P[i].human && !P[who].human))) who = i; neg[i] = now; }); return who; });
+      const setDone = (p, sq) => N.BOARD[sq].type === "lot" && N.hasSet(st, p, N.BOARD[sq].d);
+      /** passage à découvert, sinon le fait propre à l'action (ev facultatif) */
+      const talkCash = safe((ev, by, info) => { const od = overdrawn(); if (od >= 0) talk("overdraft", od); else if (ev) talk(ev, by, info); });
+      /** après un achat : quartier complété, sinon passage à découvert */
+      const bought = safe((p, sq) => { const od = overdrawn(); if (setDone(p, sq)) talk("set_complete", p, { sq }); else if (od >= 0) talk("overdraft", od); });
+      /** refus d'un lot (ville) alors qu'on avait au moins deux fois son prix en caisse */
+      const passed = safe((p, sq) => { const b = N.BOARD[sq]; if (b.type === "lot" && st.cash[p] >= 2 * b.price) talk("pass_lot", p, { sq, price: b.price }); });
+      /** enchère adjugée à w pour `paid` : quartier complété, sinon payé plus cher que la valeur affichée */
+      const talkAuction = safe((w, sq, paid) => { overdrawn(); const price = N.BOARD[sq].price; if (setDone(w, sq)) talk("set_complete", w, { sq }); else if (paid > price) talk("auction_overpay", w, { amount: paid, price }); });
+      /** échange conclu : un des deux y complète un quartier (le demandeur d'abord) */
+      const talkTrade = safe((o) => { overdrawn(); const got = [[o.from, o.get], [o.to, o.give]].find(([q, lots]) => lots.some((sq) => setDone(q, sq))); if (got) talk("set_complete", got[0], { trade: true }); });
+      /** constructions d'un bot en fin de tour (did = actions de N.botManage) */
+      const talkBuilt = safe((p, did) => { overdrawn(); const b = did.filter((x) => x.t === "build"); if (b.length) talk("build", p, { n: b.length, tower: b.some((x) => st.own[x.sq].lvl === 4) }); });
+      /** fin d'un lancer / d'un vol : l'état est déjà à jour, `ev` = ce qui vient d'être animé */
+      const talkRun = safe((ev) => { const od = overdrawn(), f = (t) => ev.find((e) => e.t === t), bk = f("bankrupt"), jl = f("jail"), mo = f("mort"), rt = f("rent");
+        if (bk) return talk("bankrupt", bk.p, { to: bk.to });
+        if (jl) return talk(ev[0].t === "dice" && ev[1] === jl ? "three_doubles" : "jail", jl.p);                 // [dés, Pare-feu] sans déplacement = 3e double
+        if (mo) return talk("mortgage", mo.p, { forced: true });                                                  // hypothèque forcée pour payer
+        if (od >= 0) return talk("overdraft", od);
+        if (rt && !f("sell")) { const before = st.cash[rt.p] + rt.amount; if (rt.amount >= 60 && before > 0 && rt.amount >= 0.2 * before) talk("rent_big", rt.p, { amount: rt.amount, to: rt.to }); } });
       // ---------------------------------------------------------------- animations d'événements
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const hop = (i, from, to) => { const m = pawns[i], a = m.position.clone(), b = pawnSpot(i, to); return G3.tween(0.17, (t) => { m.position.lerpVectors(a, b, t); m.position.y = 0.15 + Math.sin(t * Math.PI) * 0.45; }); };
@@ -323,6 +351,7 @@
         }
         refreshDeco(); drawPlayers();
         if (api.clip.active() && best) api.clip.note(best);
+        if (ev.length) talkRun(ev);
       };
       // ---------------------------------------------------------------- case Enchères (tout le monde enchérit, sous pli fermé)
       const botCeil = (j, sq) => { const lvl = P[j].level || setup.level || "normal", f = { easy: 0.75, normal: 0.95, hard: 1.05, max: 1.12 }[lvl] || 0.95;
@@ -356,6 +385,7 @@
           else { active.splice(active.indexOf(j), 1); paint(`${name(j)} passe`); if (!active.length) break; }
         }
         const bids = P.map((_, j) => (j === lead ? cur : 0)), w = N.auction(st, bids);
+        if (w >= 0) talkAuction(w, sq, cur);
         paint(w >= 0 ? `Adjugé à ${name(w)} pour ${fmt(cur)}` : "Personne ne remporte la ville"); m.classList.add("done"); await wait(1100); closeModal(m);
         say(w >= 0 ? `${name(w)} remporte ${b.name} pour ${fmt(cur)}` : `Personne ne prend ${b.name}`);
         if (w >= 0) { floatText(sq, fmt(cur), PCOL[w]); api.sfx("nc.buy", { delay: 0.1 }); highlight(sq, PCOL[w]); }
@@ -388,7 +418,7 @@
           <div class="nc-btns"><button class="btn" data-no>Refuser</button><button class="btn pri" data-yes>Accepter</button></div>`);
         m.querySelector("[data-yes]").onclick = () => { closeModal(m); res(true); }; m.querySelector("[data-no]").onclick = () => { closeModal(m); res(false); }; });
       const doTrade = async (o) => { const ok = await answer(o);
-        if (ok && N.trade(st, o)) { say(`Échange conclu : ${name(o.from)} ↔ ${name(o.to)}`); api.sfx("nc.buy"); [...o.give, ...o.get].forEach((sq) => highlight(sq, "#ffffff")); refreshDeco(); drawPlayers(); api.toast("Échange accepté", "ok"); }
+        if (ok && N.trade(st, o)) { say(`Échange conclu : ${name(o.from)} ↔ ${name(o.to)}`); api.sfx("nc.buy"); [...o.give, ...o.get].forEach((sq) => highlight(sq, "#ffffff")); refreshDeco(); drawPlayers(); api.toast("Échange accepté", "ok"); talkTrade(o); }
         else { say(`${name(o.to)} refuse l'échange`); api.toast(`${name(o.to)} refuse`, ""); } return ok; };
       // ---------------------------------------------------------------- gestion (construire, vendre, hypothéquer, échanger)
       const manage = () => {
@@ -404,7 +434,9 @@
           const i = +b.dataset.i, a = b.dataset.a; let ok = false;
           if (a === "trade") { E.ui.closeSheet(true); busy = true; renderActs(); const o = await tradeEditor(p); if (o) await doTrade(o); busy = false; renderActs(); return; }
           if (a === "build") ok = N.build(st, p, i); else if (a === "sell") ok = N.sell(st, p, i); else if (a === "mort") ok = N.mortgage(st, p, i); else if (a === "unmort") ok = N.unmortgage(st, p, i);
-          if (ok) { api.sfx(a === "build" ? "nc.build" : "nc.pay"); refreshDeco(); drawPlayers(); manage(); } })) });
+          if (ok) { api.sfx(a === "build" ? "nc.build" : "nc.pay"); refreshDeco(); drawPlayers();
+            if (a === "build") talkCash("build", p, { n: 1, tower: st.own[i].lvl === 4 }); else if (a === "mort") talkCash("mortgage", p, { forced: false }); else talkCash();
+            manage(); } })) });
       };
       // ---------------------------------------------------------------- déroulement
       let busy = false, alive = true;
@@ -421,21 +453,21 @@
         busy = true; renderActs(); api.turn(name(p) + " joue", 1); const lvl = P[p].level || setup.level || "normal";
         if (st.phase === "roll" || st.phase === "jailed") focus(st.pos[p]);
         await wait(st.phase === "roll" || st.phase === "jailed" ? 650 : 500); if (!alive) return;
-        if (st.phase === "jailed") { const d = N.botJail(st, lvl); if (d === "pass") { N.jailPass(st); say(`${name(p)} utilise un laissez-passer`); } else if (d === "pay") { N.jailPay(st); say(`${name(p)} paie 50 € pour sortir`); } else await run(N.roll(st)); }
+        if (st.phase === "jailed") { const d = N.botJail(st, lvl); if (d === "pass") { N.jailPass(st); say(`${name(p)} utilise un laissez-passer`); } else if (d === "pay") { N.jailPay(st); say(`${name(p)} paie 50 € pour sortir`); overdrawn(); } else await run(N.roll(st)); }
         else if (st.phase === "roll") await run(N.roll(st));
-        else if (st.phase === "buy") { const sq = st.pending; if (N.botWantsBuy(st, lvl)) { N.buy(st); say(`${name(p)} achète ${N.BOARD[sq].name}`); floatText(sq, fmt(N.BOARD[sq].price), PCOL[p]); api.sfx("nc.buy"); highlight(sq, PCOL[p]); refreshDeco(); await wait(450); } else { N.pass(st); say(`${name(p)} n'achète pas ${N.BOARD[sq].name}`); await wait(350); } }
+        else if (st.phase === "buy") { const sq = st.pending; if (N.botWantsBuy(st, lvl)) { N.buy(st); say(`${name(p)} achète ${N.BOARD[sq].name}`); floatText(sq, fmt(N.BOARD[sq].price), PCOL[p]); api.sfx("nc.buy"); highlight(sq, PCOL[p]); refreshDeco(); bought(p, sq); await wait(450); } else { N.pass(st); say(`${name(p)} n'achète pas ${N.BOARD[sq].name}`); passed(p, sq); await wait(350); } }
         else if (st.phase === "relay") { const go = N.botRelay(st, lvl); if (go) say(`${name(p)} se téléporte`); await run(N.relay(st, go)); }
         else if (st.phase === "end") { const offer = N.botTradeOffer(st, p, lvl); if (offer) { say(`${name(p)} propose un échange à ${name(offer.to)}`); await doTrade(offer); await wait(400); }
-          const did = N.botManage(st, p, lvl); if (did.length) { const b = did.filter((x) => x.t === "build").length; say(b ? `${name(p)} construit (${b})` : `${name(p)} lève une hypothèque`); refreshDeco(); drawPlayers(); api.sfx("nc.build"); await wait(700); } N.endTurn(st); }
+          const did = N.botManage(st, p, lvl); if (did.length) { const b = did.filter((x) => x.t === "build").length; say(b ? `${name(p)} construit (${b})` : `${name(p)} lève une hypothèque`); refreshDeco(); drawPlayers(); api.sfx("nc.build"); talkBuilt(p, did); await wait(700); } N.endTurn(st); }
         busy = false; if (!alive) return; placePawns(); next();
       };
       $("#nc-acts").addEventListener("click", (e) => {
         const b = e.target.closest("[data-a]"); if (!b || busy || !isMine()) return; const a = b.dataset.a;
         if (a === "roll") return act(async () => run(N.roll(st)));
-        if (a === "jpay") { N.jailPay(st); say(`${name(st.turn)} paie 50 € pour sortir`); return next(); }
+        if (a === "jpay") { N.jailPay(st); say(`${name(st.turn)} paie 50 € pour sortir`); talkCash(); return next(); }
         if (a === "jpass") { N.jailPass(st); return next(); }
-        if (a === "buy") { const sq = st.pending; if (N.buy(st)) { say(`${name(st.turn)} achète ${N.BOARD[sq].name}`); floatText(sq, fmt(N.BOARD[sq].price), PCOL[st.turn]); api.sfx("nc.buy"); highlight(sq, PCOL[st.turn]); refreshDeco(); } return next(); }
-        if (a === "pass") { const sq = st.pending; N.pass(st); say(`${name(st.turn)} n'achète pas ${N.BOARD[sq].name}`); return next(); }
+        if (a === "buy") { const sq = st.pending; if (N.buy(st)) { say(`${name(st.turn)} achète ${N.BOARD[sq].name}`); floatText(sq, fmt(N.BOARD[sq].price), PCOL[st.turn]); api.sfx("nc.buy"); highlight(sq, PCOL[st.turn]); refreshDeco(); bought(st.turn, sq); } return next(); }
+        if (a === "pass") { const sq = st.pending; N.pass(st); say(`${name(st.turn)} n'achète pas ${N.BOARD[sq].name}`); passed(st.turn, sq); return next(); }
         if (a === "relay1" || a === "relay0") return act(async () => run(N.relay(st, a === "relay1")));
         if (a === "end") { N.endTurn(st); say(""); return next(); }
         if (a === "manage") return manage();

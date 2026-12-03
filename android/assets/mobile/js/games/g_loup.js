@@ -77,6 +77,28 @@
         act.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => end(opts[+b.dataset.k][0]))); });
       const humanAlive = () => me >= 0 && st.ps[me].alive;
       const isHuman = (p) => !!p && !!p.human;
+      // ---------------------------------------------------------------- répliques situationnelles d'ETO / E.N.O.S. (js/games/talk.js)
+      // Uniquement des faits PUBLICS, dits une fois le rôle des morts retourné : jamais un rôle encore secret, jamais la cible des loups ni les potions.
+      // Un seul fait par aube et par vote (le plus précis) ; rien quand la partie est finie (core.js émet « end »).
+      let shot = null, decAt = "";                            // shot : tir du chasseur pendant la résolution en cours {by, to, wolf}
+      const isWolf = (i) => st.ps[i].role === "wolf";
+      const safe = (fn) => (...a) => { try { return fn(...a); } catch (e) { return false; } };               // une réplique ne doit jamais gêner la partie
+      const talk = safe((ev, by, info) => { if (alive && !W.winner(st)) api.talk(ev, Object.assign({ by: by == null ? null : by }, info)); });
+      const talkShot = () => talk(shot.wolf ? "hunter_wolf" : "hunter_innocent", shot.by, { target: shot.to });
+      /** aube : `dead` = morts de la nuit (hors tir du chasseur), rôles déjà révélés */
+      const talkDawn = safe((dead) => { const w = W.wolves(st).length, al = W.alive(st).length, hd = dead.find((i) => st.ps[i].human), wd = dead.find(isWolf);
+        if (shot && st.ps[shot.by].human) return talkShot();                                                       // le joueur était chasseur : c'est son tir qu'on retient
+        if (hd != null) return talk(isWolf(hd) ? "night_wolf" : "night_death", hd, { n: dead.length });            // un joueur humain est mort cette nuit
+        if (shot) return talkShot();
+        if (wd != null) return talk("night_wolf", wd, { n: dead.length, wolves: w });                             // un loup mort à l'aube : forcément la potion de mort
+        if (al - 2 * w === 1 && decAt !== w + "/" + al) { decAt = w + "/" + al; return talk("day_decisive", null, { wolves: w, alive: al }); }   // les innocents n'ont plus qu'un joueur d'avance
+        if (dead.length) return talk("night_death", dead[0], { n: dead.length });
+        talk("night_none", null); });
+      /** vote : `t` = dépouillement, le rôle de l'éliminé (et de la cible du chasseur) est révélé */
+      const talkVote = safe((votes, t) => { const x = t.top, n = t.counts[x], mine = me >= 0 && votes[me] === x;
+        if (shot) return talkShot();
+        if (st.ps[x].human) return talk("voted_out", x, { n, wolf: isWolf(x) });
+        talk(isWolf(x) ? "vote_wolf" : "vote_innocent", mine ? me : null, { target: x, n, wolves: W.wolves(st).length }); });
       // ---------------------------------------------------------------- nuit
       const kill = async (dead, why) => { for (const i of dead) { const p = st.ps[i]; paint(); tile(i).classList.add("die"); api.sfx("fx.stinger", { vol: 0.5 });
           await fx("fx_death", p.name + (why === "vote" ? " est éliminé" : " est mort"), W.ROLES[p.role].name, 1900); narr(`${p.name} était ${W.ROLES[p.role].name.toLowerCase()}.`);
@@ -84,7 +106,7 @@
       const hunter = async (h) => { let t;
         if (isHuman(h)) { if (local) await pass(h.name); view = h.i; paint(); t = await pick("Chasseur : sur qui tires-tu ta dernière balle ?", (q) => q.i !== h.i, null, 30); }
         else { await D(700); t = W.botHunter(st, h); }
-        if (t == null) return; narr(`${h.name} tire sur ${st.ps[t].name} !`); api.sfx("flick.post", { vol: 0.9, rate: 0.5 }); st.ps[t].alive = false; await kill([t], "hunter"); };
+        if (t == null) return; narr(`${h.name} tire sur ${st.ps[t].name} !`); api.sfx("flick.post", { vol: 0.9, rate: 0.5 }); st.ps[t].alive = false; shot = { by: h.i, to: t, wolf: isWolf(t) }; await kill([t], "hunter"); };
       const night = async () => {
         st.day++; phase("Nuit " + st.day, "Le village s'endort", true); await fx("fx_moon_rise", "Nuit " + st.day, "Le village s'endort…", 1800); narr(`Nuit ${st.day}. Tout le monde ferme les yeux.`);
         // voyante
@@ -108,9 +130,10 @@
         if (local) view = -1;
         else view = me;
         // aube
-        const dead = W.dawn(st, victim, wd);
+        shot = null; const dead = W.dawn(st, victim, wd);
         phase("Jour " + st.day, "Le village se réveille", false); await fx("fx_sun_rise", "Jour " + st.day, "Le village se réveille", 1600);
         if (!dead.length) narr(W.line(st, "dawnNone")); else await kill(dead, "night");
+        talkDawn(dead);
       };
       // ---------------------------------------------------------------- jour
       const talkBots = async () => {
@@ -150,9 +173,10 @@
         else { if (humanAlive()) votes[me] = await pick("Ton vote : qui élimines-tu ?", (q) => q.i !== me, "Je m'abstiens", 30);
           for (const p of W.alive(st).filter((q) => q.i !== me)) { votes[p.i] = W.botVote(st, p); await D(800); narr(`${p.name} vote contre ${st.ps[votes[p.i]].name}.`); } }
         const t = W.tally(votes);
-        if (t.top == null) { narr("Égalité : personne n'est éliminé aujourd'hui."); await D(1500); return; }
+        if (t.top == null) { narr("Égalité : personne n'est éliminé aujourd'hui."); talk("vote_tie", null); await D(1500); return; }
         await say(t.top, W.line(st, "lastWords"), { force: true });
-        st.ps[t.top].alive = false; W.learnFromVote(st, votes, t.top); await kill([t.top], "vote");
+        shot = null; st.ps[t.top].alive = false; W.learnFromVote(st, votes, t.top); await kill([t.top], "vote");
+        talkVote(votes, t);
       };
       // ---------------------------------------------------------------- partie
       const run = async () => {

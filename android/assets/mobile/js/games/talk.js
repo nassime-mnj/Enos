@@ -12,7 +12,7 @@
   const L = () => window.ENOS_GAME_LINES || {}, SPEAK = ["eto", "enos"], NAME = { eto: "ETO", enos: "E.N.O.S." };
   let lastAt = 0, seen = {}, bags = {}, audio = null, box = null, hideT = 0, flip = 0;
   const here = (id) => id !== "enos" || !(E.enosMem && E.enosMem.gone && E.enosMem.gone());      // E.N.O.S. parti (prise de conscience) : il ne dit rien
-  const keyFor = (bot, game, ev, role) => { const B = L()[bot] || {}; for (const k of [game + "." + ev + "." + role, game + "." + ev, "*." + ev + "." + role, "*." + ev]) if (B[k] && B[k].length) return k; return ""; };
+  const keyFor = (bot, game, ev, role) => { const B = L()[bot] || {}; for (const k of [game + "." + ev + "." + role, game + "." + ev, "*." + ev + "." + role, "*." + ev]) if (B[k]) return B[k].length ? k : ""; return ""; };   // une clé vide = silence voulu (un bot éliminé ne commente pas sa propre sortie)
   const pick = (bot, key) => {
     const all = L()[bot][key], id = bot + "|" + key; let bag = bags[id];
     if (!bag || !bag.length) { bag = all.map((_, i) => i); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } }
