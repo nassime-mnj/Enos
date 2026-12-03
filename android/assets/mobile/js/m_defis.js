@@ -566,7 +566,7 @@
         // PRISE DE CONSCIENCE : E.N.O.S. a compris que le joueur gaffe exprès ; à son premier coup contre lui, la partie s'arrête et il parle (js/enos_awake.js)
         if (g.pl[turn].human && g.mode.human && E.enosAwake && E.enosMem && E.enosMem.armed() && !E.enosMem.gone() && enosOpp()) {
           g.token++; clearInterval(g.clkI); if (E.botChat) E.botChat.unmountAll(); status("");
-          await E.enosAwake.run({ length: E.settings.get("enos.awlen", "") }); backHome(); return;
+          await E.enosAwake.run({ length: E.settings.get("enos.awlen", ""), mode: E.settings.get("enos.awmode", ""), firstMs: thinkMs }); backHome(); return;
         }
         if (g.void) { g.busy = false; status(""); return; }                           // E.N.O.S. absent : le coup est joué, rien ne répond
         let ev;
@@ -601,7 +601,7 @@
         if (q.key === "brilliant") { g.brill[turn]++; E.vibrate(30); setTimeout(() => E.chessSound && E.chessSound.play("brilliant"), 250); }
         // GAFFE DU JOUEUR contre un autre bot : avant le verdict, un silence — E.N.O.S. passe la tête par le bord de l'écran, regarde la case, regarde le joueur,
         // refait l'aller-retour, et c'est seulement quand il parle que le jugement s'affiche (js/enos_peek.js).
-        if (E.enosMem && g.mode.human && g.pl[turn].human) E.enosMem.move({ key: q.key, loss: q.loss, dt: thinkMs, san: m.san });
+        if (E.enosMem && g.mode.human && g.pl[turn].human) E.enosMem.move({ key: q.key, loss: q.loss, dt: thinkMs, san: m.san, fen: before, uci, n: Math.ceil(g.ch.history().length / 2) });
         const peekOk = !!(E.enosPeek && E.enosVoice && E.enosVoice.peekOn() && g.mode.human && g.pl[turn].human && !g.teams && g.id !== "coach" && !enosOpp());
         if (peekOk && q.key === "blunder" && !g.ch.game_over()) {
           const L2 = E.coachLib, UN = { p: "un pion", n: "ton cavalier", b: "ton fou", r: "ta tour", q: "ta dame" }, frS = (t) => String(t || "").replace(/^[KQRBN]/, (x) => ({ K: "R", Q: "D", R: "T", B: "F", N: "C" })[x]); let kind = "blunder", piece = "", sq = m.to, detail = bestSan ? `Il fallait ${frS(bestSan)}.` : "";

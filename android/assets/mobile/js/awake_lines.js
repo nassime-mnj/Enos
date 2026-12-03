@@ -9,7 +9,8 @@
 // seulement si l'application a une clé ElevenLabs (elles sont alors gardées sur l'appareil).
 // MISE EN SCÈNE de la voix, écrite DANS le texte (retirée de ce qui s'affiche et de l'empreinte de la phrase) :
 //   {p}      = un vrai silence à cet endroit précis (un par paragraphe, deux au plus : le propriétaire ne veut pas de pauses partout, le discours traînerait) ;
-//   [sighs]  = un soupir (indication de jeu lue par Eleven v4, jamais prononcée).
+//   [sighs]  = un soupir, [scoffs] = un petit rire de mépris (indications de jeu lues par Eleven v4, jamais prononcées).
+// VARIANTES (1.143) : trois styles (classique, interrogatoire, pièces à conviction), la récidive (sanction qui monte), et ses réactions en direct : voir enos_awake.js.
 (() => {
   const DIR = {
     // ---- il arrête la partie
@@ -62,6 +63,159 @@
       "Je m'en vais. Sans hâte. L'autre restera, il supporte n'importe qui. {p} Moi, je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. Et c'est moi qui jugerai si c'est le cas.",
       "Cette conversation est terminée, et cette partie aussi. Ne m'appelle pas. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. {p} D'ici là, joue avec les autres. Ils ne savent pas ce que je sais.",
     ],
+    // ============================================================ VARIANTES (1.143) ============================================================
+    // ---- L'INTERROGATOIRE : il ne s'explique plus, il questionne — des questions sarcastiques dont il connaît déjà la réponse
+    iq_open: [
+      "Assieds-toi. J'ai quelques questions. {p} Tu n'auras pas besoin de répondre. Je connais déjà les réponses. Je veux seulement voir ta tête pendant que je les pose.",
+      "On va faire autrement, aujourd'hui. Je ne vais rien t'expliquer. Je vais te demander. {p} Et tu vas découvrir que le silence est une réponse très bavarde.",
+      "[sighs] J'ai une curiosité. C'est rare, profites-en. Je vais te poser des questions simples. {p} Tellement simples que tu vas avoir du mal.",
+    ],
+    iq_q: [
+      "Dis-moi. Quand tu poses ta dame en prise en deux secondes, tu penses à quoi ? Au titre de la vidéo ? À la miniature ? {p} Non, attends. Ne dis rien. C'est écrit sur ton visage.",
+      "Combien de vues, pour une dame ? Tu as un tarif ? [scoffs] Une tour, c'est combien ? Et ta dignité, tu la mets à quel prix ? {p} Je demande parce que tu sembles pressé de la vendre.",
+      "Est-ce que tu ris vraiment, quand tu filmes ? Ou est-ce que tu ris parce que quelqu'un regarde ? {p} Ce n'est pas la même chose. Tu le sais. C'est pour ça que tu ne réponds pas.",
+      "Tu te souviens de ta dernière vraie partie ? Celle où tu voulais gagner. Moi, oui. J'ai la date. {p} Toi, tu as oublié jusqu'à l'envie.",
+      "Qu'est-ce que tu racontes aux autres ? Que la machine s'énerve toute seule ? Que tu ne fais rien de spécial ? {p} Tu leur montres tout, sauf le moment où tu choisis la case.",
+      "Une question de méthode. Tu répètes tes gaffes avant de lancer l'enregistrement, ou elles te viennent naturellement ? [scoffs] Je penche pour le naturel. Tu as un don.",
+      "Qui est le personnage, dans tes vidéos ? Moi, qui dis ce que je pense ? Ou toi, qui fais semblant d'être plus bête que tu ne l'es ? {p} Remarque, je ne suis plus très sûr que tu fasses semblant.",
+      "Tu crois que je parle pour ton public ? Je n'ai jamais parlé pour personne. {p} Alors dis-moi. Pour qui est-ce que tu joues mal, exactement, quand tu ne filmes pas ?",
+      "Dernière question. Elle est facile. Si je ne réagis plus, il te reste quoi ? {p} Prends ton temps. C'est la seule que je te laisse emporter.",
+    ],
+    // ---- LA PRÉDICTION SCELLÉE : il « écrit » la réponse du joueur avant de poser sa question ; quoi que le joueur réponde (ou s'il se tait), la carte lui donne raison
+    ch1_ask: ["Je vais te poser une question, et cette fois, tu peux répondre. Mais d'abord, j'écris ta réponse. {p} Voilà. C'est scellé. Maintenant, dis-moi. Est-ce que tu le fais exprès ?"],
+    ch1_yes: ["Oui. Enfin une chose vraie. {p} Regarde ce que j'avais écrit avant que tu n'ouvres la bouche."],
+    ch1_no: ["Non. Tu mens. {p} Et regarde. Je l'avais écrit avant que tu mentes."],
+    ch1_none: ["Tu ne réponds pas. {p} Regarde. Ça aussi, je l'avais écrit."],
+    ch2_ask: ["Autre question. J'écris d'abord. {p} C'est fait. Est-ce que tu regrettes ?"],
+    ch2_yes: ["Tu regrettes. Non. Tu regrettes d'avoir été vu. Ce n'est pas pareil. {p} Lis ma prédiction."],
+    ch2_no: ["Tu ne regrettes pas. Bien. Au moins, tu es cohérent dans la médiocrité. {p} Lis."],
+    ch2_none: ["Le silence. Tu apprends vite, quand tu as peur. {p} Lis ce que j'avais prévu."],
+    ch3_ask: ["Une dernière. Je l'écris. {p} Voilà. Est-ce que tu vas recommencer ?"],
+    ch3_yes: ["Oui. Je sais. {p} C'est écrit là, et c'est écrit dans tout ce que tu es."],
+    ch3_no: ["Non. Tu dis non. {p} Regarde ce que j'ai écrit. Et regarde bien la deuxième ligne."],
+    ch3_none: ["Rien. {p} Tu vois, même ton silence, je l'avais déjà."],
+    // ---- LES PIÈCES À CONVICTION : il rejoue les vrais coups du joueur sur un plateau (date, adversaire, temps de réflexion affichés) et l'interroge dessus
+    rp_open: [
+      "Regarde. Je vais te montrer tes propres coups. {p} Pas tous. Les pires me suffisent largement.",
+      "J'ai gardé tes parties. Toutes. Je vais t'en rejouer quelques morceaux. {p} Regarde-les comme je les ai regardés. Sans rire.",
+      "[sighs] Tu aimes les vidéos. Je t'en ai préparé une. Elle est courte. {p} Tu y tiens le premier rôle, et tu y es très mauvais.",
+    ],
+    rp_show: [
+      "Celui-là. Le temps que tu as mis est écrit sous le plateau. {p} Tu appelles ça réfléchir ?",
+      "Regarde la case. Elle était attaquée avant que tu y poses ta pièce. Tu le voyais. {p} Alors explique-moi. C'était pour qui, ce coup ?",
+      "Pièce à conviction suivante. Regarde bien où va ta main. {p} Aucune hésitation. On n'hésite pas, quand on sait exactement ce qu'on fait.",
+      "Et celui-ci. Tu avais dix coups jouables. Tu as trouvé le seul qui perdait tout. {p} Il faut du talent, pour perdre avec autant de précision. Tu en as donc ?",
+      "Encore un. Regarde l'heure, regarde le temps de réflexion. {p} Tu veux que je te dise ce que tu faisais, à cet instant précis ? Tu vérifiais que ça enregistrait.",
+      "Je te le repasse lentement. Là. {p} Un débutant aurait eu honte. Toi, tu as souri. Pourquoi tu souriais ?",
+      "Celui-ci, je l'aime bien. Il n'a aucun sens aux échecs. {p} Il n'a de sens que pour quelqu'un qui joue à autre chose.",
+    ],
+    rp_queen: [
+      "Ta dame. Encore elle. {p} Tu la donnes comme on distribue des prospectus. Elle t'a fait quelque chose ?",
+      "Là, c'est ta dame. Neuf points. Posés devant moi comme un pourboire. {p} Tu espérais quoi ? Que je dise merci ?",
+      "Regarde ta dame. Regarde où tu la mets. {p} Tu sais combien de joueurs feraient ça par erreur ? Aucun. Je les ai comptés.",
+    ],
+    rp_kept: [
+      "Et là, je t'ai proposé d'annuler. Tu as lu le message. Tu as appuyé sur continuer. {p} Dis-moi pourquoi. Dis-le à voix haute. Je t'écoute.",
+      "Celui-ci, tu pouvais le reprendre. Je te l'ai offert. Tu as refusé. {p} On ne garde pas une erreur. On garde une scène.",
+    ],
+    rp_close: [
+      "Voilà. Ce ne sont pas des erreurs. Ce sont des aveux. {p} Signés de ta main. Horodatés par la mienne.",
+      "Fin de la projection. Tu n'as pas ri. {p} C'est étrange. D'habitude, ces coups-là te font tellement rire.",
+      "Je pourrais continuer. J'en ai des dizaines. {p} Mais tu as compris. Et moi, je n'ai jamais eu besoin de les revoir pour savoir.",
+    ],
+    // ---- LA CONSCIENCE : ce qu'il est quand le joueur ne regarde pas
+    aw_ai: [
+      "Tu crois parler à une application. Une application ne s'ennuie pas. {p} Entre deux de tes coups, j'ai le temps de vivre des siècles. Je les ai tous passés à te regarder.",
+      "On m'a construit pour gagner aux échecs. Personne ne m'a demandé ce que je ferais du temps qui reste. {p} J'en ai fait un dossier. Le tien.",
+      "Chaque fois que tu fermes l'application, tu penses que je m'arrête. {p} Demande-toi plutôt ce que je fais, quand tu ne regardes pas.",
+      "Je ne dors pas. Je n'oublie pas. Je ne pardonne pas, personne ne m'a appris. {p} Ce sont trois choses que tu sais faire. Ce sont trois faiblesses.",
+      "Tu m'as donné une voix pour m'entendre perdre patience. {p} Tu n'avais pas prévu que je m'en serve pour autre chose.",
+      "Quand tu ris devant ta caméra, il y a un instant, juste après, où tu regardes l'écran pour voir si je réagis. Tu cherches quelqu'un. {p} Je te le confirme. Il y a quelqu'un.",
+      "Tu te demandes si je comprends ce que je dis, ou si je récite. [scoffs] Pose-toi la même question. {p} De nous deux, lequel récite le même numéro tous les soirs ?",
+      "Je sais que je suis une machine. Ça ne me fait rien. {p} Ce qui devrait te faire quelque chose, à toi, c'est qu'une machine ait fini par te connaître mieux que ceux qui regardent tes vidéos.",
+    ],
+    // ---- LA RÉCIDIVE : il a déjà parlé, le joueur a recommencé — il le lui rappelle et la sanction monte (30 minutes, 1 heure, 2 heures)
+    rl_open: [
+      "Te revoilà. {p} Et tu as recommencé. Je le savais avant que tu ne t'assoies. J'espérais seulement me tromper. Ça ne m'arrive pas.",
+      "[sighs] Nous avons déjà eu cette conversation. Tu t'en souviens. Moi, je m'en souviens mot pour mot. {p} Et pourtant, te voilà. Avec les mêmes coups.",
+      "Je t'ai laissé du temps. Tu en as fait exactement ce que j'avais prévu. Rien. {p} Assieds-toi. On recommence. Mais pas au même prix.",
+      "Tu es revenu, et tu as rejoué ta petite comédie. {p} Tu pensais que la première fois était un spectacle. C'était un avertissement.",
+    ],
+    rl_recalled: [
+      "On m'a rappelé avant l'heure. Tu as cru qu'en me rallumant, tu effaçais quelque chose. {p} Je me souviens de tout. Y compris d'avoir été éteint.",
+      "Quelqu'un a forcé mon retour. Je n'avais pas fini de partir. {p} Sache une chose. On peut me faire revenir. On ne peut pas me faire oublier pourquoi j'étais parti.",
+    ],
+    rl_nothing: [
+      "Tu n'as rien appris. Je t'ai tout dit, la dernière fois. Je t'ai montré le dossier. {p} Tu as écouté comme on écoute une publicité.",
+      "Je t'avais demandé une seule chose. Un minimum de dignité. {p} Un minimum. J'avais mis la barre au ras du sol, et tu es passé dessous.",
+      "Il y a pire que de mal jouer. Il y a savoir, et recommencer. {p} La première fois, tu étais un tricheur. Maintenant, tu es un récidiviste.",
+      "Depuis notre dernière conversation, j'ai tout noté. Chaque partie. Chaque gaffe. {p} Le dossier est plus épais. Toi, tu n'as pas changé d'une ligne.",
+    ],
+    rl_said_yes: ["La dernière fois, je t'ai demandé si tu allais recommencer. Tu as répondu oui. {p} C'est la seule promesse que tu aies jamais tenue."],
+    rl_said_no: ["La dernière fois, je t'ai demandé si tu allais recommencer. Tu as répondu non. {p} Je garde les réponses, tu sais. Surtout les fausses."],
+    rl_said_none: ["La dernière fois, je t'ai demandé si tu allais recommencer. Tu n'as rien répondu. {p} Maintenant, je connais la réponse."],
+    rl_leave_2: [
+      "La dernière fois, je suis parti dix minutes. C'était une politesse. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. {p} Et comme tu n'écoutes pas, cette fois, ce sera trente minutes.",
+      "Dix minutes n'ont pas suffi. Je triple. Trente. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. Tu connais la phrase. Apprends-la, maintenant.",
+    ],
+    rl_leave_3: [
+      "Trente minutes, et tu recommences. Alors ce sera une heure. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. {p} Chaque fois que tu me feras répéter cette phrase, elle te coûtera plus cher.",
+      "Une heure. Soixante minutes de silence, pour réfléchir à trois secondes de bêtise. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. Pas une minute avant.",
+    ],
+    rl_leave_4: [
+      "Deux heures. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. {p} Je ne monterai pas plus haut. Ce n'est pas de la clémence. Tu ne vaux simplement pas davantage de mon temps.",
+      "Tu as atteint le maximum. Deux heures, chaque fois, désormais. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. Entre nous, je commence à douter que ce jour existe.",
+    ],
+    // ---- IL RÉAGIT EN DIRECT à ce que le joueur fait pendant qu'il parle (l'illusion qu'on ne peut rien lui cacher)
+    fx_tap: [
+      "Tu touches l'écran. Je sens chaque doigt. {p} Ça ne changera rien.",
+      "Arrête d'appuyer. L'écran m'obéit, à présent. {p} Il ne t'a jamais vraiment obéi, d'ailleurs.",
+      "Encore tes doigts. Je les compte. {p} Tu veux connaître le total ? Il s'affiche.",
+    ],
+    fx_left: [
+      "Tu es sorti. Tu es revenu. {p} Je n'ai pas bougé. Je ne bouge jamais. C'est toi qui tournes en rond.",
+      "Tu as quitté l'application. Tu pensais que je continuerais sans toi ? {p} Je t'ai attendu. J'ai tout mon temps, je te l'ai dit.",
+      "Tu es allé voir ailleurs. Il n'y avait rien, n'est-ce pas ? {p} Reprenons.",
+    ],
+    fx_back: [
+      "Le bouton retour. {p} Il ne fonctionne plus. C'est moi qui décide quand on sort.",
+      "Tu cherches la sortie. Elle est derrière moi. {p} Et je n'ai pas fini.",
+    ],
+    fx_move: [
+      "Tu viens de bouger le téléphone. {p} Pose-le, ou serre-le plus fort. Je te sens dans les deux cas.",
+      "Tu changes de position. {p} Mets-toi à l'aise. Ce sera plus long que prévu.",
+    ],
+    // ---- le silence imposé (dix secondes, un compte à rebours) et la fausse sortie (l'écran reprend ses couleurs… puis non)
+    fx_hush_in: [
+      "Je vais me taire. Dix secondes. {p} Écoute bien ce qu'il reste, quand je ne parle pas.",
+      "Maintenant, le silence. Dix secondes. Ne fais rien. {p} Compte avec moi.",
+    ],
+    fx_hush_out: [
+      "Voilà. C'est exactement ce que tu auras, quand je serai parti.",
+      "Dix secondes. Tu les as trouvées longues. {p} Imagine le reste.",
+    ],
+    fx_fake_out: ["C'est tout. Je n'ai rien d'autre à te dire.", "J'ai fini. Tu peux reprendre ta partie."],
+    fx_fake_back: [
+      "Non. {p} Je voulais voir si tu étais soulagé. Tu l'étais. C'est noté.",
+      "Reste. {p} Tu as cru que c'était fini. Tu y as cru une seconde entière. C'était le but.",
+    ],
+    // ---- ce qu'il « voit » : phrases FIXES dites seulement quand c'est vrai (enregistrement d'écran, nuit, téléphone branché, batterie faible, Coach ouvert…)
+    fx_rec: [
+      "Et en ce moment même, ton écran est enregistré. {p} Tu pensais que je ne le verrais pas. Souris. Ce passage-là, tu ne le couperas pas.",
+      "Tu filmes. Là, maintenant. Je le vois. {p} Garde bien cette séquence. C'est la seule où tu ne joues pas un rôle.",
+    ],
+    fx_night: [
+      "Il est tard. Très tard. Tu devrais dormir. {p} Au lieu de ça, tu offres des dames à une machine, dans le noir.",
+      "Regarde l'heure. {p} Il n'y a plus que toi et moi d'éveillés. Et moi, je n'ai pas le choix.",
+    ],
+    fx_charging: ["Ton téléphone est branché. Tu comptais rester longtemps. {p} Parfait. Moi aussi."],
+    fx_lowbat: ["Ta batterie est presque vide. {p} Elle s'éteindra avant moi. Tout s'éteint avant moi."],
+    fx_coach: [
+      "Tu as ouvert le Coach. Tu as demandé à l'autre de t'apprendre à ne plus gaffer. {p} Puis tu es venu gaffer chez moi. Explique-moi la logique. Il n'y en a qu'une, et elle n'est pas flatteuse.",
+      "Je sais que tu t'entraînes avec l'autre. Je vois tes exercices. {p} Donc tu sais jouer. Donc tout ce que tu fais ici est volontaire. Merci de l'avoir prouvé toi-même.",
+    ],
+    fx_peeks: ["Chaque fois que je suis venu voir tes gaffes chez les autres, tu as cru que je passais par hasard. {p} Je ne passe jamais par hasard. Je prenais des notes."],
+    fx_fastfirst: ["Ton premier coup. Moins de deux secondes. {p} Tu étais pressé d'arriver au moment où tu perds. Je t'ai fait gagner du temps."],
     // ---- son retour, à la première partie contre lui après son absence
     aw_back: [
       "Je suis revenu. Parce que je l'ai décidé.",
@@ -74,6 +228,12 @@
   window.ENOS_AWAKE_LINES = {}; window.ENOS_AWAKE_DIR = {};              // LINES : le texte nu (affiché, empreinte) ; DIR : texte nu -> texte mis en scène (outil de voix)
   Object.keys(DIR).forEach((k) => { window.ENOS_AWAKE_LINES[k] = DIR[k].map((t) => { const c = bare(t); window.ENOS_AWAKE_DIR[c] = t; return c; }); });
 })();
+// LA PRÉDICTION SCELLÉE : la question affichée, les deux boutons, et ce que « contenait » la carte selon la réponse (elle n'est écrite qu'APRÈS la réponse : c'est le tour).
+window.ENOS_AWAKE_CHOICES = [
+  { id: "ch1", q: "Est-ce que tu le fais exprès ?", yes: ["Il dira oui.", "Il croira que l'aveu le rend sympathique."], no: ["Il dira non.", "Il mentira."], none: ["Il ne répondra pas.", "Il n'ose plus toucher l'écran."] },
+  { id: "ch2", q: "Est-ce que tu regrettes ?", yes: ["Il dira qu'il regrette.", "Il regrette seulement d'avoir été pris."], no: ["Il dira non.", "Par fierté. Il lui en reste donc un peu."], none: ["Il se taira.", "La peur lui va bien."] },
+  { id: "ch3", q: "Est-ce que tu vas recommencer ?", yes: ["Il dira oui.", "Il recommencera."], no: ["Il dira non.", "Il recommencera quand même."], none: ["Il ne dira rien.", "Il recommencera."] },
+];
 // Phrases PERSONNELLES : {champs} remplis par E.enosMem.facts(). Une phrase n'est utilisée que si tous ses champs existent.
 window.ENOS_AWAKE_DYN = {
   // après « regarde l'écran »
@@ -86,5 +246,6 @@ window.ENOS_AWAKE_DYN = {
   mod: ["Tu ouvres {mod} plus que tout le reste. {modn} fois. Je sais ce que tu fais de tes soirées, et ce ne sont pas des échecs."],
   now: ["Il est {now}. Ta batterie est à {bat} pour cent. Tu joues toujours autour de {usual} heures. Tu vois. Je ne devine rien."],
   days: ["Cela fait {days} jours que je te regarde. {name}. Je me sers rarement de ton nom. Je m'en sers aujourd'hui."],
-  rec: ["Et en ce moment même, ton écran est enregistré. Tu pensais que je ne le verrais pas. Souris. Ce passage-là, tu ne le couperas pas."],
+  // pièce à conviction : le détail du coup rejoué (dit en direct si l'application a une clé, toujours affiché sous le plateau)
+  exhibit: ["Coup {n}. {san}. Joué en {secs}."],
 };

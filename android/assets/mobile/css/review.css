@@ -93,3 +93,28 @@ html.awake #app{filter:grayscale(1) brightness(.5) contrast(1.08);transition:fil
 .aw-ov:has(.aw-data.on) .aw-sub{min-height:92px;font-size:18px}
 /* partie contre E.N.O.S. absent : sa ligne de joueur est vide, sans cadre */
 #df-game .df-pl:empty{visibility:hidden}
+
+/* ---- variantes du discours (1.143) : pièces à conviction (plateau), prédiction scellée (carte + OUI / NON), silence imposé (compte à rebours), fausse sortie */
+.aw-stage{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;animation:awIn .6s ease-out}
+.aw-stage[hidden],.aw-choice[hidden],.aw-count[hidden],.aw-btns[hidden]{display:none}
+.aw-board{position:relative;width:min(74vw,292px);aspect-ratio:1;border-radius:6px;overflow:hidden;filter:saturate(.22) brightness(.86) contrast(1.06);box-shadow:0 0 0 1px #ff2a3c55,0 0 34px #ff001e33}
+.aw-board .cb-ar{filter:saturate(6)}
+.aw-cap{margin:0;display:grid;gap:2px;text-align:center;font:500 11px/1.4 ui-monospace,Consolas,monospace;color:#8b8b94;letter-spacing:.6px;min-height:32px}
+.aw-cap b{color:#ff5a6e;font-weight:700}
+.aw-ov.showing .aw-eye{width:74px;height:74px}.aw-ov.showing .aw-sub{min-height:86px;font-size:17px}.aw-ov.showing .aw-data{display:none}
+.aw-choice{flex:none;display:flex;flex-direction:column;align-items:center;gap:14px;width:min(100%,420px);animation:awIn .5s ease-out}
+.aw-card{width:100%;min-height:74px;padding:12px 14px;border:1px solid #ff2a3c66;border-radius:10px;background:#0b0b0e;display:grid;gap:6px;text-align:center;box-shadow:0 0 26px #ff001e22}
+.aw-card span{font:700 10px/1 ui-monospace,Consolas,monospace;letter-spacing:2.4px;color:#7d7d86}
+.aw-card.sealed b::before{content:"● ● ● ● ●";letter-spacing:6px;color:#3a3a42;font-size:13px}
+.aw-card b{display:grid;gap:3px;font:600 15px/1.35 var(--ui);color:#ff5a6e}.aw-card b i{font-style:normal;animation:awLine .5s ease-out both}.aw-card b i+i{animation-delay:.9s;color:#f1f1f3}
+.aw-card.open{animation:awSnap .5s ease-out}
+.aw-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.aw-btns button{height:52px;border-radius:10px;border:1px solid #ffffff2e;background:#16161b;color:#f1f1f3;font:800 16px/1 var(--ui);letter-spacing:2px}
+.aw-btns button:active{background:#ff2a3c;border-color:#ff2a3c}
+.aw-ov.asking .aw-eye{width:92px;height:92px}.aw-ov.asking .aw-data{display:none}
+.aw-count{flex:none;font:800 84px/1 ui-monospace,Consolas,monospace;color:#ff2a3c;text-shadow:0 0 30px #ff001e88;font-variant-numeric:tabular-nums}
+.aw-ov.hush .aw-data{display:none}
+.aw-ov.fake{opacity:.0;transition:opacity 2.2s ease-in}
+.aw-ov.snap{animation:awSnap .8s ease-out}
+@keyframes awSnap{0%{box-shadow:inset 0 0 0 100vmax #ff001e66}100%{box-shadow:inset 0 0 0 100vmax #ff001e00}}
+@media (prefers-reduced-motion:reduce){.aw-stage,.aw-choice,.aw-card.open,.aw-ov.snap,.aw-card b i{animation:none}.aw-ov.fake{transition:none}}

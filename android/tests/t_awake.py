@@ -23,15 +23,15 @@ with sync_playwright() as pw:
     F = ev("window.ENOS.enosMem.facts()")
     check(F.get("blunders") == 7 and F.get("fast") == 7 and F.get("vs") == "Drawfish" and F.get("piece") == "ta dame" and F.get("sq") == "g6" and F.get("kept") == 7 and "bot" in F.get("quote", "") and F.get("name") == "Nassime" and F.get("nowT"), "ce qu'il sait : %s" % {k: F[k] for k in ("games", "blunders", "fast", "kept", "vs", "hourT", "piece", "sq", "quote", "bat", "nowT") if k in F})
     # ---------------------------------------------------------------- le discours : trois longueurs, aucune répétition
-    P = ev("(async () => { const E = window.ENOS, F = await E.enosMem.facts(); E.settings.set('enos.awbags', {}); return ['long', 'mid', 'short'].map((l) => E.enosAwake.build(l, F)); })()")
+    P = ev("(async () => { const E = window.ENOS, F = await E.enosMem.facts(); Object.assign(F, { night: false, rec: false, charging: false, coach: 0, peeks: 0, bat: 80 }); E.settings.set('enos.awbags', {}); return ['long', 'mid', 'short'].map((l) => E.enosAwake.build(l, F, 'classic', {})); })()")
     say = [[x["text"] for x in p if x["kind"] == "say"] for p in P]; flat = sum(say, [])
-    check([len(x) for x in say] == [12, 8, 5], "trois longueurs : %s paragraphes" % [len(x) for x in say])
+    check([len(x) for x in say] == [13, 9, 5], "trois longueurs : %s paragraphes" % [len(x) for x in say])
     check(len(set(flat)) == len(flat), "aucun paragraphe répété entre les trois discours (%d paragraphes différents)" % len(flat))
     check(all("minimum de dignité" in x[-1] for x in say), "chaque discours se termine par la promesse de ne revenir que si le joueur retrouve « un minimum de dignité »")
     check(ev("Object.values(window.ENOS_AWAKE_LINES).flat().every((t) => !!window.ENOS.botVoice.name('enos', t))") and ev("window.ENOS.botVoice.url(window.ENOS.botVoice.name('enos', window.ENOS_AWAKE_LINES.aw_leave[0]), 'enos').then((u) => u.startsWith('blob:'))"), "tous les paragraphes sont enregistrés avec sa voix")
     dyn = [t for p in P[:1] for x in p if x["kind"] == "data" for t in x["says"]]; lines = [l for x in P[0] if x["kind"] == "data" for l in x["lines"]]
     check(any("7 gaffes" in t for t in dyn) and any("tu es juste un bot" in t for t in dyn) and any(l[0] == "PIÈCES OFFERTES" and "dame ×7" in l[1] for l in lines), "phrases personnelles et dossier remplis avec ses vraies données : %s" % dyn[:3])
-    check(ev("window.ENOS.enosAwake.lengthFor(0)") == "long" and ev("window.ENOS.enosAwake.lengthFor(1)") == "mid" and ev("window.ENOS.enosAwake.lengthFor(2)") == "short", "la première fois : le discours long ; ensuite moyen, court, long…")
+    check(ev("window.ENOS.enosAwake.lengthFor(0)") == "long" and ev("[1,2,3,4].map((n) => window.ENOS.enosAwake.lengthFor(n))") == ["mid", "long", "short", "long"] and ev("window.ENOS.enosAwake.modeFor(0)") == "classic", "la première fois : le discours classique, long ; ensuite moyen, long, court, long…")
     ev("window.ENOS.settings.set('enos.awbags', {})")
     # ---------------------------------------------------------------- en partie : il arrête tout au premier coup
     goto("defis"); A = "document.querySelector('#tool-defis .suite-body')._api"
@@ -53,7 +53,7 @@ with sync_playwright() as pw:
     pg.wait_for_selector("#aw-ov", state="detached", timeout=60000)
     check(not ev("document.documentElement.classList.contains('awake')") and not pg.locator("#df-game").is_visible() and pg.locator("#df-home").is_visible(), "à la fin : la partie est fermée, retour au menu des Défis")
     check(ev("window.ENOS.enosMem.gone() && !window.ENOS.enosMem.armed() && window.ENOS.enosMem.events() === 1") and 9.5 * 60000 < ev("window.ENOS.enosMem.goneLeft()") <= 10 * 60000, "E.N.O.S. est parti pour 10 minutes")
-    L = ev("window.ENOS.enosAwake.last"); check(L["len"] == "long" and len([x for x in L["plan"] if x["kind"] == "say"]) == 12, "première prise de conscience : discours long (12 paragraphes)")
+    L = ev("window.ENOS.enosAwake.last"); check(L["len"] == "long" and L["mode"] == "classic" and not L["relapse"] and not L.get("error") and 13 <= len([x for x in L["plan"] if x["kind"] == "say"]) <= 15 and L["sanction"] == 600000, "première prise de conscience : discours classique long (%d paragraphes), 10 minutes d'absence" % len([x for x in L["plan"] if x["kind"] == "say"]))
     # ---------------------------------------------------------------- son absence
     ev(A + ".launch('enos', {color: 'w'})"); pg.wait_for_selector("#df-board .cb-pc img"); pg.wait_for_timeout(900)
     top = pg.inner_text("#df-top").strip()

@@ -61,7 +61,26 @@ TAGS = {
     "aw_judge": ["[slow, calm, dismissive]", "[unhurried, quiet, cold]"],
     "aw_leave": ["[very slow, calm, final]"],
     "aw_back": ["[calm, slow, low voice]", "[quiet, unhurried, cold]"],
+    "aw_ai": ["[very slow, low voice, chilling]", "[calm, unhurried, sinister]", "[slow, quiet, cold]"],
 }
+# variantes de la prise de conscience : indications par PRÉFIXE de rôle (iq_ = interrogatoire, ch = prédiction scellée, rp_ = pièces à conviction,
+# rl_ = récidive, fx_ = réactions en direct). Sarcasme froid : il s'amuse, il ne s'agace pas.
+TAGS_PREFIX = {
+    "iq_": ["[calm, sarcastic, slow]", "[quiet, mocking, cold]", "[low voice, amused, cold]"],
+    "ch": ["[calm, slow, low voice]", "[quiet, certain, cold]"],
+    "rp_": ["[slow, calm, sarcastic]", "[cold, clinical, mocking]", "[low voice, amused, cold]"],
+    "rl_": ["[slow, low voice, cold]", "[quiet, menacing, calm]", "[calm, unhurried, colder]"],
+    "fx_": ["[quiet, cold, certain]", "[low voice, calm, menacing]"],
+}
+
+
+def tags_for(cat):
+    if cat in TAGS:
+        return TAGS[cat]
+    for pre, tg in TAGS_PREFIX.items():
+        if cat.startswith(pre):
+            return tg
+    return [""]
 
 
 # Les deux répliques de Raph (noms de fichier fixes, mise en scène dans le texte envoyé)
@@ -174,11 +193,12 @@ def main():
     todo = [(c, t) for c, t in all_lines if a.force or not os.path.exists(os.path.join(VDIR, fname(t) + ".js"))]
     tagged = "v3" in a.model or "v4" in a.model
     DIRS = directions()
+    SPEECH = set(DIRS)                                                # toutes les phrases de la prise de conscience : débit de la voix, non resserré
     DIRS.update({t: v[1] for t, v in NAMED.items()})
     spoken = {}                                                       # phrase -> texte envoyé (indication de jeu + phrase)
     for cat in {c for c, _ in all_lines}:
         for k, t in enumerate([t for c, t in all_lines if c == cat]):
-            tg = TAGS.get(cat) or [""]
+            tg = tags_for(cat)
             body = re.sub(r"\s+", " ", DIRS.get(t, t).replace("{p}", " ")).strip() if tagged else t     # mise en scène : soupirs gardés (v3 / v4), {p} traité après coup
             spoken[t] = ((tg[k % len(tg)] + " ") if tagged and tg[0] else "") + body
     chars = sum(len(spoken[t]) for _, t in todo)
@@ -203,7 +223,7 @@ def main():
                         print("      attention : %d silence(s) sur %d placé(s)" % (got, want))
                     src = wav
                 # mono 64 kb/s, niveau régulier d'une phrase à l'autre, silences de début et de fin coupés
-                subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse," + ("atempo=%.3f," % a.aw_tempo if cat.startswith("aw_") and abs(a.aw_tempo - 1) > 0.005 else "atempo=%.3f," % a.tempo_default if tagged and abs(a.tempo_default - 1) > 0.005 else "") + "loudnorm=I=-16:TP=-1.5:LRA=11",
+                subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse," + ("atempo=%.3f," % a.aw_tempo if t in SPEECH and abs(a.aw_tempo - 1) > 0.005 else "atempo=%.3f," % a.tempo_default if tagged and t not in SPEECH and abs(a.tempo_default - 1) > 0.005 else "") + "loudnorm=I=-16:TP=-1.5:LRA=11",
                                 "-ac", "1", "-ar", "44100", "-b:a", "64k", dst], check=True)
                 b64 = base64.b64encode(open(dst, "rb").read()).decode("ascii")
             n = fname(t)
