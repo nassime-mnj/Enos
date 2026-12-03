@@ -91,6 +91,33 @@
         if (!P[cur].human) setTimeout(() => { if (!alive || phase !== "aim") return; const t = B.botThrow(standing, P[cur].level || "normal"); x0 = t.x0; setTimeout(() => alive && phase === "aim" && throwBall(t.x0, t.angle, t.speed, t.hook), 650); }, 500); };
       const throwBall = (bx, angle, speed, hook) => { api.clip.begin("boule"); api.clip.event("shot", { x: bx, y: L.ball, z: -0.4 }, Math.min(1, speed / 10)); ball = B.throwBall(bx, angle, speed, hook); phase = "roll"; simT = 0; settleT = 0; hits = 0; guide.visible = false; $("#bw-hint").hidden = true;
         api.sfx("bowl.roll", { vol: 0.7, intensity: speed / 10 }); rollSnd = 0; api.vibrate(15); };
+      // ---- répliques situationnelles (api.talk) : un fait précis par lancer, constaté une fois le résultat connu ; ne touche à rien d'autre
+      const near = (a, b) => { const dx = Math.abs(B.PINS[a][0] - B.PINS[b][0]), d = Math.hypot(dx, B.PINS[a][1] - B.PINS[b][1]); return d < 0.31 || (dx < 0.01 && d < 0.54); };   // voisines, ou l'une juste derrière l'autre
+      /** split net : quille de tête tombée, et au moins deux quilles debout qu'aucune quille debout ne relie */
+      const isSplit = (up) => { if (up.length < 2 || up.includes(0)) return false; const seen = [up[0]]; for (let k = 0; k < seen.length; k++) up.forEach((j) => { if (!seen.includes(j) && near(seen[k], j)) seen.push(j); }); return seen.length < up.length; };
+      /** score « en cours » : les frames sans bonus encore connu comptent leurs quilles */
+      const liveOf = (r) => { let t = 0; B.score(r).frames.slice(0, MAXF).forEach((f) => { t = f.score != null ? f.score : t + f.rolls.reduce((a, b) => a + b, 0); }); return t; };
+      let gut1 = false, splitOn = false, leader = null;
+      const talkRoll = (c0, c, n) => { try {
+        const by = cur, frame = c0.frame + 1, last = c0.frame === MAXF - 1, gut = !!(ball && ball.gutter);
+        if (c0.fresh && n === 10) { const lab = B.label(rolls[by]); let k = 0; while (k < lab.length && lab[lab.length - 1 - k] === "X") k++;
+          api.talk(k >= 4 ? "strike_streak" : k === 3 ? "turkey" : k === 2 ? "strike_double" : "strike", { by, n: k, frame, last }); }
+        else if (!c0.fresh && n === c0.standing) api.talk("spare", { by, n, split: splitOn, frame, last });
+        else if (!c0.fresh && c0.standing === 1 && n === 0) api.talk("miss_single", { by, gutter: gut, frame, last });
+        else if (c0.ball === 1 && !c0.fresh && c0.standing === 10 && n === 0 && gut && gut1) api.talk("gutter_double", { by, frame, last });
+        else if (c0.ball === 0 && n === 0 && gut) api.talk("gutter_first", { by, frame, last });
+        else if (c0.fresh && n > 0 && isSplit(standing)) api.talk("split_left", { by, n: standing.length, frame, last });
+        if (c0.ball === 0) gut1 = n === 0 && gut;
+        splitOn = c0.fresh && n > 0 && n < 10 && isSplit(standing);
+        // changement de leader : seulement quand tout le monde a joué le même nombre de frames, et jamais sur la dernière (core.js annonce la fin)
+        if (P.length > 1 && (c.done || c.frame > c0.frame)) {
+          const fc = rolls.map((r) => Math.min(MAXF, B.cursor(r).frame));
+          if (fc[0] < MAXF && fc.every((v) => v === fc[0])) {
+            const top = (a) => { const m = Math.max(...a), i = a.indexOf(m); return i === a.lastIndexOf(m) ? i : -1; }, disp = rolls.map(totalOf), ld = top(disp);
+            if (ld >= 0 && top(rolls.map(liveOf)) === ld) { if (leader != null && leader !== ld) api.talk("lead_taken", { by: ld, from: leader, diff: disp[ld] - Math.max(...disp.filter((_, i) => i !== ld)), frame }); leader = ld; }
+          }
+        }
+      } catch (e) { /* répliques facultatives */ } };
       const afterRoll = () => {
         const knocked = pins.filter((p) => p.down || p.gone).map((p) => p.i), n = knocked.length, c0 = B.cursor(rolls[cur]);
         rolls[cur].push(n); standing = standing.filter((i) => !knocked.includes(i));
@@ -102,7 +129,7 @@
         else if (n === 0) banner(null, ball && ball.gutter ? "Gouttière" : "Raté");
         else banner(null, n + (n > 1 ? " quilles" : " quille"));
         const c = B.cursor(rolls[cur]);
-        phase = "wait"; sheet();
+        phase = "wait"; sheet(); talkRoll(c0, c, n);
         setTimeout(() => { if (!alive) return;
           if (c.done || c.frame > c0.frame) { const nxt = P.findIndex((_, k) => !doneP(rolls[(cur + 1 + k) % P.length])); if (nxt < 0) return finish(); cur = (cur + 1 + nxt) % P.length; resetRack([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]); }
           else if (c.fresh) resetRack([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);

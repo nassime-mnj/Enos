@@ -86,9 +86,34 @@
         m.caps.forEach((c) => { const v = pieces.get(c); if (!v) return; pieces.delete(c); G3.tween(0.5, (e) => { v.position.y = -e * 0.5; v.scale.setScalar(1 - e * 0.6); }).then(() => S.scene.remove(v)); });
         if (!m.caps.length) api.sfx("dames.move");
       };
+      // ---- répliques situationnelles (api.talk) : au plus deux faits par coup, le plus précis d'abord ; calcul fait une fois, après le coup, sans toucher à la partie
+      const val = (v) => (Math.abs(v) === 2 ? 3 : 1), sumVal = (s, caps) => caps.reduce((a, c) => a + val(s.b[c]), 0);
+      /** prise imposée au camp au trait : nombre de pièces, coups possibles, et « une dame y passe quoi qu'il choisisse » */
+      const threat = (s) => { const ms = s.over ? [] : D.moves(s), k = ms[0] ? ms[0].caps.length : 0; return { ms, k, king: k > 0 && ms.every((x) => x.caps.some((c) => Math.abs(s.b[c]) === 2)) }; };
+      const talkMove = (before, m) => { try {
+        const side = before.turn, by = side === 1 ? 0 : 1, nc = m.caps.length, left = count(-side), ev = [];
+        const kings = m.caps.filter((c) => Math.abs(before.b[c]) === 2).length;
+        if (kings) ev.push([9, "king_taken", { by, n: nc, kings, left }]);
+        else if (nc >= 3) ev.push([8, "capture_multi", { by, n: nc, left }]);
+        else if (nc === 2) ev.push([2, "capture_double", { by, n: 2, left }]);
+        else if (nc === 1) ev.push([1, "capture", { by, n: 1, left }]);
+        if (Math.abs(before.b[m.from]) === 1 && Math.abs(st.b[m.to]) === 2) ev.push([6, "promotion", { by, n: st.b.filter((v) => v === side * 2).length }]);
+        if (nc && left <= 3 && left + nc > 3) ev.push([4, "few_left", { by, left }]);
+        // pièce donnée : l'adversaire DOIT prendre au prochain coup, et le joueur reste perdant même après sa meilleure reprise, quelle que soit la prise choisie
+        const th = threat(st);
+        if (th.k) {
+          const got = sumVal(before, m.caps);
+          const net = Math.min(...th.ms.map((om) => { const s3 = D.play(st, om); return sumVal(st, om.caps) - got - (s3.over ? 0 : Math.max(0, ...D.moves(s3).map((x) => sumVal(s3, x.caps)))); }));
+          // … et il avait mieux : un autre coup légal perdait moins (ou ne perdait pas la dame)
+          if (net >= 1 && D.moves(before).some((a) => { if (a.from === m.from && a.to === m.to && a.caps.join() === m.caps.join()) return false; const t = threat(D.play(before, a)); return th.king ? !t.king : t.k < th.k; }))
+            ev.push(th.king ? [7, "king_given", { by, n: th.k }] : th.k >= 2 ? [5, "rafle_given", { by, n: th.k }] : [3, "piece_given", { by, n: 1 }]);
+        }
+        ev.sort((a, b) => b[0] - a[0]).slice(0, 2).forEach((x) => api.talk(x[1], x[2]));
+      } catch (e) { /* répliques facultatives */ } };
       const commit = async (m) => {
         busy = true; clearMarks(); sel = -1;
         const before = st; await animate(m); st = D.play(st, m);
+        if (!st.over) talkMove(before, m);
         if (Math.abs(before.b[m.from]) === 1 && Math.abs(st.b[m.to]) === 2) { api.vibrate([10, 30, 10]); api.sfx("dames.king"); }
         await new Promise((r) => setTimeout(r, 120)); sync(); hud();
         if (st.over) { busy = false; return api.end(st.over.winner === 0 ? null : st.over.winner === 1 ? 0 : 1, st.over.winner === 0 ? "Partie nulle : " + st.over.why + "." : ""); }
