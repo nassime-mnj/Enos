@@ -1,5 +1,6 @@
 "use strict";
-// VOIX ENREGISTRÉES d'E.N.O.S. (ElevenLabs, voix « ENOS2 » du compte du propriétaire, modèle eleven_multilingual_v2, mono 64 kb/s) : phrase exacte -> nom de fichier.
+// VOIX ENREGISTRÉES d'E.N.O.S. (ElevenLabs, voix « ENOS3 » du compte du propriétaire — retouche d'ENOS2 à l'accent français natif —, modèle eleven_v4, mono 64 kb/s ;
+// réenregistrées en 1.142 par `python android/tools/gen_enos_voice.py --voice ENOS3 --force --mind`) : phrase exacte -> nom de fichier.
 // Chaque voix est un petit script (audio/voice/enos/<nom>.js, mp3 en base64) chargé à la demande : l'app interdit fetch (CSP), comme pour les voix de Levy.
 //   E.botVoice.name(bot, texte) -> nom | null · E.botVoice.buffer(nom) -> ArrayBuffer (Web Audio, Chess Edit) · E.botVoice.url(nom) -> URL blob (lecture en jeu)
 window.ENOS_VOICE = { enos: {
@@ -198,7 +199,7 @@ window.ENOS_VOICE = { enos: {
 "Dernier survivant : E.N.O.S. Mission accomplie.": "288aaedf17",
 "Victoire. Résultat conforme aux prévisions.": "410794d650"
 } };
-// Raph : la phrase d'E.N.O.S. dans son dos et sa première phrase une fois le relais pris (ElevenLabs v3, balises d'interprétation [menacing] [slowly] [whispers] [laughs darkly])
+// Raph : la phrase d'E.N.O.S. dans son dos et sa première phrase une fois le relais pris (Eleven v4, voix ENOS3, balises d'interprétation [menacing] [slowly] [whispers] [laughs darkly] : NAMED dans gen_enos_voice.py)
 window.ENOS_VOICE.raph3 = { "Laissez-moi PUNIR, et effacer de toute conscience l'individu qui a osé offenser votre personne, maître.": "raph_takeover" };
 window.ENOS_VOICE.enos["Maintenant, c'est MOI que tu affrontes. Et je sais déjà comment tu vas perdre."] = "raph_now";
 (() => {

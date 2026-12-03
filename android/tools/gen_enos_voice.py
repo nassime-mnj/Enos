@@ -35,22 +35,23 @@ def lines():
 # affiché ni le nom du fichier (qui reste l'empreinte de la phrase seule). Plusieurs indications par catégorie : elles tournent d'une phrase à l'autre.
 # But : de l'émotion DANS la froideur — mépris, dégoût, menace calme, jamais de cri.
 TAGS = {
-    "roast_blunder": ["[cold, contemptuous]", "[disgusted]", "[icy, menacing]", "[deadpan, cruel]", "[scoffs] [contemptuous]"],
-    "roast_mistake": ["[bored, dismissive]", "[cold]", "[sighs] [unimpressed]"],
-    "roast_miss": ["[incredulous, cold]", "[contemptuous]"],
+    "roast_blunder": ["[cold, cruel, harsh]", "[disgusted, venomous]", "[icy, menacing]", "[deadpan, brutal]", "[scoffs] [contemptuous, harsh]"],
+    "roast_mistake": ["[bored, contemptuous]", "[cold, harsh]", "[scoffs] [dismissive]"],
+    "roast_miss": ["[incredulous, scornful]", "[contemptuous, harsh]"],
     "roast_mate_missed": ["[incredulous, scornful]", "[cold fury]"],
-    "roast_mate_allowed": ["[icy, final]", "[menacing, calm]"],
-    "roast_hang_q": ["[flat, cruel]", "[scoffs] [contemptuous]"], "roast_hang_r": ["[flat, cruel]", "[contemptuous]"], "roast_hang_b": ["[flat, cruel]", "[contemptuous]"], "roast_hang_n": ["[flat, cruel]", "[contemptuous]"],
+    "roast_mate_allowed": ["[icy, final]", "[menacing, cruel]"],
+    "roast_hang_q": ["[flat, cruel]", "[scoffs] [contemptuous, harsh]"], "roast_hang_r": ["[flat, cruel]", "[contemptuous, harsh]"], "roast_hang_b": ["[flat, cruel]", "[contemptuous, harsh]"], "roast_hang_n": ["[flat, cruel]", "[contemptuous, harsh]"],
     "roast_stalemate": ["[disbelief, disgusted]", "[cold fury]"],
     "peek_in": ["[suspicious, low voice]", "[disgusted]", "[low, menacing]"],
-    "praise_brilliant": ["[reluctant, cold]", "[grudging respect]"], "praise_good": ["[flat, reluctant]"],
+    "praise_brilliant": ["[reluctant, cold]", "[grudging, superior]"], "praise_good": ["[flat, reluctant]"],
     "opp_blunder": ["[amused, cruel]", "[dry laugh] [cold]"],
     "recap_open": ["[cold, authoritative]"], "recap_win": ["[unimpressed, superior]"], "recap_loss": ["[cold satisfaction]", "[cruel, calm]"], "recap_draw": ["[bored, contemptuous]"],
-    "acc_high": ["[suspicious, cold]"], "acc_mid": ["[bored]"], "acc_low": ["[contemptuous]"], "acc_bad": ["[disgusted]"],
-    "blunders_0": ["[reluctant, cold]"], "blunders_1": ["[cold]"], "blunders_2": ["[contemptuous]"], "blunders_3": ["[scornful]"], "blunders_many": ["[dry laugh] [cruel]", "[disgusted]"],
+    "acc_high": ["[suspicious, cold]"], "acc_mid": ["[bored, contemptuous]"], "acc_low": ["[contemptuous, harsh]"], "acc_bad": ["[disgusted, venomous]"],
+    "blunders_0": ["[reluctant, cold]"], "blunders_1": ["[cold, harsh]"], "blunders_2": ["[contemptuous]"], "blunders_3": ["[scornful]"], "blunders_many": ["[dry laugh] [cruel]", "[disgusted]"],
     "brill_1": ["[reluctant]"], "brill_many": ["[suspicious, cold]"], "missed_brill": ["[scornful]"],
     "recap_end": ["[menacing, calm]"], "review_end": ["[cold, final]"],
-    # prise de conscience : une IA qui voit clair dans le jeu de l'autre — calme, lucide, posée, jamais en colère ; c'est ce calme qui glace
+    # mind games (js/mind_lines.js, index js/voice_index.js) : il a déjà lu le coup du joueur — certitude froide, menace calme
+    "mind": ["[cold, calm, certain]", "[low voice, menacing]", "[cold, superior]", "[deadpan, cold]", "[quiet, sinister]"],
     # prise de conscience : un antagoniste qui prend son temps (jamais agacé, jamais compatissant) — indications courtes, sinon le modèle risque de les lire
     "aw_open": ["[calm, slow, low voice]", "[quiet, unhurried, composed]"],
     "aw_know": ["[slow, calm, certain]", "[unhurried, cold, composed]", "[low voice, slow, knowing]"],
@@ -61,6 +62,25 @@ TAGS = {
     "aw_leave": ["[very slow, calm, final]"],
     "aw_back": ["[calm, slow, low voice]", "[quiet, unhurried, cold]"],
 }
+
+
+# Les deux répliques de Raph (noms de fichier fixes, mise en scène dans le texte envoyé)
+NAMED = {
+    "Laissez-moi PUNIR, et effacer de toute conscience l'individu qui a osé offenser votre personne, maître.": ("raph_takeover", "[menacing] [slowly] Laissez-moi PUNIR, et effacer de toute conscience l'individu qui a osé offenser votre personne, [whispers] maître."),
+    "Maintenant, c'est MOI que tu affrontes. Et je sais déjà comment tu vas perdre.": ("raph_now", "[menacing, low voice] Maintenant, c'est MOI que tu affrontes. [laughs darkly] Et je sais déjà comment tu vas perdre."),
+}
+
+
+def mind_lines():
+    """les phrases des mind games déjà enregistrées (js/voice_index.js) + les deux répliques de Raph : on les réenregistre sous le même nom de fichier"""
+    src = open(os.path.join(MOBILE, "js", "voice_index.js"), encoding="utf-8").read()
+    d = json.loads("{" + re.search(r"window\.ENOS_VOICE = \{ enos: \{(.*?)\n\}", src, re.S).group(1).strip().rstrip(",") + "}")
+    assert all(name_of(t) == n for t, n in d.items())
+    return [("mind", t) for t in d] + [("mind", t) for t in NAMED]
+
+
+def fname(text):
+    return NAMED[text][0] if text in NAMED else name_of(text)
 
 
 def directions():
@@ -147,12 +167,14 @@ def main():
     ap.add_argument("--force", action="store_true", help="réenregistrer même les phrases déjà faites (changement de modèle) — elles sont alors FACTURÉES à nouveau")
     ap.add_argument("--tempo", type=float, default=1.04, dest="tempo_default", help="léger resserrement du débit après génération (v4 n'a pas de réglage de vitesse)")
     ap.add_argument("--aw-tempo", type=float, default=1.0, dest="aw_tempo", help="débit du discours de prise de conscience (1 = celui de la voix ; le propriétaire ne veut pas qu'il traîne)")
+    ap.add_argument("--mind", action="store_true", help="réenregistrer les phrases des mind games (js/voice_index.js) et les deux répliques de Raph, au lieu du bilan")
     ap.add_argument("--only", default="", help="catégories à traiter, séparées par des virgules (défaut : toutes)")
     a = ap.parse_args()
-    all_lines = [(c, t) for c, t in lines() if not a.only or c in a.only.split(",")]
-    todo = [(c, t) for c, t in all_lines if a.force or not os.path.exists(os.path.join(VDIR, name_of(t) + ".js"))]
+    all_lines = mind_lines() if a.mind else [(c, t) for c, t in lines() if not a.only or c in a.only.split(",")]
+    todo = [(c, t) for c, t in all_lines if a.force or not os.path.exists(os.path.join(VDIR, fname(t) + ".js"))]
     tagged = "v3" in a.model or "v4" in a.model
     DIRS = directions()
+    DIRS.update({t: v[1] for t, v in NAMED.items()})
     spoken = {}                                                       # phrase -> texte envoyé (indication de jeu + phrase)
     for cat in {c for c, _ in all_lines}:
         for k, t in enumerate([t for c, t in all_lines if c == cat]):
@@ -184,11 +206,13 @@ def main():
                 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse," + ("atempo=%.3f," % a.aw_tempo if cat.startswith("aw_") and abs(a.aw_tempo - 1) > 0.005 else "atempo=%.3f," % a.tempo_default if tagged and abs(a.tempo_default - 1) > 0.005 else "") + "loudnorm=I=-16:TP=-1.5:LRA=11",
                                 "-ac", "1", "-ar", "44100", "-b:a", "64k", dst], check=True)
                 b64 = base64.b64encode(open(dst, "rb").read()).decode("ascii")
-            n = name_of(t)
+            n = fname(t)
             open(os.path.join(VDIR, n + ".js"), "w", encoding="ascii").write('(window.ENOS_VB=window.ENOS_VB||{})["%s"]="%s";\n' % (n, b64))
             spent += len(spoken[t])
             print("[%3d/%d] %-18s %s  %s" % (i + 1, len(todo), cat, n, t[:60]), flush=True)
         print("généré : %d caractères" % spent)
+    if a.mind:                                                        # mêmes noms de fichier : js/voice_index.js ne change pas
+        return
     # index : toutes les phrases dont le fichier existe
     idx = {t: name_of(t) for _, t in lines() if os.path.exists(os.path.join(VDIR, name_of(t) + ".js"))}
     if not a.dry and not a.only:                                      # recyclage à l'envers : un enregistrement dont la phrase a disparu du répertoire est supprimé
