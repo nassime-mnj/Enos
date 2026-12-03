@@ -976,5 +976,5 @@ Demande du propriétaire : d'autres variantes du discours qui font froid dans le
 - Aucun paragraphe répété dans un même discours (le tirage tient compte de ce qui est déjà dit, même quand le sac d'un rôle se vide en cours de route).
 - **Espace CEO** : choix du style du prochain discours (`enos.awmode`) et du niveau de récidive (0 à 3, `M.setEvents`), en plus de la longueur.
 - **Voix** : 97 nouveaux paragraphes (130 en tout, 52 rôles) enregistrés en Eleven v4 avec ENOS3, silences placés `{p}` et soupirs ; `gen_enos_voice.py` : indications de jeu par famille (`TAGS_PREFIX`). Les 97 enregistrements relus par transcription automatique : tous fidèles (une phrase refaite, « horodatés » avalé), silences vérifiés. ElevenLabs : environ 6 500 crédits (80 100 restants).
-- Tests : `t_awake.py` adapté, nouveau `t_awake2.py` (25 contrôles : styles, prédiction scellée, pièces à conviction, récidive et sanctions, réactions, silence imposé, fausse sortie, Espace CEO).
+- Tests : `t_awake.py` adapté, nouveau `t_awake2.py` (28 contrôles : styles, prédiction scellée, pièces à conviction, récidive et sanctions, réactions, silence imposé, fausse sortie, Espace CEO).
 - **Non vérifié sur un vrai téléphone** : détection du téléphone secoué, pause à la sortie de l'application, vibrations, détection de l'enregistrement d'écran, phrases personnelles dites en direct.
