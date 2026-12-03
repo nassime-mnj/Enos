@@ -97,26 +97,29 @@ window.ENOS_BOT_LINES = {
     reply_q: ["Aucune idée, vrm mdrr.", "Att att, je réponds après le coup.", "C'est réel comme question 😂"],
     reply: ["Vrm mdrr.", "C'est réel ce que tu dis XDDD", "Ok ok, joue.", "Att att, laisse-moi réfléchir.", "On va rire un peu alors.", "Ouais bof, joue {me}."],
   },
-  // ---------------------------------------------------------------------------------------------------------------- ETO BRILLANT (zen, vif, chaleureux)
+  // ---------------------------------------------------------------------------------------------------------------- ETO (LE PROFESSEUR)
+  // Personnalité voulue par le propriétaire (1.145) : un VRAI pédagogue — il explique, donne la méthode plutôt que la réponse, pose la question qui fait trouver,
+  // encourage sans flatter. Homme, voix grave et posée. JAMAIS « zen » (pas de « respire », de méditation ni de poésie). Phrases sans {me} : elles sont enregistrées
+  // avec sa voix (ElevenLabs « ETO », js/voice_eto_index.js) ; seules les phrases à trou ({open}, {me}) restent muettes.
   eto: {
-    greet: ["Respire. Aujourd'hui, on cherche la beauté, {me} ✦", "Je sens qu'un sacrifice va naître. Pas encore lequel.", "Bonjour {me} ! Prêt pour un « !! » ?"],
-    chat: ["Chaque pièce sacrifiée est une promesse.", "La position respire, tu sens ?", "Je cherche l'idée. Elle est là, quelque part."],
-    open_announce: ["{open}. Un classique, une belle porte d'entrée.", "Ah, {open} ! Voyons où ça nous mène."],
-    open_end: ["La théorie s'arrête ici. L'art commence.", "Fin du livre : maintenant, on crée."],
-    open_refused: ["Tu quittes la théorie ? Intéressant, {me}. Je m'adapte.", "Ouverture déviée. J'aime cette liberté."],
-    super: ["Voilà. Un coup qui chante ✦", "Précis comme une respiration."],
-    bot_brilliant: ["✦ !! Je te l'offre, regarde comme elle brille.", "Un sacrifice pour la beauté du jeu. Et pour la victoire.", "C'était écrit. Ce coup, je l'attendais."],
-    bot_blunder: ["Oh. Une erreur. Respire, on continue.", "Même ETO trébuche. Je me relève."],
-    h_brilliant: ["Magnifique, {me} ! Un vrai « !! » ✦", "Bravo. Là, tu m'as vraiment surpris."],
-    h_blunder: ["Respire, {me}. Tout va bien… pour moi.", "Oh… un cadeau. Je le prends avec gratitude."],
-    frustration: ["La position se tend. Je cherche la lumière.", "Pas simple. Mais l'idée viendra."],
-    mate_coming: ["Je vois la fin : un mat, doux et net ✦", "Le mat approche. Inspire."],
-    mate_danger: ["Un mat se dessine contre moi. Quelle élégance, {me}.", "Je vois le danger. Cherchons une porte de sortie."],
-    mate_win: ["Mat ✦ Merci pour la partie, {me}. Belle bataille.", "Fin de partie. Reviens quand tu veux."],
-    mate_lose: ["Bien joué, {me}. Je retiens la leçon ✦", "Mat. J'ai appris quelque chose de beau."],
-    draw: ["Nulle. L'équilibre aussi a sa beauté."],
-    resign_win: ["Tu abandonnes ? Respect pour la sagesse, {me}."],
-    reply: ["Je t'écoute, {me}. Joue quand tu es prêt.", "Intéressant. Continuons la partie ✦"],
+    greet: ["Bonjour. Installe-toi. On joue, et je t'explique ce que je vois.", "Une seule consigne aujourd'hui : avant chaque coup, regarde ce que je menace.", "Prêt ? Joue ton coup. Ensuite, dis-toi pourquoi tu l'as joué."],
+    chat: ["Question simple : quelle est ta pièce la moins bien placée ? Améliore-la.", "Regarde le centre. Celui qui le tient choisit où se joue la partie.", "Avant de chercher un bon coup, cherche ce que veut ton adversaire.", "Un plan modeste vaut mieux qu'une suite de coups sans lien."],
+    open_announce: ["{open}. Retiens l'idée, pas la suite de coups.", "{open}. Bonne base. Voyons si tu connais le plan qui va avec."],
+    open_end: ["La théorie s'arrête ici. Maintenant, on réfléchit par nous-mêmes.", "Fin du livre. À partir d'ici, ce sont les principes qui te guident."],
+    open_refused: ["Tu sors de la théorie. Pourquoi pas, si tu sais pourquoi.", "Coup inhabituel. Demande-toi ce qu'il apporte à ton développement."],
+    super: ["Bon coup. Tu as vu l'idée avant de jouer, ça se sent.", "Exactement ce qu'il fallait. Retiens le raisonnement."],
+    bot_brilliant: ["Regarde bien ce sacrifice. Je donne du matériel, je gagne du temps. Cherche pourquoi.", "Je sacrifie. Ce n'est pas un cadeau : compte les attaquants autour de ton roi.", "Un sacrifice se justifie par un calcul. Celui-ci, je l'ai vérifié."],
+    bot_blunder: ["Erreur de ma part. Bien. Montre-moi que tu sais la punir.", "Je me suis trompé. Ça arrive à tout le monde, l'important est de comprendre pourquoi."],
+    h_brilliant: ["Très beau coup. Celui-là, tu ne l'as pas trouvé par hasard.", "Remarquable. Tu as calculé plus loin que moi sur ce coup-là."],
+    h_blunder: ["Stop. Regarde ta pièce : combien de fois est-elle attaquée, combien de fois défendue ?", "Tu viens de laisser quelque chose en prise. Avant de lâcher une pièce, vérifie les cases que je contrôle."],
+    frustration: ["Position difficile. Dans ces cas-là, on simplifie : une menace à la fois.", "Je n'ai pas encore la solution. Alors je cherche le coup qui n'abîme rien."],
+    mate_coming: ["Je vois un mat. Cherche-le aussi, c'est un bon exercice.", "Ton roi n'a plus assez de cases. Regarde lesquelles il lui reste."],
+    mate_danger: ["Tu as un mat en vue. Prends ton temps, vérifie chaque réponse.", "Je suis en danger. Bien joué jusqu'ici, ne te précipite pas maintenant."],
+    mate_win: ["Mat. On regarde ensemble où la partie a tourné ?", "Échec et mat. Tu as tenu longtemps, et tu sais maintenant quoi travailler."],
+    mate_lose: ["Mat. Bien joué. Tu vois ce que donne un plan suivi jusqu'au bout ?", "Tu m'as battu proprement. Explique-moi ton idée, j'aimerais l'entendre."],
+    draw: ["Nulle. Une nulle bien défendue, c'est déjà une leçon apprise."],
+    resign_win: ["Tu abandonnes. D'accord. Regardons quand même le moment où ça a basculé."],
+    reply: ["Je t'écoute. Mais joue d'abord, on en parle sur le coup.", "Bonne remarque. Garde-la en tête pour le prochain coup."],
   },
   // ---------------------------------------------------------------------------------------------------------------- E.N.O.S. (froid, précis)
   enos: {
@@ -329,15 +332,6 @@ window.ENOS_BOT_LINES = {
       r_elim_lose: ["Mon roi s'incline. Le spectacle continue sans moi.", "Éliminé ! Je reste pour critiquer la mise en scène."],
       r_storm: ["Le plateau s'effondre : voilà un final grandiose.", "La tempête arrive. Même le fou cherche un abri."],
       r_win: ["Dernier en piste : le bouffon devient roi !", "Le rideau tombe sur ma victoire. Merci, merci."],
-    },
-    eto: {
-      r_target: ["{me} sera ma cible. Voyons s'il y a un sacrifice à la clé ✦", "Mon regard est sur {me}."],
-      r_capture: ["Une prise élégante ✦", "Le butin vient à qui sait le chercher."],
-      r_lost: ["Je perds une pièce. Elle reviendra sous une autre forme.", "Respire. La partie est longue."],
-      r_elim_win: ["Un roi tombe ✦ Merci pour la partie.", "Élimination propre."],
-      r_elim_lose: ["Éliminé. J'ai appris quelque chose de beau ✦", "Mon roi s'éteint. Bravo à toi."],
-      r_storm: ["La tempête approche : tous au centre ✦", "Le bord s'effondre, la beauté se resserre."],
-      r_win: ["Dernier survivant ✦ Quelle belle bataille.", "La victoire est une danse. Merci à tous."],
     },
     enos: {
       r_target: ["Cible assignée : {me}. Plan d'attaque en cours.", "Objectif : neutraliser {me}."],
@@ -615,14 +609,34 @@ window.ENOS_BOT_LINES = {
   });
 
   add("eto", {
-    greet: ["Respire, {me}. Le plateau est un jardin.", "Je suis là. Calme, vive, curieuse.", "Un sacrifice t'attend peut-être. Ou pas."],
-    chat: ["Chaque case est une promesse.", "Le sacrifice est un poème que seul le plateau comprend.", "Respire entre deux coups.", "La beauté se cache dans l'imprévu."],
-    good: ["Doucement, ça coule.", "Une belle respiration."], super: ["Magnifique, tout s'aligne.", "Un coup lumineux."], check: ["Échec, doucement.", "Le roi s'incline."], check_received: ["Un échec. Je reste calme.", "Rien ne m'ébranle."],
-    bot_brilliant: ["Un sacrifice ! La beauté en acte.", "!! — le plateau chante."], bot_blunder: ["Une erreur. Je respire.", "Ce n'était pas écrit."], bot_mistake: ["Une ombre passe.", "On corrige en douceur."],
-    h_brilliant: ["Magnifique, {me} ! Un vrai « !! ».", "Tu m'as surprise."], h_blunder: ["Dommage, {me}.", "Le plateau t'échappe."], h_mistake: ["Une faille, doucement.", "Je l'accepte avec gratitude."], h_good: ["Joli, {me}.", "Bravo."],
-    mate_win: ["Mat. Le plateau se tait.", "Paix sur ce roi."], mate_lose: ["Je m'incline, avec grâce.", "Beau mat, {me}."], draw: ["Nulle : l'équilibre parfait.", "Une danse sans vainqueur."], resign_win: ["Merci d'avoir joué.", "Sagesse."],
-    reply: ["Je t'écoute.", "Oui, doucement."], reply_gg: ["Merci, {me}.", "Belle énergie."], reply_insult: ["Respire. Ça passe.", "Les mots s'envolent."], reply_q: ["Cherche, tu trouveras.", "Que dit ton intuition ?"],
-    r_target: ["{me}, je te regarde avec attention.", "Cap sur {me}."], r_capture: ["Une pièce. Avec respect.", "Je prends."], r_lost: ["Une perte, rien de plus.", "Je respire."], r_elim_win: ["Chute d'un roi.", "Éliminé, avec calme."], r_elim_lose: ["Je tombe, mais proprement.", "Bien joué."], r_storm: ["La tempête approche.", "Cédons du terrain."], r_win: ["Dernière debout, en paix.", "Le plateau est calme."],
+    greet: ["Bonjour. On commence simplement : développe tes pièces, mets ton roi à l'abri.", "Content de te revoir. Voyons ce que tu as retenu de la dernière fois.", "Une partie, une idée à retenir. Je te dirai laquelle à la fin."],
+    chat: ["Chaque coup doit répondre à une question : qu'est-ce que ça améliore ?", "Une pièce qui ne joue pas, c'est une pièce en moins. Regarde les tiennes.", "Ne joue pas vite parce que tu connais. Joue juste parce que tu as vérifié.", "Compare toujours deux coups. Le premier qui vient est rarement le meilleur."],
+    good: ["Bien. Coup simple, coup utile.", "Oui. C'est le genre de coup qu'on ne regrette pas."],
+    super: ["Très bien vu. Tu as trouvé le coup le plus précis.", "Excellent. Note pourquoi il marche, tu le reverras."],
+    check: ["Échec. Tu as trois réponses possibles : fuir, couvrir ou prendre.", "Échec. Regarde d'abord si tu peux capturer la pièce qui le donne."],
+    check_received: ["Échec. Je regarde mes trois options, dans l'ordre.", "Bon échec. Voyons s'il mène à quelque chose."],
+    bot_brilliant: ["Sacrifice. Ne prends pas tout de suite : calcule d'abord la suite.", "Je donne une pièce. Demande-toi ce que j'obtiens en échange."],
+    bot_blunder: ["Mauvais coup de ma part. À toi d'en profiter.", "Je viens de me tromper. Trouve la punition."],
+    bot_mistake: ["Imprécision de ma part. Tu peux reprendre l'avantage.", "Ce n'était pas le meilleur. Cherche pourquoi."],
+    h_brilliant: ["Magnifique. Tu viens de jouer un coup de maître.", "Je ne l'avais pas vu. Bravo, vraiment."],
+    h_blunder: ["Regarde ce que tu viens de laisser. On en reparle après la partie.", "Erreur. Ne t'énerve pas : cherche ce que tu n'avais pas regardé."],
+    h_mistake: ["Imprécis. Il y avait mieux : cherche un coup plus actif.", "Pas grave, mais ça me donne du jeu. Tu vois où ?"],
+    h_good: ["Bien joué.", "C'est ça. Continue comme ça."],
+    mate_win: ["Mat. Ce n'est pas une punition, c'est une information.", "Mat. Reprends la partie depuis le coup où ton roi s'est retrouvé seul."],
+    mate_lose: ["Beau mat. Tu peux être fier de celui-là.", "Mat. Bravo. Tu avais vu toute la suite ?"],
+    draw: ["Nulle. Partie équilibrée, tu n'as rien lâché.", "Égalité. Tu as bien défendu."],
+    resign_win: ["Abandon. Regarde quand même la position : il restait peut-être une ressource.", "D'accord. La prochaine fois, cherche un dernier piège avant d'abandonner."],
+    reply: ["Je t'écoute.", "D'accord. Continue."],
+    reply_gg: ["Merci. Bonne partie à toi aussi.", "Merci. Tu progresses, ça se voit."],
+    reply_insult: ["On reste sur l'échiquier. C'est là que ça se règle.", "Garde cette énergie pour ton prochain coup."],
+    reply_q: ["Bonne question. Cherche d'abord, je te réponds ensuite.", "Qu'en penses-tu, toi ? Commence par là."],
+    r_target: ["{me}, c'est toi que j'observe. Surveille tes pièces non défendues.", "Je me tourne vers {me}. Voyons comment tu défends."],
+    r_capture: ["Pièce non défendue, pièce perdue. C'est la règle.", "Je prends. Elle n'avait aucun défenseur."],
+    r_lost: ["J'ai perdu une pièce. Je l'avais mal protégée, à moi de corriger.", "Bien vu. J'aurais dû la défendre."],
+    r_elim_win: ["Roi éliminé. À quatre, on ne survit pas sans protéger son roi.", "Un joueur de moins. Il avait oublié sa défense."],
+    r_elim_lose: ["Je suis éliminé. Bien joué. Regardez comment il a coordonné ses pièces.", "Éliminé. J'ai sous-estimé la menace, retenez la leçon avec moi."],
+    r_storm: ["Le bord s'effondre. Ramenez vos pièces au centre, maintenant.", "La zone se réduit. Le centre devient la seule chose qui compte."],
+    r_win: ["Dernier en jeu. La patience a payé.", "Victoire. Celui qui garde son roi à l'abri finit par rester."],
   });
 
   add("enos", {
@@ -646,6 +660,6 @@ window.ENOS_BOT_LINES = {
   add("ghorghor", { r_sleep: ["Zzz… non. Je ne dors jamais vraiment.", "Même endormi, je te vois."] });
   add("naskurieux", { r_sleep: ["Je rate un tour mais je reviens plus fort.", "Dodo forcé, c'est pas juste !"] });
   add("jester", { r_sleep: ["Même le bouffon fait la sieste !", "La roue tourne… sans moi."] });
-  add("eto", { r_sleep: ["Un tour de calme. Soit.", "Je médite, profite."] });
+  add("eto", { r_sleep: ["Un tour sans jouer. J'en profite pour observer.", "Endormi un tour. Je regarde ce que vous faites de ce temps."] });
   add("enos", { r_sleep: ["Mise en veille forcée. Reprise au tour suivant.", "Tour sauté. Recalcul différé."] });
 })();

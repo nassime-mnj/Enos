@@ -113,6 +113,9 @@
       /** ambiance selon le décor : vagues au bord de l'eau, pluie et orage en tempête ; sinon l'ambiance du jeu (foule…) si elle a du sens */
       ambience: (theme, fallback, vol) => { const ev = { ocean: "amb.ocean", lagon: "amb.ocean", tempete: "amb.storm" }[theme] || fallback; if (ev) api.loop(ev, { vol: vol == null ? 1 : vol }); return ev || null; },
       crowd: (theme) => ["eto", "stade"].includes(theme),
+      /** réplique situationnelle d'ETO / E.N.O.S. quand l'un d'eux est à la table (js/games/talk.js) : api.talk("strike", { by: indexDuJoueur }).
+       *  Sans effet sinon ; ne bloque jamais, ne change rien au jeu ; le moteur de répliques espace lui-même les prises de parole. */
+      talk: (ev, info) => { try { return E.gtalk ? E.gtalk.event(g.id, ev, info || {}, setup, st) : false; } catch (e) { return false; } },
       /** temps forts pour MultiEdit (js/games/highlights.js) : inactif hors d'une série */
       clip: { begin: (tag) => !!(E.hl && E.hl.begin(tag)), mark: (k) => E.hl && E.hl.mark(k), cancel: () => E.hl && E.hl.cancel(), active: () => !!(E.hl && E.hl.active),
         track: (list, camera, meta) => E.hl && E.hl.track(list, camera, meta), event: (k, pos, v) => E.hl && E.hl.event(k, pos, v), note: (info) => E.hl && E.hl.note(info),
@@ -120,6 +123,7 @@
       /** fin de partie : winner = index du joueur gagnant (null = égalité) ; detail = texte */
       end: (winner, detail) => {
         if (over) return; over = true;
+        api.talk(winner == null ? "end_draw" : "end", { by: winner, final: true });
         const me = setup.players.find((p) => p.human), won = winner != null && setup.players[winner] && (setup.mode === "bots" ? setup.players[winner].human : true);
         G.record(g.id, setup.mode === "bots" ? !!won : true);
         const name = winner == null ? "" : setup.players[winner].name, img = winner == null ? "img/games/common/eto_sport.webp" : setup.mode === "bots" && !won ? "img/games/common/eto_lose.webp" : "img/games/common/eto_win.webp";
@@ -151,6 +155,7 @@
       it.innerHTML = `<div class="gm-rays"></div><small>${esc(g.title)}</small>` + (pl.length === 2 ? `<div class="gm-vs"><div class="a">${av(pl[0])}<b>${esc(pl[0].name)}</b></div><i>VS</i><div class="b">${av(pl[1])}<b>${esc(pl[1].name)}</b></div></div>`
         : `<div class="gm-vs">${pl.map((p, i) => `<div style="--i:${i}">${av(p)}<b>${esc(p.name)}</b></div>`).join("")}</div>`);
       st.appendChild(it); setTimeout(() => it.classList.add("out"), 1500); setTimeout(() => it.remove(), 2100); }
+    setTimeout(() => { if (G.cur && G.cur.st === st && !over) api.talk("start", { by: null }); }, 2400);
     // indicateur de tour : petit rebond à chaque changement
     { const tn = st.querySelector("#gm-turn"); let prev = ""; new MutationObserver(() => { if (tn.textContent !== prev) { prev = tn.textContent; tn.classList.remove("pop"); void tn.offsetWidth; tn.classList.add("pop"); } }).observe(tn, { childList: true, characterData: true, subtree: true }); }
     G.cur = { g, inst: null, st };
@@ -159,7 +164,7 @@
   };
   G.close = () => {
     const c = G.cur; G.cur = null;
-    if (E.gsfx) E.gsfx.stopAll();
+    if (E.gsfx) E.gsfx.stopAll(); if (E.gtalk) E.gtalk.stop();
     if (c) { try { c.inst && c.inst.destroy && c.inst.destroy(); } catch (e) { /* rien */ } c.st.remove(); }
     document.body.classList.remove("gm-on");
   };

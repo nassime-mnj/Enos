@@ -93,6 +93,10 @@ def sync_pc():
     files += [("css/enos_theme.css", "enos_theme.css"), ("js/enos_mind_view.js", "enos_mind_view.js"), ("audio/enos/ost.mp3", "audio/enos/ost.mp3"), ("js/eto_mind.js", "eto_mind.js"), ("js/clash_sfx_data.js", "clash_sfx_data.js"), ("audio/eto/ost.mp3", "audio/eto/ost.mp3")]   # thème E.N.O.S. + cortex                       # Raph -> E.N.O.S. : musique « fish » (ralenti)
     files += [("js/coach_engine.js", "coach_engine.js"), ("js/m_coach.js", "m_coach.js"), ("css/coach.css", "coach.css")]   # ETO Coach
     files += [("audio/voice/enos/" + n, "audio/voice/enos/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "enos")) if n.endswith(".js")]
+    # voix d'ETO le professeur (échecs, Coach, jeux) : son index et son dossier
+    files += [("js/voice_eto_index.js", "voice_eto_index.js")]
+    if os.path.isdir(os.path.join(MOBILE, "audio", "voice", "eto")):
+        files += [("audio/voice/eto/" + n, "audio/voice/eto/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "eto")) if n.endswith(".js")]
     files += [("img/bots/" + n, "img/bots/" + n) for n in os.listdir(os.path.join(MOBILE, "img", "bots")) if n.endswith(".png")]
     files += [("img/roster/" + n, "img/roster/" + n) for n in os.listdir(os.path.join(MOBILE, "img", "roster")) if n.endswith(".png")]
     # THÈME « OBSIDIAN CRIMSON » partagé téléphone / PC : icônes duotone, polices Inter + Rajdhani, illustrations du kit

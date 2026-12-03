@@ -180,7 +180,7 @@
     plan_done: ["Séance faite. Laisse reposer : c'est en dormant que ça s'imprime.", "C'est bon pour aujourd'hui{me}. Joue une partie, ça me donnera de la matière."],
     plan_empty: ["Rien à revoir aujourd'hui. Joue une partie : j'en tirerai tes prochains exercices."],
     streak: ["{s} jours d'affilée. C'est la régularité qui fait monter l'Elo, pas les longues soirées."],
-    ask: ["Ici tu as joué {san} (−{loss}). Trouve mieux pour les {side}.", "Tu te souviens ? {san}, et tu perds {loss}. Qu'est-ce qu'il fallait ?", "Même position. Respire, puis dis-moi : quoi à la place de {san} ?"],
+    ask: ["Ici tu as joué {san} (−{loss}). Trouve mieux pour les {side}.", "Tu te souviens ? {san}, et tu perds {loss}. Qu'est-ce qu'il fallait ?", "Même position. Prends ton temps, puis dis-moi : quoi à la place de {san} ?"],
     again: ["On la refait. {san} ne marchait pas : cherche autre chose."],
     retry: ["Reprends. Les {side} ont mieux."],
     ok: ["Exactement : {move}.", "{move}. Voilà le coup que je veux voir en partie.", "Oui, {move}. Tu vois, tu le savais."],
@@ -189,6 +189,13 @@
     ko: ["{move} ne suffit pas. Regarde ce que l'adversaire répond.", "Pas {move}. Cherche encore, ou demande-moi pourquoi."],
     wait: ["Je vérifie ton coup…"], why: ["Regarde mes mains."], hint: ["Regarde la pièce en {sq}."], sol: ["Il fallait {move}."],
     done_all: ["Sans faute{me}. Ces erreurs-là, tu ne les referas plus."], done_mid: ["Bien. Celles que tu as ratées reviennent demain."], done_low: ["C'est pour ça qu'on s'entraîne. On les revoit demain, calmement."],
+  };
+  // sa voix (ElevenLabs « ETO », js/voice_eto_index.js) : les phrases sans valeur variable sont enregistrées ; le prénom affiché n'est pas prononcé
+  let etoAudio = null;
+  const etoVoice = async (text) => {
+    try { if (etoAudio) { etoAudio.pause(); etoAudio = null; } if (!E.botVoice || !E.settings.get("chess.botvoice", true)) return;
+      const n = meName(), t = String(text || "").trim(), name = E.botVoice.name("eto", t) || (n ? E.botVoice.name("eto", t.replace(", " + n, "")) : null); if (!name) return;
+      const a = (etoAudio = new Audio(await E.botVoice.url(name, "eto"))); if (etoAudio !== a) return; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* voix facultative */ }
   };
   const pickLine = (k, d) => { const l = SAY[k] || [k], n = meName(); return l[Math.floor(Math.random() * l.length)].replace(/\{me\}/g, n ? ", " + n : "").replace(/\{(\w+)\}/g, (x, y) => (d && d[y] != null ? d[y] : x)); };
   const mobile = () => !!document.getElementById("tabbar");
@@ -371,7 +378,7 @@
       }
       const paint = (o) => { const c = X.c, pos = B.parse(X.ch.fen()), targets = X.sel ? X.ch.moves({ square: X.sel, verbose: true }).map((m) => m.to) : [];
         B.render($("#co-board"), pos.m, { flip: c.me === "b", last: X.last, sel: X.sel, targets, check: X.ch.in_check() ? B.kingSquare(pos.m, pos.turn) : "", onTap, arrows: (o && o.arrows) || [], anim: (o && o.anim) || "", badge: o && o.badge }); };
-      function say(html, cls) { const s = $("#co-say"); if (!s) return; s.className = "co-bub " + (cls || ""); s.innerHTML = html; s.classList.remove("pop"); void s.offsetWidth; s.classList.add("pop"); mood(cls === "wait" ? "think" : "talk", cls === "wait" ? 2500 : 1400); }
+      function say(html, cls) { const s = $("#co-say"); if (!s) return; s.className = "co-bub " + (cls || ""); s.innerHTML = html; etoVoice(s.textContent); s.classList.remove("pop"); void s.offsetWidth; s.classList.add("pop"); mood(cls === "wait" ? "think" : "talk", cls === "wait" ? 2500 : 1400); }
       const tip = (c) => `<small>${esc(L.MOTIFS[c.motif].fix)}</small>`, sideOf = (c) => (c.me === "w" ? "Blancs" : "Noirs");
       const B_ = (t, cls) => `<b class="${cls}">${esc(fr(t))}</b>`;
       const btns = (list) => { const b = $("#co-btns"); b.innerHTML = list.map((x, i) => `<button class="btn ${x.cls || ""}" data-i="${i}">${x.label}</button>`).join(""); b.querySelectorAll("button").forEach((q) => (q.onclick = () => list[+q.dataset.i].fn())); };

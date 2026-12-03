@@ -11,7 +11,7 @@
     backup: ["backup.js", "m_backup.js"],
     coach: ["stockfish_src.js", "chess_local.js", "chess_brain.js", "chess_review.js", "coach_engine.js", "m_coach.js"],   // ETO Coach : diagnostic et exercices tirés de ses parties
     // jeux : socle 3D + sons + salon commun, puis tous les jeux (chargés une fois, au premier jeu ouvert)
-    games: ["js/games/g3d.js", "js/games/sfx_bank.js", "js/games/sfx.js", "js/games/highlights.js", "js/games/core.js", "js/games/dames_rules.js", "js/games/g_dames.js", "js/games/chroma_rules.js", "js/games/g_chroma.js",
+    games: ["js/games/g3d.js", "js/games/sfx_bank.js", "js/games/sfx.js", "js/games/highlights.js", "js/games/talk_lines.js", "js/games/talk_voice.js", "js/games/talk.js", "js/games/core.js", "js/games/dames_rules.js", "js/games/g_dames.js", "js/games/chroma_rules.js", "js/games/g_chroma.js",
       "js/games/flick_rules.js", "js/games/flick_decor.js", "js/games/decor_more.js", "js/games/g_flick.js", "js/games/poker_rules.js", "js/games/g_poker.js", "js/games/neocite_rules.js", "js/games/neocite_art.js", "js/games/g_neocite.js",
       "js/games/golf_rules.js", "js/games/g_golf.js", "js/games/bowling_rules.js", "js/games/g_bowling.js", "js/games/loup_rules.js", "js/games/g_loup.js"],
     simul: ["stockfish_src.js", "chess_local.js", "chess_brain.js", "data/style_bots.js", "m_simul.js"] };

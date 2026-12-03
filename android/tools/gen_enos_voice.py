@@ -19,6 +19,43 @@ API = "https://api.elevenlabs.io"
 KEY = os.environ.get("ELEVEN_KEY", "proxy-injected")
 
 
+PREFIX = ""                                                           # « eto| » en mode --eto : ses fichiers ont leur propre empreinte (une même phrase peut exister chez les deux)
+
+
+def game_lines(bot):
+    """répliques situationnelles des jeux (js/games/talk_lines.js) d'un bot : [(« g_<jeu> », phrase)]"""
+    js = "const window={};" + open(os.path.join(MOBILE, "js", "games", "talk_lines.js"), encoding="utf-8").read() + ";process.stdout.write(JSON.stringify(window.ENOS_GAME_LINES." + bot + "||{}));"
+    d = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    seen, out = set(), []
+    for key, arr in d.items():
+        for t in arr:
+            if t not in seen:
+                seen.add(t); out.append(("g_" + key.split(".")[0].replace("*", "all") + ("_me" if key.endswith(".me") else "_you" if key.endswith(".you") else ""), t))
+    return out
+
+
+def eto_lines():
+    """tout ce qu'ETO dit de fixe : ses répliques aux échecs (js/bot_lines.js, sans les phrases à trou {me} / {open}) puis celles des jeux"""
+    js = "const window={};" + open(os.path.join(MOBILE, "js", "bot_lines.js"), encoding="utf-8").read() + ";process.stdout.write(JSON.stringify(window.ENOS_BOT_LINES.eto));"
+    d = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    seen, out = set(), []
+    for cat, arr in d.items():
+        for t in arr:
+            if "{" not in t and t not in seen:
+                seen.add(t); out.append(("eto_" + cat, t))
+    # ETO Coach (js/m_coach.js, objet SAY) : les phrases sans valeur variable ; « {me} » (le prénom) n'est pas prononcé
+    src = open(os.path.join(MOBILE, "js", "m_coach.js"), encoding="utf-8").read()
+    i = src.index("const SAY = {")
+    obj = src[i + len("const SAY = "):src.index("\n  };", i) + 4]
+    say = json.loads(subprocess.run(["node", "-e", "process.stdout.write(JSON.stringify(" + obj + "))"], capture_output=True, text=True, check=True).stdout)
+    for cat, arr in say.items():
+        for t in arr:
+            t = t.replace("{me}", "")
+            if "{" not in t and "…" not in t and t not in seen:
+                seen.add(t); out.append(("eto_coach_" + cat, t))
+    return out + [(c, t) for c, t in game_lines("eto") if t not in seen]
+
+
 def lines():
     """toutes les phrases de review_lines.js, dans l'ordre, sans doublon"""
     js = "const window={};" + open(os.path.join(MOBILE, "js", "review_lines.js"), encoding="utf-8").read() + ";" + open(os.path.join(MOBILE, "js", "awake_lines.js"), encoding="utf-8").read() + ";process.stdout.write(JSON.stringify(Object.assign({}, window.ENOS_REVIEW_LINES, window.ENOS_AWAKE_LINES)));"   # bilan / roasts + prise de conscience (aw_*)
@@ -28,7 +65,7 @@ def lines():
         for t in arr:
             if t not in seen:
                 seen.add(t); out.append((cat, t))
-    return out
+    return out + [(c, t) for c, t in game_lines("enos") if t not in seen]         # + ses répliques dans les jeux (bowling, foot…)
 
 
 # DIRECTION DE JEU (Eleven v3 / v4) : une indication entre crochets, en anglais, placée AVANT la phrase — elle n'est pas prononcée et ne change ni le texte
@@ -71,10 +108,21 @@ TAGS_PREFIX = {
     "rp_": ["[slow, calm, sarcastic]", "[cold, clinical, mocking]", "[low voice, amused, cold]"],
     "rl_": ["[slow, low voice, cold, in control]", "[quiet, menacing, calm]", "[calm, unhurried, faintly amused, cold]"],   # jamais lassé ni blessé : il savoure, tout était prévu
     "fx_": ["[quiet, cold, certain]", "[low voice, calm, menacing]"],
+    "g_": ["[cold, flat, superior]", "[quiet, contemptuous, slow]", "[calm, mocking, low voice]"],        # E.N.O.S. dans les jeux : il constate, il ne s'énerve pas
 }
+# ETO, le professeur (mode --eto) : voix grave, posée, chaleureuse — il explique. Selon ce qu'il commente : il félicite, il corrige, ou il enseigne.
+ETO_TAGS = {
+    "praise": ["[warm, pleased, deep voice]", "[calm, proud, gentle]"],
+    "fix": ["[calm, patient, serious]", "[gentle, firm, deep voice]", "[patient teacher, slow]"],
+    "teach": ["[calm, warm, deep voice]", "[thoughtful, unhurried, reassuring]", "[patient teacher, warm]"],
+}
+ETO_KIND = {"praise": ("h_brilliant", "h_good", "super", "good", "mate_lose", "reply_gg", "draw"), "fix": ("h_blunder", "h_mistake", "reply_insult", "resign_win", "mate_win")}
 
 
 def tags_for(cat):
+    if PREFIX:                                                        # ETO
+        k = cat[4:] if cat.startswith("eto_") else ""
+        return ETO_TAGS["praise" if k in ETO_KIND["praise"] else "fix" if k in ETO_KIND["fix"] or cat.endswith("_you") else "teach"]
     if cat in TAGS:
         return TAGS[cat]
     for pre, tg in TAGS_PREFIX.items():
@@ -109,7 +157,22 @@ def directions():
 
 
 def name_of(text):
-    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
+    return hashlib.sha1((PREFIX + text).encode("utf-8")).hexdigest()[:10]
+
+
+def write_games_index():
+    """js/games/talk_voice.js : les répliques des jeux déjà enregistrées, pour les deux bots (chargé avec les jeux, sur le téléphone comme sur le PC)"""
+    global PREFIX
+    keep, out = PREFIX, {}
+    for bot, pre, d in (("enos", "", "enos"), ("eto", "eto|", "eto")):
+        PREFIX = pre
+        out[bot] = {t: name_of(t) for _, t in game_lines(bot) if os.path.exists(os.path.join(MOBILE, "audio", "voice", d, name_of(t) + ".js"))}
+    PREFIX = keep
+    js = '"use strict";\n// GÉNÉRÉ par android/tools/gen_enos_voice.py — répliques des jeux (js/games/talk_lines.js) enregistrées : phrase exacte -> nom du fichier audio.\n'
+    js += "(() => { const V = (window.ENOS_VOICE = window.ENOS_VOICE || {}), add = (b, o) => Object.assign((V[b] = V[b] || {}), o);\n"
+    js += "add(\"enos\", " + json.dumps(out["enos"], ensure_ascii=False, indent=0) + ");\nadd(\"eto\", " + json.dumps(out["eto"], ensure_ascii=False, indent=0) + ");\n})();\n"
+    open(os.path.join(MOBILE, "js", "games", "talk_voice.js"), "w", encoding="utf-8").write(js)
+    print("index des jeux : %d phrases d'E.N.O.S., %d d'ETO -> js/games/talk_voice.js" % (len(out["enos"]), len(out["eto"])))
 
 
 def call(path, body=None):
@@ -187,9 +250,19 @@ def main():
     ap.add_argument("--tempo", type=float, default=1.04, dest="tempo_default", help="léger resserrement du débit après génération (v4 n'a pas de réglage de vitesse)")
     ap.add_argument("--aw-tempo", type=float, default=1.0, dest="aw_tempo", help="débit du discours de prise de conscience (1 = celui de la voix ; le propriétaire ne veut pas qu'il traîne)")
     ap.add_argument("--mind", action="store_true", help="réenregistrer les phrases des mind games (js/voice_index.js) et les deux répliques de Raph, au lieu du bilan")
-    ap.add_argument("--only", default="", help="catégories à traiter, séparées par des virgules (défaut : toutes)")
+    ap.add_argument("--only", default="", help="catégories à traiter, séparées par des virgules (défaut : toutes) ; un nom finissant par * vaut préfixe (g_*)")
+    ap.add_argument("--eto", action="store_true", help="enregistrer les phrases d'ETO (échecs + jeux) avec SA voix (--voice ETO par défaut), dans audio/voice/eto")
     a = ap.parse_args()
-    all_lines = mind_lines() if a.mind else [(c, t) for c, t in lines() if not a.only or c in a.only.split(",")]
+    global PREFIX, VDIR
+    if a.eto:
+        PREFIX, VDIR = "eto|", os.path.join(MOBILE, "audio", "voice", "eto")
+        os.makedirs(VDIR, exist_ok=True)
+        if a.voice == "ENOS2":
+            a.voice = "ETO"
+        a.tempo_default = 1.0                                         # le professeur ne presse pas son débit
+    only = [x for x in a.only.split(",") if x]
+    sel = lambda c: not only or any(c == o or (o.endswith("*") and c.startswith(o[:-1])) for o in only)
+    all_lines = mind_lines() if a.mind else [(c, t) for c, t in (eto_lines() if a.eto else lines()) if sel(c)]
     todo = [(c, t) for c, t in all_lines if a.force or not os.path.exists(os.path.join(VDIR, fname(t) + ".js"))]
     tagged = "v3" in a.model or "v4" in a.model
     DIRS = directions()
@@ -233,6 +306,21 @@ def main():
         print("généré : %d caractères" % spent)
     if a.mind:                                                        # mêmes noms de fichier : js/voice_index.js ne change pas
         return
+    if a.eto:                                                         # index d'ETO : ses phrases d'échecs (les jeux sont dans js/games/talk_voice.js)
+        full = eto_lines()
+        idx = {t: name_of(t) for _, t in full if os.path.exists(os.path.join(VDIR, name_of(t) + ".js"))}
+        if not a.dry and not a.only:
+            gone = [f for f in os.listdir(VDIR) if f.endswith(".js") and f[:-3] not in set(idx.values())]
+            for f in gone:
+                os.remove(os.path.join(VDIR, f))
+            print("supprimés (phrases retirées du répertoire) : %d fichiers" % len(gone))
+        if not a.dry:
+            out = '"use strict";\n// GÉNÉRÉ par android/tools/gen_enos_voice.py --eto — phrases d\'ETO (js/bot_lines.js) enregistrées avec sa voix : phrase exacte -> nom du fichier (audio/voice/eto).\n'
+            out += "(window.ENOS_VOICE = window.ENOS_VOICE || {}).eto = Object.assign(window.ENOS_VOICE.eto || {}, " + json.dumps({t: n for t, n in idx.items() if any(c.startswith("eto_") and t == x for c, x in full)}, ensure_ascii=False, indent=0) + ");\n"
+            open(os.path.join(MOBILE, "js", "voice_eto_index.js"), "w", encoding="utf-8").write(out)
+            print("index : %d phrases d'ETO -> js/voice_eto_index.js" % len(idx))
+            write_games_index()
+        return
     # index : toutes les phrases dont le fichier existe
     idx = {t: name_of(t) for _, t in lines() if os.path.exists(os.path.join(VDIR, name_of(t) + ".js"))}
     if not a.dry and not a.only:                                      # recyclage à l'envers : un enregistrement dont la phrase a disparu du répertoire est supprimé
@@ -247,6 +335,7 @@ def main():
         out += "Object.assign((window.ENOS_VOICE = window.ENOS_VOICE || { enos: {} }).enos, " + json.dumps(idx, ensure_ascii=False, indent=0) + ");\n"
         open(os.path.join(MOBILE, "js", "voice_review_index.js"), "w", encoding="utf-8").write(out)
         print("index : %d phrases -> js/voice_review_index.js" % len(idx))
+        write_games_index()
 
 
 if __name__ == "__main__":
