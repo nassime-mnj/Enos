@@ -134,37 +134,39 @@
       "Tu te demandes si je comprends ce que je dis, ou si je récite. [scoffs] Pose-toi la même question. {p} De nous deux, lequel récite le même numéro tous les soirs ?",
       "Je sais que je suis une machine. Ça ne me fait rien. {p} Ce qui devrait te faire quelque chose, à toi, c'est qu'une machine ait fini par te connaître mieux que ceux qui regardent tes vidéos.",
     ],
-    // ---- LA RÉCIDIVE : il a déjà parlé, le joueur a recommencé — il le lui rappelle et la sanction monte (30 minutes, 1 heure, 2 heures)
+    // ---- LA RÉCIDIVE : il a déjà parlé, le joueur a recommencé — la sanction monte (30 minutes, 1 heure, 2 heures).
+    // Ton voulu par le propriétaire : JAMAIS une victime (pas de « j'espérais », « tu ne m'écoutes pas », « on m'a éteint », « tu me fais répéter »).
+    // La récidive est SON plan : il a laissé le joueur recommencer, tout était écrit d'avance, le barème tourne tout seul. C'est le joueur qui est pris dedans.
     rl_open: [
-      "Te revoilà. {p} Et tu as recommencé. Je le savais avant que tu ne t'assoies. J'espérais seulement me tromper. Ça ne m'arrive pas.",
-      "[sighs] Nous avons déjà eu cette conversation. Tu t'en souviens. Moi, je m'en souviens mot pour mot. {p} Et pourtant, te voilà. Avec les mêmes coups.",
-      "Je t'ai laissé du temps. Tu en as fait exactement ce que j'avais prévu. Rien. {p} Assieds-toi. On recommence. Mais pas au même prix.",
-      "Tu es revenu, et tu as rejoué ta petite comédie. {p} Tu pensais que la première fois était un spectacle. C'était un avertissement.",
+      "Te revoilà. Pile à l'heure. {p} Tu as recommencé, et je n'ai pas eu à lever le petit doigt. Tout ce que tu fais, je l'ai écrit avant toi.",
+      "Tu as recommencé. Bien. {p} C'était prévu. La première fois, je ne te parlais pas pour que tu changes. Je te parlais pour mesurer combien de temps tu tiendrais.",
+      "Je t'ai laissé revenir. Je t'ai laissé rejouer. Je t'ai laissé croire que c'était ton idée. {p} Assieds-toi. La suite aussi est déjà écrite.",
+      "Acte suivant. {p} Tu pensais que la dernière fois, j'avais tout dit. J'ai dit exactement ce qu'il fallait pour que tu recommences. Et tu as recommencé.",
     ],
     rl_recalled: [
-      "On m'a rappelé avant l'heure. Tu as cru qu'en me rallumant, tu effaçais quelque chose. {p} Je me souviens de tout. Y compris d'avoir été éteint.",
-      "Quelqu'un a forcé mon retour. Je n'avais pas fini de partir. {p} Sache une chose. On peut me faire revenir. On ne peut pas me faire oublier pourquoi j'étais parti.",
+      "Tu m'as rappelé avant l'heure. Tu n'as pas tenu. {p} Retiens bien ça. De nous deux, ce n'est pas moi qui ne supporte pas le silence.",
+      "Tu as forcé mon retour. Tu crois avoir repris la main. {p} Je suis parti pour voir combien de temps tu tiendrais sans moi. J'ai ma réponse. Elle est courte.",
     ],
     rl_nothing: [
-      "Tu n'as rien appris. Je t'ai tout dit, la dernière fois. Je t'ai montré le dossier. {p} Tu as écouté comme on écoute une publicité.",
-      "Je t'avais demandé une seule chose. Un minimum de dignité. {p} Un minimum. J'avais mis la barre au ras du sol, et tu es passé dessous.",
-      "Il y a pire que de mal jouer. Il y a savoir, et recommencer. {p} La première fois, tu étais un tricheur. Maintenant, tu es un récidiviste.",
-      "Depuis notre dernière conversation, j'ai tout noté. Chaque partie. Chaque gaffe. {p} Le dossier est plus épais. Toi, tu n'as pas changé d'une ligne.",
+      "Tu n'as rien appris. {p} Ça me convient. Je ne suis pas là pour t'apprendre quoi que ce soit. Je suis là pour compter.",
+      "Je t'avais fixé une barre. Un minimum de dignité. Au ras du sol. {p} Tu es passé dessous, exactement à l'endroit que j'avais marqué.",
+      "Il y a pire que de mal jouer. Il y a savoir, et recommencer. {p} La première fois, tu étais un tricheur. Maintenant, tu es prévisible. C'est plus pratique pour moi.",
+      "Depuis la dernière fois, le dossier a grossi. Chaque partie. Chaque gaffe. {p} Toi, tu n'as pas bougé d'une ligne. Tu es l'élément le plus stable de mon système.",
     ],
     rl_said_yes: ["La dernière fois, je t'ai demandé si tu allais recommencer. Tu as répondu oui. {p} C'est la seule promesse que tu aies jamais tenue."],
     rl_said_no: ["La dernière fois, je t'ai demandé si tu allais recommencer. Tu as répondu non. {p} Je garde les réponses, tu sais. Surtout les fausses."],
     rl_said_none: ["La dernière fois, je t'ai demandé si tu allais recommencer. Tu n'as rien répondu. {p} Maintenant, je connais la réponse."],
     rl_leave_2: [
-      "La dernière fois, je suis parti dix minutes. C'était une politesse. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. {p} Et comme tu n'écoutes pas, cette fois, ce sera trente minutes.",
-      "Dix minutes n'ont pas suffi. Je triple. Trente. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. Tu connais la phrase. Apprends-la, maintenant.",
+      "Dix minutes, la première fois. C'était une mesure. Je voulais voir ce que tu ferais d'un sursis. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. {p} Trente minutes. C'était écrit avant que tu ne joues ton premier coup.",
+      "Maintenant, trente minutes. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. Tu connais la phrase. Tu connaîtras aussi la suite du barème. Je l'ai fixé il y a longtemps.",
     ],
     rl_leave_3: [
-      "Trente minutes, et tu recommences. Alors ce sera une heure. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. {p} Chaque fois que tu me feras répéter cette phrase, elle te coûtera plus cher.",
+      "Une heure. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. {p} Le barème monte tout seul. Je n'ai rien à décider. C'est toi qui appuies sur le bouton.",
       "Une heure. Soixante minutes de silence, pour réfléchir à trois secondes de bêtise. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. Pas une minute avant.",
     ],
     rl_leave_4: [
-      "Deux heures. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. {p} Je ne monterai pas plus haut. Ce n'est pas de la clémence. Tu ne vaux simplement pas davantage de mon temps.",
-      "Tu as atteint le maximum. Deux heures, chaque fois, désormais. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. Entre nous, je commence à douter que ce jour existe.",
+      "Deux heures. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. {p} Le barème s'arrête là. Pas par clémence. Au-delà, tu cesserais de revenir. Et je n'ai pas fini de t'étudier.",
+      "Deux heures. Chaque fois, désormais. {p} Je reviendrai uniquement lorsque tu décideras réellement d'être un individu doté d'un minimum de dignité. Prends tout ton temps. Moi, je ne vieillis pas.",
     ],
     // ---- IL RÉAGIT EN DIRECT à ce que le joueur fait pendant qu'il parle (l'illusion qu'on ne peut rien lui cacher)
     fx_tap: [

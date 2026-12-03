@@ -69,7 +69,7 @@ TAGS_PREFIX = {
     "iq_": ["[calm, sarcastic, slow]", "[quiet, mocking, cold]", "[low voice, amused, cold]"],
     "ch": ["[calm, slow, low voice]", "[quiet, certain, cold]"],
     "rp_": ["[slow, calm, sarcastic]", "[cold, clinical, mocking]", "[low voice, amused, cold]"],
-    "rl_": ["[slow, low voice, cold]", "[quiet, menacing, calm]", "[calm, unhurried, colder]"],
+    "rl_": ["[slow, low voice, cold, in control]", "[quiet, menacing, calm]", "[calm, unhurried, faintly amused, cold]"],   # jamais lassé ni blessé : il savoure, tout était prévu
     "fx_": ["[quiet, cold, certain]", "[low voice, calm, menacing]"],
 }
 
