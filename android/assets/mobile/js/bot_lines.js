@@ -117,7 +117,7 @@ window.ENOS_BOT_LINES = {
     mate_danger: ["Tu as un mat en vue. Prends ton temps, vérifie chaque réponse.", "Je suis en danger. Bien joué jusqu'ici, ne te précipite pas maintenant."],
     mate_win: ["Mat. On regarde ensemble où la partie a tourné ?", "Échec et mat. Tu as tenu longtemps, et tu sais maintenant quoi travailler."],
     mate_lose: ["Mat. Bien joué. Tu vois ce que donne un plan suivi jusqu'au bout ?", "Tu m'as battu proprement. Explique-moi ton idée, j'aimerais l'entendre."],
-    draw: ["Nulle. Une nulle bien défendue, c'est déjà une leçon apprise."],
+    draw: ["Partie nulle. Bien défendue, c'est déjà une leçon apprise."],
     resign_win: ["Tu abandonnes. D'accord. Regardons quand même le moment où ça a basculé."],
     reply: ["Je t'écoute. Mais joue d'abord, on en parle sur le coup.", "Bonne remarque. Garde-la en tête pour le prochain coup."],
   },
