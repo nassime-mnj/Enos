@@ -190,10 +190,61 @@
       const foldCards = (i) => { if (i === viewer()) return; holes[i].children.forEach((m) => { const from = m.position.clone(); G3.tween(0.3, (k) => { m.position.lerpVectors(from, DECK, k); m.position.y = from.y + Math.sin(k * Math.PI) * 0.4; }).then(() => holes[i].remove(m)); }); };
       // ---------------------------------------------------------------- déroulement
       let busy = false, curtain = false, alive = true, lastHuman = -1;
+      // ---- répliques situationnelles (api.talk) : faits PUBLICS seulement (mises, tapis, jetons ; les cartes uniquement APRÈS l'abattage, celles des joueurs qui les ont montrées),
+      //      au plus deux par moment (action, puis fin de main), le plus précis d'abord ; calcul à part, sous try/catch : ne change ni la partie ni son rythme
+      let hx = null;                                             // mémoire de la main : tapis au départ, dernière relance, rue et cartes communes visibles à la dernière action
+      const emit = (list) => { if (alive) list.slice(0, 2).forEach(([ev, info]) => api.talk(ev, info)); };
+      const pickOne = (l) => { const h = l.find((j) => P[j].human); return h == null ? l[0] : h; };
+      const hxNew = () => { try { hx = { start: st.chips.map((c, j) => c + (st.total[j] || 0) - (st.result ? st.result.won[j] || 0 : 0)), agg: null, seen: 0, street: 0, last: -1, pend: [] }; } catch (e) { hx = null; } };
+      const talkAct = (i, a, street, totBefore, seen) => { try {
+        if (!hx) return; hx.seen = seen; hx.street = street; hx.last = i;
+        const lg = st.log[st.log.length - 1], raised = !!lg && lg[0] === st.hand && lg[1] === i && lg[2] === "raise";
+        // dernière mise ou relance à laquelle quelqu'un a dû répondre (une relance par-dessus des joueurs tous à tapis, qui mène droit à l'abattage, n'en est pas une)
+        if (raised && !st.result) hx.agg = { by: i, street, add: st.total[i] - totBefore[i], pot: totBefore.reduce((x, y) => x + y, 0) };
+        if (a.type === "fold") {                                                                                                // se couche après avoir engagé 40 % ou plus de son tapis de départ de la main
+          const part = hx.start[i] > 0 ? st.total[i] / hx.start[i] : 0;
+          if (part >= 0.4) { const ev = ["fold_committed", { by: i, n: st.total[i], pct: Math.round(part * 100) }]; if (st.result) hx.pend.push(ev); else emit([ev]); }
+        } else if (st.allin[i] && !st.result) emit([["allin", { by: i, n: st.total[i], bb: Math.round(st.total[i] / st.bb), call: raised ? 0 : 1 }]]);   // tapis, la main continue (sinon : faits de fin de main)
+      } catch (e) { /* répliques facultatives */ } };
+      const talkEnd = () => { try {
+        const res = st.result; if (!hx || !res) return;
+        const ev = hx.pend.slice(), won = res.won, all = st.chips.reduce((x, y) => x + y, 0), ids = P.map((_, j) => j), g = hx.agg, big = (x) => x.add >= x.pot * 0.5;
+        // gain réel : la part de mise que personne n'a suivie revient à son auteur, ce n'est pas un pot gagné
+        const tot = st.total, mx = Math.max(...tot), back = (j) => (tot[j] === mx && tot.filter((t) => t === mx).length === 1 ? mx - Math.max(0, ...tot.filter((t, k) => k !== j)) : 0);
+        const real = won.map((w, j) => w - back(j)), top = real.indexOf(Math.max(...real));
+        let full = null;
+        if (res.showdown) {
+          const inH = Object.keys(res.hands).map(Number), bd = res.board, val = {}, main = (res.pots[0] && res.pots[0].winners) || [], bcat = PK.evaluate(bd)[0];
+          inH.forEach((j) => (val[j] = PK.evaluate(st.hole[j].concat(bd))));
+          // bad beat : tapis payé avant la rivière, duel ; devant à la turn avec 80 % ou plus (toutes les rivières possibles comptées), battu par la rivière
+          if (hx.seen < 5 && inH.length === 2 && bd.length === 5) {
+            const d = PK.cmp(val[inH[0]], val[inH[1]]);
+            if (d) { const w = d > 0 ? inH[0] : inH[1], l = d > 0 ? inH[1] : inH[0], b4 = bd.slice(0, 4), used = new Set(b4.concat(st.hole[w], st.hole[l])); let lw = 0, ww = 0, tot = 0;
+              for (let c = 8; c < 60; c++) { if (used.has(c)) continue; tot++; const x = PK.cmp(PK.evaluate(st.hole[l].concat(b4, c)), PK.evaluate(st.hole[w].concat(b4, c))); if (x > 0) lw++; else if (x < 0) ww++; }
+              if (tot && lw / tot >= 0.8) ev.push(["bad_beat", { by: w, to: l, n: ww, pct: Math.round((lw / tot) * 100) }]); }
+          }
+          // bluff démasqué : dernière mise de la rivière (au moins la moitié du pot), payée ; il montre une hauteur, ou la seule paire du tableau, et ne gagne pas le pot principal
+          if (g && g.street === 3 && hx.seen === 5 && big(g) && val[g.by] && !main.includes(g.by) && (val[g.by][0] === 0 || (val[g.by][0] === 1 && bcat === 1)))
+            ev.push(["bluff_caught", { by: g.by, to: main.length ? main[0] : null, n: g.add, cat: val[g.by][0] }]);
+          // full, carré, quinte flush : main gagnante montrée, meilleure catégorie que le tableau seul
+          const hi = inH.filter((j) => won[j] > 0 && main.includes(j) && val[j][0] >= 6 && val[j][0] > bcat);
+          if (hi.length) { const j = pickOne(hi), cat = val[j][0]; if (cat >= 7) ev.push(["monster", { by: j, cat }]); else full = ["full_house", { by: j }]; }
+        }
+        const out = ids.filter((j) => hx.start[j] > 0 && st.chips[j] <= 0);                                        // éliminé : plus un jeton après cette main
+        if (out.length) ev.push(["bust", { by: pickOne(out), to: top, n: out.length }]);
+        if (full) ev.push(full);
+        if (real[top] >= all * 0.4) ev.push(["big_pot", { by: top, n: real[top], pct: Math.round((real[top] / all) * 100) }]);   // pot (mises suivies) d'au moins 40 % des jetons en jeu
+        // tout le monde se couche sur sa dernière mise ou relance (au moins la moitié du pot) : aucune carte montrée, on ne dit pas « bluff »
+        if (!res.showdown && g && g.by === top && g.street === hx.street && big(g)) ev.push(["steal", { by: top, to: hx.last, n: real[top], bb: Math.round(real[top] / st.bb), street: g.street }]);
+        const low = ids.filter((j) => hx.start[j] >= st.bb * 10 && st.chips[j] > 0 && st.chips[j] < st.bb * 10);   // passe sous 10 grosses blindes en perdant cette main
+        if (low.length) { const j = pickOne(low); ev.push(["short_stack", { by: j, n: Math.floor(st.chips[j] / st.bb) }]); }
+        emit(ev);
+      } catch (e) { /* répliques facultatives */ } };
       const label = (i, a, toCallBefore) => a.type === "fold" ? "Couché" : a.type === "check" ? "Parole" : a.type === "call" ? (st.allin[i] ? "Tapis" : "Suit") : st.allin[i] ? "Tapis" : (toCallBefore > 0 ? "Relance " : "Mise ") + fmt(st.bets[i]);
       const doAct = async (i, a) => {
-        busy = true; const street = st.street, hand = st.hand, before = st.toCall, betsBefore = st.bets.slice(), totBefore = st.total.slice();
+        busy = true; const street = st.street, hand = st.hand, before = st.toCall, betsBefore = st.bets.slice(), totBefore = st.total.slice(), seen0 = st.board.length;
         if (!PK.act(st, a)) { busy = false; return; }
+        talkAct(i, a, street, totBefore, seen0);
         lastAct[i] = label(i, a, before);
         if (a.type === "fold") { foldCards(i); api.sfx("card.shove"); }
         else if (a.type === "check") api.sfx("table.knock");
@@ -217,6 +268,7 @@
         S.scene.remove(potG); potG = new T.Group(); S.add(potG);
         P.forEach((_, j) => (lastAct[j] = ""));
         const ban = document.createElement("div"); ban.className = "pk-res"; ban.innerHTML = `<b>${esc(txt)}</b>${hname ? `<small>${esc(hname)}</small>` : ""}<button class="btn">Main suivante</button>`; api.stage.appendChild(ban);
+        talkEnd();
         api.turn(winners.some(([, j]) => P[j].human) ? "Pot gagné" : "Main terminée", winners.some(([, j]) => j === viewer()) ? 0 : 1);
         if (winners.some(([, j]) => P[j].human)) api.vibrate([10, 30, 10]);
         renderMe(); drawLayer();
@@ -229,7 +281,7 @@
         return startHand();
       };
       const startHand = async () => {
-        busy = true; placeDealer(); rebuildPot(0); rebuildBets(); paint();
+        busy = true; hxNew(); placeDealer(); rebuildPot(0); rebuildBets(); paint();
         await dealHoles(); renderMe(); busy = false;
         if (st.result) { await syncBoard(); return finishHand(); }
         next();

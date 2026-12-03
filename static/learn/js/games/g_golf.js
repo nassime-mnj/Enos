@@ -235,6 +235,7 @@
         B = P.map(() => GF.ball(H)); strokes = P.map(() => 0); done = P.map(() => false); cur = -1; phase = "intro"; camS.intro = 0; pending = null; overview = false;
         keyT.position.set(H.cup.x * 0.5, 0, (H.cup.z + H.tee.z) / 2); S.key.position.set(keyT.position.x - 6, 14, keyT.position.z + 5);
         paint(); banner(`Trou ${k + 1} · ${def.name}`, "Par " + def.par, null, 2200);
+        if (k === order.length - 1 && k > 0) { const tt = totals(), srt = tt.slice().sort((a, b) => a - b), gap = nP > 1 ? srt[1] - srt[0] : 0; say("last_hole", { by: null, hole: k + 1, par: def.par, leader: gap > 0 ? tt.indexOf(srt[0]) : -1, gap }); }
         // MultiEdit : balles + pièces mobiles du trou, dans un ordre reproductible par le rejeu
         api.clip.track([...balls.map((b) => b.m), ...hole.dyn.flatMap((d) => [d.arm, d.sail, d.pend, d.f.k === "bumper" ? d.m : null].filter(Boolean))], S.camera, { opts: { decor: theme, holes: +o.holes === 3 ? 3 : 9 }, k, players: P.map((p) => ({ name: p.name, human: !!p.human, img: p.img || "" })) });
       };
@@ -246,10 +247,10 @@
         if (!P[cur].human) { api.clip.begin("coup"); shotSt = { hits: 0, loop: false }; const lvl = P[cur].level || "normal", t0 = clock + 1.1; setTimeout(() => { if (!alive || phase !== "aim") return; const sh = GF.botShot(H, B[cur], lvl, t0); pending = { p: cur, at: t0, sh }; aim = sh.angle; }, 250); }
       };
       let shotSt = null;                                                       // temps forts (MultiEdit)
-      const fire = (p, a, pw) => { api.clip.begin("coup"); api.clip.event("shot", balls[p].m.position, pw); shotSt = shotSt || { hits: 0, loop: false }; shotSt.from = { x: B[p].x, z: B[p].z }; strokes[p]++; GF.shoot(B[p], a, pw); phase = "roll"; trail.clear(); dots.forEach((d) => (d.visible = false)); setPower(0); paint();
+      const fire = (p, a, pw) => { api.clip.begin("coup"); api.clip.event("shot", balls[p].m.position, pw); shotSt = shotSt || { hits: 0, loop: false }; shotSt.from = { x: B[p].x, z: B[p].z }; Object.assign(shotSt, { pw, d0: Math.hypot(H.cup.x - B[p].x, H.cup.z - B[p].z), s0: H.S[B[p].idx].s, walls: 0, lip: 0, fail: false, wt: null }); strokes[p]++; GF.shoot(B[p], a, pw); phase = "roll"; trail.clear(); dots.forEach((d) => (d.visible = false)); setPower(0); paint();
         api.sfx("flick.shot", { intensity: pw, vol: 0.3 + pw * 0.5, rate: 1.2 }); api.vibrate(10 + Math.round(pw * 20)); };
       const settle = (p, ev) => {
-        const b = B[p];
+        const b = B[p], tk = shotSt;
         { const s0 = shotSt || { hits: 0 }; shotSt = null; const dist = s0.from ? Math.hypot(b.x - s0.from.x, b.z - s0.from.z) : 0;
           if (b.cup) { api.clip.mark("coupe"); api.clip.end({ score: 80 + (strokes[p] === 1 ? 140 : strokes[p] < H.def.par ? 50 : 0) + dist * 4 + (s0.loop ? 40 : 0) + s0.hits * 8, label: strokes[p] === 1 ? "TROU EN UN !" : GF.label(strokes[p], H.def.par).toUpperCase(), sub: `${P[p].name} · ${H.def.name}` }, 1300); }
           else if (ev === "water") api.clip.end({ score: 28, label: C.fluid === "lava" ? "DANS LA LAVE" : "PLOUF", sub: P[p].name }, 150);
@@ -259,7 +260,26 @@
         if (b.cup) { done[p] = true; score[p][hi] = strokes[p]; const lab = GF.label(strokes[p], H.def.par); banner(lab, P[p].name + " · " + strokes[p] + (strokes[p] > 1 ? " coups" : " coup"), strokes[p] === 1 ? "img/games/golf/fx_holeinone.webp" : null, 1700);
           api.sfx(strokes[p] <= H.def.par ? "chip.collect" : "chip.lay", { vol: 0.8 }); if (strokes[p] < H.def.par) api.sfx("fx.stinger", { vol: 0.5 }); if (strokes[p] < H.def.par) api.vibrate([20, 40, 60]); }
         else if (strokes[p] >= GF.MAX_STROKES) { done[p] = true; score[p][hi] = GF.MAX_STROKES; banner("Balle ramassée", P[p].name + " · " + GF.MAX_STROKES + " coups", null, 1500); }
+        talkShot(p, ev, tk);
         phase = "wait"; paint(); setTimeout(() => { if (alive) nextTurn(); }, b.cup ? 1500 : 650);
+      };
+      // ---- répliques situationnelles d'ETO / E.N.O.S. (api.talk, js/games/talk.js) : émises quand le résultat du coup est connu (balle arrêtée, tombée ou rentrée) ;
+      //   `by` = joueur qui a tapé. Au plus un fait sur le coup (le plus précis), puis au plus un fait sur le résultat du trou.
+      function say(ev, info) { if (!setup.replay) api.talk(ev, info); }
+      const talkShot = (p, ev, s) => {
+        const b = B[p], par = H.def.par, n = Math.min(strokes[p], GF.MAX_STROKES), base = { by: p, strokes: n, par, hole: hi + 1 }, r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
+        const d0 = s && s.d0 != null ? s.d0 : null, d1 = Math.hypot(H.cup.x - b.x, H.cup.z - b.z), bounces = s ? (s.walls || 0) + (s.hits || 0) : 0, lip = s && s.lip ? 1 : 0, power = s && s.pw != null ? Math.round(s.pw * 100) : 0;
+        let shot = null, x = null;
+        if (ev === "water") { shot = "fell_off"; x = { lava: C.fluid === "lava" ? 1 : 0 }; }                                                          // tombée de la passerelle : +1 coup, balle remise en place
+        else if (b.cup) { if (n > 1 && d0 != null && d0 >= 5) { shot = "long_putt"; x = { dist: r1(d0) }; } }                                        // rentrée depuis 5 m ou plus (hors trou en un)
+        else if (d0 == null) shot = null;
+        else if (s.fail && !s.loop) { shot = "loop_fail"; x = { power }; }                                                                            // refoulée par le looping (pas assez de vitesse)
+        else if (d0 <= 1) { shot = "short_miss"; x = { dist: r2(d0), left: r2(d1), lip }; }                                                           // partie à 1 m ou moins du trou, pas rentrée
+        else if (d1 >= d0 + 0.5 && Math.abs(H.cupS - H.S[b.idx].s) > Math.abs(H.cupS - s.s0)) { shot = "farther"; x = { dist: r1(d1 - d0), left: r1(d1), bounces, lip }; }   // plus loin du trou qu'avant (à vol d'oiseau ET le long du parcours)
+        else if (s.pw >= 0.7 && bounces >= 5 && d1 > 1.5) { shot = "wild"; x = { bounces, power, left: r1(d1), lip }; }                               // frappe à 70 % ou plus, 5 rebonds ou plus, toujours à plus de 1,5 m
+        if (shot) say(shot, Object.assign({}, base, x));
+        const res = b.cup ? (n === 1 ? "hole_in_one" : n < par ? "under_par" : n === par ? "par" : n >= par + 3 ? "blowup" : null) : strokes[p] >= GF.MAX_STROKES ? "blowup" : null;
+        if (res) say(res, Object.assign({}, base, { diff: n - par, holed: b.cup ? 1 : 0 }));
       };
       const endHole = () => {
         phase = "between"; paint();
@@ -288,6 +308,7 @@
           if (pending && clock >= pending.at && phase === "aim") { const pd = pending; pending = null; fire(pd.p, pd.sh.angle, pd.sh.power); }
           if (phase === "roll") { const b = B[cur]; for (const e of GF.step(H, b, clock)) {
               { const bp = balls[cur].m.position, kind = { wall: "bounce", bumper: "hit", mill: "hit", hammer: "hit", loop: "loop", cup: "cup", water: "water", lip: "bounce" }[e.k]; if (kind && (kind !== "bounce" || e.v > 0.6)) api.clip.event(kind, bp, Math.min(1, (e.v || 3) / 5)); }
+              if (shotSt) { if (e.k === "wall") { if (e.v > 1 && (shotSt.wt == null || clock - shotSt.wt > 0.08)) { shotSt.wt = clock; shotSt.walls++; } } else if (e.k === "loopfail") shotSt.fail = true; else if (e.k === "lip") shotSt.lip++; }   // répliques : rebonds francs, looping raté, bord du trou
               if (e.k === "wall" && e.v > 0.4 && clock - lastWall > 0.08) { lastWall = clock; api.sfx("flick.wall", { intensity: Math.min(1, e.v / 5), vol: Math.min(0.8, e.v / 6) }); }
               else if (e.k === "bumper" || e.k === "mill" || e.k === "hammer") { if (shotSt) shotSt.hits++; api.sfx("flick.post", { intensity: Math.min(1, e.v / 4) }); S.shake(0.02, 0.15); }
               else if (e.k === "loop") { api.sfx("bowl.roll", { vol: 0.6, rate: 1.4 }); if (shotSt) shotSt.loop = true; api.clip.mark("looping"); }

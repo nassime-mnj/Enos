@@ -137,6 +137,40 @@
       const handPos = () => { const v = new T.Vector3(0, 0, 0); const rc = S.renderer.domElement.getBoundingClientRect(); return S.ground(rc.left + rc.width / 2, rc.top + rc.height * 0.88, 0.6) || v.set(0, 0.6, 6); };
       // un tour
       let busy = false, curtain = false, alive = true;
+      // ---- répliques situationnelles (api.talk) : faits PUBLICS constatés après l'action (rien qui dépende d'une main cachée), au plus deux par action, le plus précis d'abord ;
+      //      calcul à part, sous try/catch : ne change ni la partie ni son rythme
+      const lost = Array(n).fill(0), dry = Array(n).fill(0);     // tours perdus de suite (Gel, +2, +4, Retour à 2 joueurs) · tours de suite finis en piochant sans rien poser
+      const emit = (list) => { if (alive) list.slice(0, 2).forEach(([ev, info]) => api.talk(ev, info)); };
+      const snap = () => { try { const i = st.turn; return { len: st.hands.map((h) => h.length), hands: st.hands.slice(), nx: C.next(st, i), can: st.drawn ? 0 : C.playable(st, i).length }; } catch (e) { return null; } };
+      const talkPlay = (who, card, res, pre) => { try {
+        lost[who] = 0; dry[who] = 0; if (!pre || res.win || st.over) return;
+        const len = st.hands.map((h) => h.length), to = pre.nx, swap = card.k === "swap", ev = [];
+        if (res.penalty) ev.push(["no_call", { by: who }]);                                                        // avant-dernière carte posée sans annonce : +2
+        if (!swap) { const j = len.findIndex((v, x) => pre.len[x] < 10 && v >= 10); if (j >= 0) ev.push(["hand_10", { by: j, n: len[j] }]); }
+        let fx = null;                                                                                             // effet de la carte sur le joueur suivant, qui perd son tour
+        if (to !== who && (card.k === "skip" || card.k === "p2" || card.k === "p4" || (card.k === "rev" && n === 2))) {
+          lost[to]++; const got = len[to] - pre.len[to], info = { by: who, to, n: len[to], had: pre.len[to] };
+          if (lost[to] >= 2) fx = ["locked_out", { by: who, to, n: lost[to], k: card.k }];
+          else if (card.k === "p4") fx = got === 4 ? ["plus4", info] : null;
+          else if (card.k === "p2") fx = got === 2 ? ["plus2", info] : null;
+          else fx = ["skip", { by: who, to, k: card.k }];
+        }
+        if (fx && fx[0] === "locked_out") ev.push(fx);
+        if (swap) { const t = pre.hands.indexOf(st.hands[who]); if (t >= 0 && t !== who && len[t] > len[who]) ev.push(["swap", { by: who, to: t, gave: len[t], got: len[who] }]); }
+        else if (!res.penalty && len[who] === 1) ev.push(["last_card", { by: who }]);                              // annoncé, il lui reste une carte
+        if (fx && fx[0] !== "locked_out") ev.push(fx);
+        emit(ev);
+      } catch (e) { /* répliques facultatives */ } };
+      const talkDraw = (who, res, pre) => { try {
+        if (!pre || !res.ok) return; lost[who] = 0;
+        const len = st.hands[who].length, ev = [];
+        // seule information privée : sa propre main, dite au seul humain de la table (jamais en local à plusieurs) ; les bots ne piochent jamais s'ils peuvent poser
+        if (bots && P[who].human && pre.can > 0) ev.push(["draw_can_play", { by: who, n: pre.can }]);
+        if (res.drawn && pre.len[who] < 10 && len >= 10) ev.push(["hand_10", { by: who, n: len }]);
+        if (res.drawn && !res.playable) { dry[who]++; if (dry[who] >= 3) ev.push(["draw_streak", { by: who, n: dry[who] }]); }
+        emit(ev);
+      } catch (e) { /* répliques facultatives */ } };
+      const talkPass = (who) => { try { dry[who]++; if (dry[who] >= 3) emit([["draw_streak", { by: who, n: dry[who] }]]); } catch (e) { /* répliques facultatives */ } };
       const after = async (res, who, card) => {
         if (card) { api.sfx("card.place"); const sp = { skip: "chroma.skip", rev: "chroma.rev", wild: "chroma.wild", p2: "chroma.plus", p4: "chroma.plus", swap: "chroma.swap" }[card.k]; if (sp) api.sfx(sp, { delay: 0.08 }); if (card.k !== "n") api.vibrate(14); if (res.penalty) { api.sfx("chroma.penalty"); } if (res.penalty) api.toast(P[who].name + " n'a pas dit CHROMA : +2", "warn"); }
         drawPile(); layoutFans(); renderHand(); status();
@@ -147,15 +181,17 @@
       const play = async (who, a) => {
         busy = true; const card = st.hands[who].find((c) => c.id === a.id); if (!card) { busy = false; return; }
         const from = who === viewer() ? handPos() : (fans[who].userData.pos || new T.Vector3(0, 0.4, -4)).clone();
-        const res = C.act(st, a); if (!res.ok) { busy = false; api.toast(res.err, "warn"); return; }
+        const pre = snap(), res = C.act(st, a); if (!res.ok) { busy = false; api.toast(res.err, "warn"); return; }
         renderHand(); layoutFans(); await fly(card, from);
         if (card.c === "k") api.toast(P[who].name + " choisit " + colorName(), "");
+        talkPlay(who, card, res, pre);
         return after(res, who, card);
       };
       const drawAct = async (who) => {
-        busy = true; const res = C.act(st, { type: "draw" }); api.sfx("card.slide");
+        busy = true; const pre = snap(), res = C.act(st, { type: "draw" }); api.sfx("card.slide");
         const m = cardMesh(null); m.position.copy(DRAW); m.position.y = 0.3; S.add(m); const to = who === viewer() ? handPos() : (fans[who].userData.pos || new T.Vector3(0, 0.4, -4));
         await G3.tween(0.32, (k) => { m.position.lerpVectors(new T.Vector3(DRAW.x, 0.3, DRAW.z), to, k); m.position.y += Math.sin(k * Math.PI) * 0.8; }); S.scene.remove(m);
+        talkDraw(who, res, pre);
         return after(res, who, null);
       };
       const askColor = () => new Promise((res) => { const s = E.ui.sheet({ title: "Choisis la couleur", html: `<div class="ch-colors">${C.COLORS.map((c) => `<button data-c="${c}" style="--c:${HEX[c]}">${C.COLOR_NAME[c]}</button>`).join("")}</div>`, onClose: () => res(C.bestColor(st.hands[st.turn])) });
@@ -167,7 +203,7 @@
         if (!P[i].human) {
           busy = true; await new Promise((r) => setTimeout(r, 650 + Math.random() * 450)); if (!alive || st.over) return; if (st.turn !== i) { busy = false; return next(); }
           const a = C.botTurn(st, P[i].level || "normal"); if (a.say) { C.act(st, { type: "say" }); api.toast(P[i].name + " : CHROMA !", ""); }
-          if (a.type === "play") return play(i, a); if (a.type === "draw") return drawAct(i); C.act(st, a); return after({ ok: true }, i, null);
+          if (a.type === "play") return play(i, a); if (a.type === "draw") return drawAct(i); if (C.act(st, a).ok && a.type === "pass") talkPass(i); return after({ ok: true }, i, null);
         }
         if (setup.mode === "local" && P.filter((p) => p.human).length > 1 && lastHuman !== i) { lastHuman = i; return showCurtain(i); }
       };
@@ -184,7 +220,7 @@
         play(i, a);
       });
       $("#ch-say").onclick = () => { C.act(st, { type: "say" }); api.sfx("chroma.call"); api.toast("CHROMA !", "ok"); api.vibrate([10, 20, 10]); renderHand(); };
-      $("#ch-pass").onclick = () => { if (busy) return; C.act(st, { type: "pass" }); after({ ok: true }, st.turn, null); };
+      $("#ch-pass").onclick = () => { if (busy) return; const who = st.turn; if (C.act(st, { type: "pass" }).ok) talkPass(who); after({ ok: true }, st.turn, null); };
       S.renderer.domElement.addEventListener("click", (e) => { if (busy || curtain || st.over || !P[st.turn].human || st.drawn) return; const hit = S.ground(e.clientX, e.clientY, 0.05); if (hit && hit.distanceTo(DRAW) < 1.2) drawAct(st.turn); });
       window.addEventListener("resize", seatsHud);
       { let was = true; S.onFrame(() => { const on = S.introActive(); if (on || was) seatsHud(); was = on; }); }

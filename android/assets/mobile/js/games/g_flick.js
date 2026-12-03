@@ -153,6 +153,7 @@
         for (let k = 0; k < sub; k++) { res = F.step(st, dt / sub); if (res.goal != null) break;
           if (shotSt) for (const im of res.impacts || []) { if (im.ball && (im.k === "wall" || im.k === "post") && im.v > 0.3) { shotSt.bounces++; if (im.k === "post") shotSt.post = true; api.clip.event(im.k === "post" ? "post" : "bounce", { x: im.x, y: m.ball, z: im.z }, Math.min(1, im.v / (m.max * 0.7))); }
             else if (im.k === "ball" && im.v > 0.4) api.clip.event("hit", { x: im.x, y: m.ball, z: im.z }, Math.min(1, im.v / (m.max * 0.7))); }
+          if (shotSt) for (const im of res.impacts || []) { if (im.k === "ball") shotSt.tb++; else if (im.k === "post") { if (im.v > 0.3 && (im.z < 0) === (shotSt.team === 0)) shotSt.apost = true; } else if (!im.ball && im.v > 0.02) shotSt.to++; }   // répliques : balle touchée, autres contacts, poteau du but visé
           for (const im of res.impacts || []) if (im.v > 0.25) { const inten = Math.min(1, im.v / (m.max * 0.7)); api.sfx("flick." + im.k, { intensity: inten, pan: im.x / hw, rate: ice ? 1.12 : 1 });
             if (inten > 0.25) { sparks(im.x, im.z == null ? 0 : im.z, Math.round(4 + inten * 10), im.k === "ball" ? "#ffffff" : im.k === "post" ? "#ffe39a" : theme === "eto" ? "#ff3d63" : "#ffffff", 1.5 + inten * 3); if (inten > 0.55) S.shake(0.04 + inten * 0.08, 0.2); } } }
         if (!ice) { const sp = Math.hypot(st.ball.vx, st.ball.vz); if (sp > 0) { roll.set(st.ball.vz, 0, -st.ball.vx).normalize(); ballM.rotateOnWorldAxis(roll, (sp * dt) / m.ball); } }
@@ -160,13 +161,13 @@
         ballTrail.push(st.ball.x, st.ball.z, Math.hypot(st.ball.vx, st.ball.vz)); st.bodies.forEach((b, i) => discTrails[i].push(b.x, b.z, Math.hypot(b.vx, b.vz)));
         if (res.goal != null) { running = false; return goal(res.goal); }
         if (!F.moving(st)) { running = false; F.endShot(st, null); score(); setTimeout(turn, 250);
-          if (shotSt) { const s0 = shotSt; shotSt = null; if (s0.post) api.clip.end({ score: 30 + s0.bounces * 5, label: "POTEAU !", sub: P[s0.team].name }, 200); else api.clip.cancel(); } }
+          if (shotSt) { const s0 = shotSt; shotSt = null; if (s0.post) api.clip.end({ score: 30 + s0.bounces * 5, label: "POTEAU !", sub: P[s0.team].name }, 200); else api.clip.cancel(); talkStop(s0); } }
       });
       // ---- bannière et flash
       const banner = (team, kmh, tier) => { const d = document.createElement("div"); d.className = "fl-goal t" + team; d.innerHTML = `<b>BUT !</b><span>${kmh} km/h${tier ? ` · ${tier}` : ""}</span>`; api.stage.appendChild(d); setTimeout(() => d.remove(), 2200);
         const f = document.createElement("div"); f.className = "fl-flash t" + team; api.stage.appendChild(f); setTimeout(() => f.remove(), 700); };
       const goal = async (team) => {
-        const b = st.ball, sp = Math.hypot(b.vx, b.vz), pow = Math.min(1, sp / (m.max * 0.72)), kmh = Math.round(sp * 8), sgn = b.z < 0 ? -1 : 1;
+        const tk = shotSt, b = st.ball, sp = Math.hypot(b.vx, b.vz), pow = Math.min(1, sp / (m.max * 0.72)), kmh = Math.round(sp * 8), sgn = b.z < 0 ? -1 : 1;
         const tier = pow > 0.85 ? "Frappe monstrueuse" : pow > 0.6 ? "Puissant" : pow < 0.25 ? "En douceur" : "";
         // ralenti : la balle file au fond du filet
         roll.set(b.vz, 0, -b.vx).normalize(); slow = { t: 0, d: 0.9, x0: b.x, z0: b.z, dx: (b.vx / (sp || 1)) * 0.35, dz: sgn * (0.58 - Math.abs(Math.abs(b.z) - hl)), v: sp };
@@ -180,14 +181,36 @@
         banner(team, kmh, tier);
         api.clip.event("goal", { x: b.x, y: m.ball, z: sgn * hl }, pow); api.clip.mark("but"); { const s0 = shotSt || { bounces: 0, team }; shotSt = null; const far = Math.abs(b.z - (s0.z0 == null ? b.z : s0.z0));
           api.clip.end({ score: 100 + s0.bounces * 35 + kmh * 0.6 + far * 6, label: s0.bounces >= 2 ? "BUT · " + s0.bounces + " REBONDS" : s0.bounces === 1 ? "BUT EN UN REBOND" : "BUT !", sub: `${P[team].name} · ${kmh} km/h`, team, kmh, bounces: s0.bounces, score2: st.score.slice() }, 1700); }
-        F.endShot(st, team); score();
+        F.endShot(st, team); score(); talkGoal(tk, team, kmh);
         await new Promise((r) => setTimeout(r, 2000)); if (!alive) return;
         if (st.over) return api.end(st.over.winner, st.score.join(" – "));
         ballTrail.clear(); discTrails.forEach((x) => x.clear()); sync(); turn();
       };
       // ---- tir : souffle, poussière, rafale de vent
       let shotSt = null;                                                       // temps forts (MultiEdit) : rebonds de la balle, poteau, puissance
-      const kick = (i, power) => { const b = st.bodies[i]; api.clip.begin("tir"); shotSt = { bounces: 0, post: false, power, team: st.turn, z0: st.ball.z }; api.clip.event("shot", { x: b.x, y: 0.1, z: b.z }, power); api.sfx("flick.shot", { intensity: power }); decor.gust(0.6 + power * 1.6); if (power > 0.55) S.shake(0.03 + power * 0.06, 0.18); shock(b.x, b.z, 0xffffff, 1 + power * 1.8); sparks(b.x, b.z, Math.round(power * 8), "#ffffff", 1.2); };
+      const kick = (i, power) => { const b = st.bodies[i]; api.clip.begin("tir"); shotSt = { bounces: 0, post: false, power, team: st.turn, z0: st.ball.z, x0: st.ball.x, tb: 0, to: 0, apost: false }; api.clip.event("shot", { x: b.x, y: 0.1, z: b.z }, power); api.sfx("flick.shot", { intensity: power }); decor.gust(0.6 + power * 1.6); if (power > 0.55) S.shake(0.03 + power * 0.06, 0.18); shock(b.x, b.z, 0xffffff, 1 + power * 1.8); sparks(b.x, b.z, Math.round(power * 8), "#ffffff", 1.2); };
+      // ---- répliques situationnelles d'ETO / E.N.O.S. (api.talk, js/games/talk.js) : émises une fois le résultat du tir connu (arrêt de la balle ou but),
+      //   jamais pendant la simulation ; `by` = équipe qui a tiré (= index du joueur). Un fait par tir, le plus précis ; au but, un fait de score peut s'y ajouter.
+      const say = (ev, info) => { if (!setup.replay) api.talk(ev, info); }, r1 = (v) => Math.round(v * 10) / 10;
+      let maxGap = 0;                                                          // plus grand écart au score depuis la dernière égalité (remontée)
+      const talkStop = (s) => {
+        const by = s.team, own = by === 0 ? 1 : -1, b = st.ball, fwd = (s.z0 - b.z) * own, power = Math.round(s.power * 100);   // fwd : mètres gagnés vers le but adverse
+        if (s.apost) return say("post", { by, bounces: s.bounces, power });                                                  // poteau du but visé, sans but
+        if (!s.tb && Math.hypot(b.x - s.x0, b.z - s.z0) < 0.02) return say("miss", { by, clean: s.to ? 0 : 1, power });      // la balle n'a pas été touchée
+        if (hl - s.z0 * own <= 2.5 && b.z * own < 0) return say("clearance", { by, dist: r1(fwd) });                         // balle à 2,5 m ou moins de sa ligne, renvoyée dans le camp adverse
+        if (fwd <= -1.5) say("wrong_way", { by, dist: r1(-fwd), own_dist: r1(hl - b.z * own) });                             // balle reculée d'au moins 1,5 m vers son propre but
+      };
+      const talkGoal = (s, team, kmh) => {
+        const by = s ? s.team : team, me = st.score[by], opp = st.score[1 - by], gap = Math.abs(me - opp), was = maxGap; maxGap = gap ? Math.max(maxGap, gap) : 0;
+        const info = { by, me, opp, decisive: st.over ? 1 : 0, kmh, bounces: s ? s.bounces : 0, post: s && s.apost ? 1 : 0 };
+        if (team !== by) return say("own_goal", info);                                                                       // le tireur a marqué contre son camp
+        const far = s ? Math.abs((by === 0 ? -hl : hl) - s.z0) : 0; info.dist = r1(far);                                     // distance balle -> ligne de but adverse au départ du tir
+        const how = far >= hl + 1 ? "goal_long" : info.bounces >= 1 ? "goal_bounce" : null;
+        const sc = st.over ? null : !gap ? (was >= 2 ? "comeback" : "equalizer") : me === st.goals - 1 ? "match_point" : null;
+        if (!st.over) info.mp = me === st.goals - 1 ? 1 : 0; if (!gap) info.down = was;
+        if (how) say(how, info);
+        if (sc) say(sc, Object.assign({}, info)); else if (!how) say("goal", info);
+      };
       // ---- tours
       const turn = async () => {
         if (!alive || st.over) return; score(); selRing.visible = false; aimG.visible = false;
