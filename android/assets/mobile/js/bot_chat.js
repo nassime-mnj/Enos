@@ -11,6 +11,7 @@
     naskurieux: { name: "Naskurieux", img: "img/bots/naskurieux.png", title: "GM", style: "Tu es Naskurieux, agent secret en costume noir avec oreillette, version « furieuse » de Nasko. Tu démarres à 1 Elo (tu es nul) mais tu es Grand Maître : à chaque erreur de ton adversaire tu gagnes 200 Elo et tu deviens de plus en plus sûr de toi. Français d'ado, ironique : « bg », « blud », « mission », « oreillette », « comme quoi » 😭." },
     ghorghor: { name: "GhorGhor", img: "img/bots/ghorghor.png", style: "Tu es GhorGhor, bot de 1400 Elo, pote de Lelex : phrases très courtes, taquin, « XDDD », « vrm mdrr », « C'est réel », « Att att ». Tu caches une vraie puissance." },
     ghorreal: { name: "GhorGhor le vrai", img: "img/bots/ghorghor_vrai.png", title: "GM", style: "Tu es GhorGhor le vrai, Grand Maître 3200 Elo, calme, froid, menaçant, lunettes noires. Phrases courtes et sombres en français, une pointe d'humour noir." },
+    vinasko: { name: "Vinymo & Nasko", img: "img/bots/vinasko.png", title: "GM", duo: true, style: "" },        // deux voix qui réfléchissent à voix haute : tout passe par js/duo.js (E.duo)
     naskolit: { name: "Naskolit", img: "img/bots/naskolit.png", title: "GM", mute: true, style: "" },
     jester: { name: "Le Jester", img: "img/bots/jester.png", style: "Tu es le Jester, bouffon de cour élégant et malicieux, joueur d'échecs. Tu parles en français avec esprit : allusions à la cour, aux cartes, à la roue du destin, jamais lourd ni répétitif ; une phrase courte, un trait d'humour fin, parfois une devinette." },
     raph: { name: "Raph", img: "img/bots/raph.png", style: "Tu es Raph, co-fondateur de DualPulse (la société qui fait E.N.O.S.). Détendu, sûr de toi, un brin taquin, tu parles comme un jeune patron cool. Phrases courtes, en français." },
@@ -74,24 +75,25 @@
     ALL.forEach((I) => { I.alive = false; if (I.host) { I.host.innerHTML = ""; I.host.hidden = true; } });
     if (TR && TR.host) { TR.host.innerHTML = ""; TR.host.hidden = true; }
     ALL = []; TR = null; ply = 0; lastSpoke = -1;
+    if (E.duo) E.duo.hush();
   }
   /** À appeler une fois par demi-coup joué : fait avancer les compteurs anti-bavardage. */
   function tick() { ply++; ALL.forEach((I) => I.gap++); }
 
   const unreadBadge = (I) => { const i = I.host.querySelector(".bot-chatbtn i"); if (i) { i.hidden = !I.unread; i.textContent = I.unread; } };
   const scroll = (box) => { const m = box && (box.querySelector(".bot-msgs") || box); if (m) m.scrollTop = m.scrollHeight; };
-  function log(I, who, text) {
-    const row = (name) => `<div class="bot-m ${who}">${name ? `<b>${esc(name)}</b> ` : ""}${esc(text)}</div>`;
+  function log(I, who, text, nm) {
+    const row = (name) => `<div class="bot-m ${who}"${nm ? ` data-who="${esc(nm)}"` : ""}>${name ? `<b>${esc(name)}</b> ` : ""}${esc(text)}</div>`;
     if (I.opts.log) {
       const m = I.host.querySelector(".bot-msgs");
-      m.insertAdjacentHTML("beforeend", row(""));
+      m.insertAdjacentHTML("beforeend", row(nm || ""));
       while (m.children.length > 40) m.firstChild.remove();
       scroll(m);
       if (who === "b" && I.host.querySelector(".bot-log").hidden) { I.unread++; unreadBadge(I); }
     }
     if (TR) {
       const m = TR.host.querySelector(".bot-msgs");
-      m.insertAdjacentHTML("beforeend", row(who === "b" ? CH[I.id].name : ""));
+      m.insertAdjacentHTML("beforeend", row(who === "b" ? CH[I.id].name + (nm ? " · " + nm : "") : ""));
       while (m.children.length > 60) m.firstChild.remove();
       scroll(m);
       if (who === "b" && TR.host.hidden) { ALL.filter((x) => x.opts.shared).forEach((x) => { x.unread++; unreadBadge(x); }); }
@@ -122,6 +124,7 @@
   /** kind : voir js/bot_lines.js. d : {san, open}. Renvoie true si le personnage va parler. */
   function fire(I, kind, d, force) {
     if (!I || !I.alive) return false;
+    if (CH[I.id].duo) return !!(E.duo && E.duo.event(I, kind, d, force));          // Vinymo & Nasko : scènes à deux voix (js/duo.js)
     const strong = force || STRONG.has(kind), p = force ? 1 : PROB[kind] == null ? 0.2 : PROB[kind];
     if (!strong && I.gap <= MIN_GAP) return false;
     if (!strong && lastSpoke === ply) return false;                   // un seul bavard par demi-coup, sauf moment fort
@@ -151,6 +154,22 @@
     if (!E.settings.get("chess.botvoice", true)) return;
     try { const url = await E.botVoice.url(name, id); if (audio) audio.pause(); audio = new Audio(url); audio.volume = 1; const pr = audio.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* audio indisponible */ }
   }
+  // ---- DUO (Vinymo & Nasko) : une bulle, deux orateurs ; le nom de celui qui parle s'affiche (bleu Vinymo, rouge Nasko, css/duo.css), l'historique garde qui a dit quoi
+  function duoTyping(I, who, name) {
+    if (!I || !I.alive) return;
+    const bub = I.host.querySelector(".bot-bubble"), t = I.host.querySelector(".bot-t"); if (!bub) return;
+    bub.hidden = false; bub.dataset.who = who; t.innerHTML = `<b class="duo-who ${who}">${esc(name)}</b> <span class="dots"><i></i><i></i><i></i></span>`;
+  }
+  function duoLine(I, who, name, text, kind) {
+    if (!I || !I.alive) return;
+    const bub = I.host.querySelector(".bot-bubble"), t = I.host.querySelector(".bot-t"); if (!bub) return;
+    bub.hidden = false; bub.dataset.who = who;
+    t.innerHTML = `<b class="duo-who ${who}">${esc(name)}</b> ${esc(text)}`;                        // le nom de celui qui parle EN TÊTE du texte : la bulle garde sa hauteur fixe en partie bub.dataset.len = text.length > 120 ? "l" : text.length > 70 ? "m" : "s";
+    bub.classList.remove("pop"); void bub.offsetWidth; bub.classList.add("pop");
+    log(I, "b", text, name);
+    I.gap = 0; lastSpoke = ply;
+    if (E.botChat && E.botChat.onSay) { try { E.botChat.onSay(I.id, name + " : " + text, kind || "", ply, ""); } catch (e) { /* enregistrement facultatif */ } }
+  }
   /** Points de suspension qui apparaissent… puis s'effacent sans un mot. */
   function ghost(I) { if (!I) return; I.q = (I.q || Promise.resolve()).then(() => ghostNow(I)).catch(() => {}); }
   async function ghostNow(I) {
@@ -172,6 +191,7 @@
   async function userSays(I, text) {
     log(I, "u", text);
     I.gap = 99;
+    if (CH[I.id].duo) { if (E.duo) E.duo.reply(I); return; }
     const L = LINES()[I.id] || {};
     const k = /\b(nul|nulle|mauvais|noob|ez|facile|fraude|forfait|600|joues mal)\b/i.test(text) ? "reply_insult" : /\b(gg|bravo|bien jou\w*|respect|bien vu|joli)\b/i.test(text) ? "reply_gg" : /\?/.test(text) ? "reply_q" : "reply";
     let out = null;
@@ -183,5 +203,5 @@
   /** Fin de partie : le vainqueur brille, le perdant se grise. winner : "w" | "b" | "" ; colorOf : instance -> couleur. */
   function result(winnerInst) { ALL.forEach((I) => { const a = I.host.querySelector(".bot-av"); if (a) { a.classList.toggle("win", I === winnerInst); a.classList.toggle("lose", !!winnerInst && I !== winnerInst); } }); }
 
-  E.botChat = { replace, titleOf, badge, has: (id) => !!CH[id], mount, mountTranscript, unmountAll, tick, result, avatar, bots: CH, count: () => ALL.length };
+  E.botChat = { replace, titleOf, badge, has: (id) => !!CH[id], duoLine, duoTyping, mount, mountTranscript, unmountAll, tick, result, avatar, bots: CH, count: () => ALL.length };
 })();

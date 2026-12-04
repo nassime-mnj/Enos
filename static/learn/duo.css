@@ -1,0 +1,8 @@
+/* BOT « VINYMO & NASKO » (js/duo.js) : qui parle — Vinymo en bleu, Nasko en rouge (bulle, historique, transcript des combats) */
+.duo-who{display:inline-block;margin-right:3px;padding:0 6px;border-radius:7px;font:800 10.5px/16px var(--ui);letter-spacing:.8px;text-transform:uppercase;color:#fff;vertical-align:1px}
+.duo-who.leo{background:#2f8fff}
+.duo-who.nasko{background:#e8354f}
+.bot-bubble[data-who="leo"]{box-shadow:0 4px 14px #0006,inset 3px 0 0 #2f8fff}
+.bot-bubble[data-who="nasko"]{box-shadow:0 4px 14px #0006,inset 3px 0 0 #e8354f}
+.bot-m[data-who="Vinymo"] b{color:#5aa8ff}
+.bot-m[data-who="Nasko"] b{color:#ff6378}

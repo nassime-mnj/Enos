@@ -14,7 +14,8 @@
     games: ["js/games/g3d.js", "js/games/sfx_bank.js", "js/games/sfx.js", "js/games/highlights.js", "js/games/talk_lines.js", "js/games/talk_voice.js", "js/games/talk.js", "js/games/core.js", "js/games/dames_rules.js", "js/games/g_dames.js", "js/games/chroma_rules.js", "js/games/g_chroma.js",
       "js/games/flick_rules.js", "js/games/flick_decor.js", "js/games/decor_more.js", "js/games/g_flick.js", "js/games/poker_rules.js", "js/games/g_poker.js", "js/games/neocite_rules.js", "js/games/neocite_art.js", "js/games/g_neocite.js",
       "js/games/golf_rules.js", "js/games/g_golf.js", "js/games/bowling_rules.js", "js/games/g_bowling.js", "js/games/loup_rules.js", "js/games/g_loup.js"],
-    simul: ["stockfish_src.js", "chess_local.js", "chess_brain.js", "data/style_bots.js", "m_simul.js"] };
+    simul: ["stockfish_src.js", "chess_local.js", "chess_brain.js", "data/style_bots.js", "m_simul.js"],
+    gamble: ["stockfish_src.js", "chess_local.js", "m_gamble.js"] };          // GAMBLING : mise des pièces, roue du casino (m_gamble.js + gamble.css, musique audio/gamble/luxury.mp3)
 
   async function show(t) {
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
@@ -64,7 +65,7 @@
   document.querySelectorAll("[data-i]").forEach((b) => b.insertAdjacentHTML("afterbegin", E.hubIcon(b.dataset.i)));          // icônes de la barre latérale
   const ti = $("#top-search .ts-i"), tp = $("#top-play .tp-i"); if (ti) ti.outerHTML = E.hubIcon("search"); if (tp) tp.outerHTML = E.hubIcon("play");
   if (E.hub) E.hub.init();
-  const H = location.hash.slice(1), TABS = [...GAME_IDS, "advisor", "course", "game", "arena", "simul", "royale", "variants", "chessedit", "clips", "backup", "learn", "coach", "prime"];
+  const H = location.hash.slice(1), TABS = [...GAME_IDS, "advisor", "course", "game", "arena", "simul", "royale", "variants", "gamble", "chessedit", "clips", "backup", "learn", "coach", "prime"];
   show(TABS.includes(H) ? H : "hub");
   if (window.parent !== window) {
     const b = $("#close");

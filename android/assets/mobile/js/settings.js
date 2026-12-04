@@ -30,6 +30,7 @@
         <small>En direct : l'explication de chaque coup clé est dite aussi, avec ta clé ElevenLabs et la voix E.N.O.S. choisies plus bas. Une phrase déjà générée est gardée et ne coûte plus rien.</small></div>
       <div class="f"><label for="st-rv-roast">E.N.O.S. me juge (roasts et compliments)</label><div class="r"><input id="st-rv-roast" type="checkbox" ${E.settings.get("review.roast", true) !== false ? "checked" : ""}></div></div>
       <div class="f"><label for="st-rv-peek">E.N.O.S. vient voir mes gaffes pendant la partie</label><div class="r"><input id="st-rv-peek" type="checkbox" ${E.settings.get("review.peek", true) !== false ? "checked" : ""}></div></div>
+      <div class="f"><label for="st-bot-voice">Voix des bots aux échecs (E.N.O.S., ETO, Vinymo &amp; Nasko)</label><div class="r"><input id="st-bot-voice" type="checkbox" ${E.settings.get("chess.botvoice", true) !== false ? "checked" : ""}></div></div>
       <div class="f"><label for="st-gm-talk">ETO et E.N.O.S. commentent mes actions dans les jeux</label><div class="r"><input id="st-gm-talk" type="checkbox" ${E.settings.get("games.talk", true) !== false ? "checked" : ""}></div></div>
       <div class="f"><label for="st-gm-voice">Ils le disent à voix haute (jeux)</label><div class="r"><input id="st-gm-voice" type="checkbox" ${E.settings.get("games.voice", true) !== false ? "checked" : ""}></div></div>
 
@@ -80,6 +81,7 @@
     if ($("#st-anim")) { E.settings.set("anim", $("#st-anim").checked); U.applyAnim(); }
     if (g("st-model")) E.settings.set("model", g("st-model"));
     if ($("#st-rv-voice")) { E.settings.set("review.voice", $("#st-rv-voice").value); E.settings.set("review.roast", $("#st-rv-roast").checked); E.settings.set("review.peek", $("#st-rv-peek").checked); }
+    if ($("#st-bot-voice")) E.settings.set("chess.botvoice", $("#st-bot-voice").checked);
     if ($("#st-gm-talk")) { E.settings.set("games.talk", $("#st-gm-talk").checked); E.settings.set("games.voice", $("#st-gm-voice").checked); }
     const pairs = [["st-groq", "groq"], ["st-el1", "eleven_enos"], ["st-el2", "eleven_eto"], ["st-zeus", "ics_zeus"], ["st-moodle", "ics_moodle"]];
     for (const [id, k] of pairs) {

@@ -61,6 +61,7 @@
     flag: { d: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>' },
     rook: { d: '<path d="M5 20h14"/><path d="M6 20v-2h12v2"/><path d="M8 18l1-8h6l1 8"/><path d="M7 10h10V5h-2v2h-2V5h-2v2H9V5H7z"/>', f: '<path d="M7 5h10v5H7zM9 10h6l1 8H8z"/>' },
     queen: { d: '<path d="M5 20h14"/><path d="M7 17h10l1.5-9-3.5 3-3-6-3 6-3.5-3z"/><circle cx="12" cy="3.5" r="1"/><circle cx="4.5" cy="7" r="1"/><circle cx="19.5" cy="7" r="1"/>', f: '<path d="M7 17h10l1.5-9-3.5 3-3-6-3 6-3.5-3z"/>' },
+    chip: { d: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>', f: '<circle cx="12" cy="12" r="9"/>' },   // jeton de casino (mode Gambling)
   };
   const uid = () => "g" + Math.random().toString(36).slice(2, 8);
   /** <svg> duotone : n = nom d'icône, cls = classes CSS ; la couleur suit --ic (par défaut le cramoisi du thème) */

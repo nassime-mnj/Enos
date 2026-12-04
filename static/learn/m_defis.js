@@ -20,6 +20,7 @@
     { id: "nasko", t: "🎭 Nasko", s: "Le bot qui joue comme La_Loi_De_Fortes", human: true, style: true },
     { id: "lelex", t: "🎭 Lelex", s: "Le bot qui joue comme Lepoissonsteve80", human: true, style: true },
     { id: "penoire", t: "🎭 Nasko (pénoire)", s: "2500 Elo · chasseur de brillants !!", human: true },
+    { id: "vinasko", t: "🎙 Vinymo & Nasko", s: "3320 Elo · ils réfléchissent à voix haute", human: true },
     { id: "naskurieux", t: "🕶 Naskurieux", s: "GM à 1 Elo · +200 Elo par erreur adverse ou meilleur coup", human: true },
     ...(E.aiBots ? E.aiBots.ids.map((id) => ({ id, t: (E.aiBots.def[id].player ? "♟ " : "🤖 ") + E.aiBots.def[id].name, s: E.aiBots.def[id].elo + " Elo · " + E.aiBots.def[id].tag, human: true, style: true, ai: true })) : []),
     { id: "roster", t: "🎭 Bots (" + (E.botRoster ? E.botRoster.list.length : 0) + ")", s: "De 1 Elo à Magnus Carlsen · par catégorie", human: true },
@@ -70,6 +71,7 @@
         enos: () => ({ kind: "sf", elo: (E.TOP_ELO || 3650), power: 100, top: true, hunt: true, name: "E.N.O.S.", talk: "enos" }),
         stockfish: () => ({ kind: "sf", elo: 3650, power: 100, pure: true, name: "Stockfish 19" }),
         naskurieux: () => ({ kind: "sf", elo: 1, name: "Naskurieux", talk: "naskurieux", title: "GM", gain: true }),       // GM à 1 Elo : +200 à chaque inexactitude / erreur / gaffe de l'adversaire
+        vinasko: () => ({ kind: "vn", elo: 3320, name: "Vinymo & Nasko", talk: "vinasko", title: "GM" }),                // deux voix qui discutent chaque coup à voix haute (js/duo.js)
         naskolit: () => ({ kind: "sf", elo: 3200, name: "Naskolit", talk: "naskolit", title: "GM", lose: true }),             // GM à 3200 Elo : -100 à chaque imprécision (ou pire) de sa part et à chaque meilleur coup de l'adversaire ; il ne parle pas
         jester: () => ({ kind: "sf", elo: 1600, name: "Le Jester", talk: "jester", wheel: true }),
         raph: () => ({ kind: "sf", elo: 800, name: "Raph", talk: "raph", raph: 1 }),                                          // 800 -> 1200 s'il perd l'avantage -> E.N.O.S. prend le relais s'il est en train de perdre                         // la roue tire son Elo (1-3200) avant son 1er coup puis tous les 10 de ses coups
@@ -78,19 +80,19 @@
       (E.aiBots ? E.aiBots.ids : []).forEach((id) => { FIGHT[id] = () => ({ kind: "style", style: id, elo: eloOf(id), name: E.aiBots.def[id].name, talk: id }); });
       const RB = E.botRoster ? E.botRoster.list.filter((b) => !b.link) : [];                // échelle des 85 bots (les adaptatifs prennent ton niveau à chaque partie)
       RB.forEach((b) => { FIGHT[b.id] = () => { const e = b.adapt ? E.botRoster.adaptElo() : b.real || b.elo; return { kind: b.witty ? "witty" : "style", style: b.id, elo: e, name: b.name, talk: b.id, roster: b.id, ...(b.adapt ? { skill: E.botRoster.skillOf(e) } : {}) }; }; });
-      const FIGHT_HUMAN = ["nasko", "lelex", "penoire", "naskurieux", "ghorghor", "naskolit", "jester", "raph", ...(E.aiBots ? E.aiBots.ids : []), ...RB.map((b) => b.id)];
+      const FIGHT_HUMAN = ["nasko", "lelex", "penoire", "vinasko", "naskurieux", "ghorghor", "naskolit", "jester", "raph", ...(E.aiBots ? E.aiBots.ids : []), ...RB.map((b) => b.id)];
       const tt = (p) => (E.botChat && p && p.elo ? E.botChat.titleOf(p.elo, p.title) : "");
       const tbadge = (p) => (E.botChat ? E.botChat.badge(tt(p)) : "");
-      const FIGHT_NAMES = { ...Object.fromEntries((E.aiBots ? E.aiBots.ids : []).map((id) => [id, E.aiBots.def[id].name])), ...Object.fromEntries(RB.map((b) => [b.id, b.name])), nasko: "Nasko", penoire: "Nasko (pénoire)", lelex: "Lelex", ghorghor: "GhorGhor", naskurieux: "Naskurieux", naskolit: "Naskolit", jester: "Le Jester", eto: "ETO", enos: "E.N.O.S.", stockfish: "Stockfish" };
+      const FIGHT_NAMES = { ...Object.fromEntries((E.aiBots ? E.aiBots.ids : []).map((id) => [id, E.aiBots.def[id].name])), ...Object.fromEntries(RB.map((b) => [b.id, b.name])), nasko: "Nasko", penoire: "Nasko (pénoire)", vinasko: "Vinymo & Nasko", lelex: "Lelex", ghorghor: "GhorGhor", naskurieux: "Naskurieux", naskolit: "Naskolit", jester: "Le Jester", eto: "ETO", enos: "E.N.O.S.", stockfish: "Stockfish" };
       const PRESETS = [["nasko", "penoire", "Nasko vs Pénoire"], ["lelex", "eto", "Lelex vs ETO"], ["penoire", "eto", "Pénoire vs ETO"], ["lelex", "penoire", "Lelex vs Pénoire"], ["nasko", "lelex", "Nasko vs Lelex"],
         ["penoire", "enos", "Pénoire vs E.N.O.S."], ["naskurieux", "penoire", "Naskurieux vs Pénoire"], ["naskolit", "penoire", "Naskolit vs Pénoire"], ["jester", "eto", "Le Jester vs ETO"], ["jester", "naskolit", "Le Jester vs Naskolit"], ["ghorghor", "eto", "GhorGhor vs ETO"], ["ghorghor", "nasko", "GhorGhor vs Nasko"], ["nasko", "nasko", "Nasko vs Nasko"], ["penoire", "penoire", "Pénoire vs Pénoire"], ["eto", "stockfish", "ETO vs Stockfish 19"]];
 
       // ---- accueil : sections, icônes + noms (les détails de chaque défi sont dans sa feuille de réglage)
       const AIIDS = E.aiBots ? E.aiBots.ids : [], botImg = (id) => (E.botChat && E.botChat.bots[id] && E.botChat.bots[id].img) || "";
-      const DFN = { raph: ["Raph", "img/bots/raph.png"], brillant: ["ETO", "img/bots/eto.png"], enos: ["E.N.O.S.", "img/bots/enos.png"], coach: ["Cours avec ETO", "cc:knight_w"], boss: ["Stockfish 19", "img/bots/stockfish.png"], teams: ["Équipes", "cc:users"], speedrun: ["Speedrun", "cc:blitz"], titans: ["Choc des Titans", "cc:fork"], combat: ["Combat de bots", "cc:handshake"], ebe: ["Brillant vs E.N.O.S.", "cc:sword"], ebs: ["Brillant vs Stockfish", "cc:pin"], ebd: ["Duo vs Stockfish 19", "cc:skewer"], x4a: ["Arène ×4", "cc:fourway"], x4b: ["Arène 2v2", "cc:fourway"], nasko: ["Nasko"], lelex: ["Lelex"], penoire: ["Pénoire"], naskurieux: ["Naskurieux"], ghorghor: ["GhorGhor"], naskolit: ["Naskolit"], jester: ["Le Jester"] };
+      const DFN = { raph: ["Raph", "img/bots/raph.png"], brillant: ["ETO", "img/bots/eto.png"], enos: ["E.N.O.S.", "img/bots/enos.png"], coach: ["Cours avec ETO", "cc:knight_w"], boss: ["Stockfish 19", "img/bots/stockfish.png"], teams: ["Équipes", "cc:users"], speedrun: ["Speedrun", "cc:blitz"], titans: ["Choc des Titans", "cc:fork"], combat: ["Combat de bots", "cc:handshake"], ebe: ["Brillant vs E.N.O.S.", "cc:sword"], ebs: ["Brillant vs Stockfish", "cc:pin"], ebd: ["Duo vs Stockfish 19", "cc:skewer"], x4a: ["Arène ×4", "cc:fourway"], x4b: ["Arène 2v2", "cc:fourway"], nasko: ["Nasko"], vinasko: ["Vinymo & Nasko", "img/bots/vinasko.png"], lelex: ["Lelex"], penoire: ["Pénoire"], naskurieux: ["Naskurieux"], ghorghor: ["GhorGhor"], naskolit: ["Naskolit"], jester: ["Le Jester"] };
       // TOUT est un bot : on range par FAMILLES (pas une catégorie « Bots ») — les bots inventés pour E.N.O.S., les LÉGENDES (ordis surpuissants), puis les autres
       const RBI = (c) => (E.botRoster ? E.botRoster.list.filter((b) => b.cat === c).map((b) => b.id) : []), LEG_R = ["r_mittens", "r_pal_9000", "r_skyweb", "r_chessgpt"];
-      const DFG = [["Bots E.N.O.S.", ["brillant", "enos", "raph", "nasko", "lelex", "penoire", "naskurieux", "ghorghor", "naskolit", "jester"]],
+      const DFG = [["Bots E.N.O.S.", ["brillant", "enos", "vinasko", "raph", "nasko", "lelex", "penoire", "naskurieux", "ghorghor", "naskolit", "jester"]],
         ["Légendes", ["boss", "drawfish", "obsidian", "plenty", "caissa", "viridithas", "lc0", "berserk", "ethereal", "koivisto", ...LEG_R]],
         ["Joueurs pro", RBI("pro")], ["Streamers", RBI("str")], ["Célébrités", RBI("cel")], ["IA", ["claude", "gpt", "gemini", "deepseek", "maia1100", "maia1500", "maia1900"]],
         ["Débutants", RBI("deb")], ["Intermédiaires", RBI("int")], ["Avancés", RBI("adv")], ["Maîtres", RBI("mai")],
@@ -169,6 +171,7 @@
         else if (id === "speedrun") body = `<label class="fld">Niveau du bot</label><select id="su-elo" class="sel">${ELOS.map((e) => `<option value="${e}" ${e === elo ? "selected" : ""}>Bot ${e} Elo</option>`).join("")}</select>`;
         else if (id === "titans") body = `<p class="muted" style="line-height:1.5">E.N.O.S. contre ETO, commenté en direct.</p>`;
         else if (id === "penoire") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">La version <b>pénoire</b> de Nasko : <b>2500 Elo</b>, il <b style="color:#1acfd6">cherche chaque sacrifice brillant !!</b> comme ETO, ne répète jamais et ne t'épargne pas… Il a toujours un mot pour toi à la fin.</p>` + colorSeg;
+        else if (id === "vinasko") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5"><b style="color:#5aa8ff">Vinymo</b> et <b style="color:#ff6378">Nasko</b> jouent <b>à deux</b>, à <b>3320 Elo</b>, et <b>réfléchissent à voix haute</b> : l'un propose un coup, l'autre le démonte (« bah non, regarde… ») et trouve mieux. Tu entends tout. Leurs voix se coupent dans Réglages → « Voix des bots aux échecs ».</p>` + colorSeg;
         else if (id === "naskurieux") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">L'agent <b>Naskurieux</b> est <b>Grand Maître</b>… mais il démarre à <b>1 Elo</b>. À chaque <b>imprécision, erreur ou gaffe</b> de ton adversaire il gagne <b style="color:#1acfd6">+200 Elo</b>, et autant <b>chaque fois qu'il joue lui-même le meilleur coup</b>. Il joue de mieux en mieux : ne lui fais aucun cadeau.</p>` + colorSeg;
         else if (id === "naskolit") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5"><b>Naskolit</b> dort… et pourtant il est <b>Grand Maître à 3200 Elo</b>. Mais il <b>perd 100 Elo</b> à chaque imprécision (ou pire) qu'il commet, et à chaque fois que <b>tu trouves le meilleur coup</b>. Il ne dit pas un mot.</p>` + colorSeg;
         else if (id === "jester") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">Le <b>Jester</b> lance une <b>roue</b> avant son premier coup puis tous les <b>10 coups</b> : elle lui attribue un Elo au hasard entre <b>1 et 3200</b>, et il joue à ce niveau jusqu'au prochain tour de roue.</p>` + colorSeg;
@@ -443,7 +446,10 @@
         if (p.wheel && own % every === 0 && p.lastSpin !== own) { await spinWheel(p, turn, own); if (!g || tok !== g.token) return; }          // la roue du Jester
         let mv; const etoThinks = p.talk === "eto" && E.etoMind && E.etoMind.el, fen0 = g.fen;
         if (etoThinks) { try { const r = await L.analyse(fen0, { multipv: 5, movetime: 450 }); if (tok !== g.token) return; E.etoMind.show(fen0, r.lines); } catch (e) { /* pas d'idées affichées */ } }
-        try { mv = await botMove(g.fen, p, g.duoTurn - 1); } catch (e) { g.busy = false; return status("✕ " + e.message); }
+        try {
+          if (p.kind === "vn" && E.duo) { const tc = g.tcMs ? g.tcMs(turn) / 1000 : 1; mv = await E.duo.move({ fen: g.fen, I: g.talk && g.talk[turn], nodraw, tcf: tc, clock: g.clk ? g.clk[turn] : null, alive: () => !!g && tok === g.token && !g.over }); }   // Vinymo & Nasko : ils en discutent à voix haute, puis jouent
+          else mv = await botMove(g.fen, p, g.duoTurn - 1);
+        } catch (e) { g.busy = false; return status("✕ " + e.message); }
         if (tok !== g.token) return;
         if (etoThinks) { try { await E.etoMind.decide(fen0, mv.uci); } catch (e) { /* animation facultative */ } if (tok !== g.token) return; }
         await commit(mv.uci, mv, tok);
