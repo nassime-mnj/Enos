@@ -1,0 +1,108 @@
+"use strict";
+// LA VOIX D'E.N.O.S. POUR LE BILAN ET SES ROASTS, ET SON APPARITION SUR LE CÔTÉ DE L'ÉCRAN.
+//   E.enosVoice : choisit une phrase d'une catégorie (js/review_lines.js) sans se répéter tant que la catégorie n'est pas épuisée, et la DIT.
+//     Trois réglages (Réglages › E.N.O.S., clé « review.voice ») :
+//       « rec »  phrases enregistrées (défaut) : seules les phrases fixes déjà enregistrées sont dites — aucun coût ;
+//       « live » en direct : une phrase sans enregistrement (l'explication d'un coup) est générée avec la clé ElevenLabs de l'application, puis GARDÉE
+//                sur l'appareil (IndexedDB) : la même phrase n'est jamais générée deux fois ;
+//       « off »  muet (le texte reste).
+//   E.enosPeek.run : pendant une partie contre UN AUTRE bot, quand le joueur gaffe ou fait pat, E.N.O.S. glisse depuis le bord droit, regarde la case,
+//     regarde le joueur, refait l'aller-retour, puis parle. Le jugement du coup n'est révélé qu'à ce moment-là (onReveal).
+(() => {
+  const E = window.ENOS, esc = E.esc, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const LINES = () => window.ENOS_REVIEW_LINES || {};
+  const V = (E.enosVoice = {});
+  V.mode = () => { const m = E.settings.get("review.voice", "rec"); return m === "live" || m === "off" ? m : "rec"; };
+  V.roast = () => E.settings.get("review.roast", true) !== false;
+  V.peekOn = () => E.settings.get("review.peek", true) !== false;
+
+  /** une phrase de la catégorie, sans répétition : chaque catégorie a son sac, vidé puis rebattu (gardé d'une partie à l'autre) */
+  V.pick = (cat) => {
+    const all = LINES()[cat] || []; if (!all.length) return "";
+    const bags = E.settings.get("review.bags", {}) || {}; let bag = (bags[cat] || []).filter((i) => i < all.length);
+    if (!bag.length) { bag = all.map((_, i) => i); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+      const last = (bags._last || {})[cat]; if (bag.length > 1 && bag[bag.length - 1] === last) [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]]; }      // sac rebattu : jamais la même phrase deux fois de suite
+    const i = bag.pop(); bags[cat] = bag; (bags._last = bags._last || {})[cat] = i; E.settings.set("review.bags", bags); return all[i];
+  };
+
+  // ------------------------------------------------------------------ cache des phrases générées en direct (une phrase = une génération, pour toujours)
+  const hash = (s) => { let a = 2166136261, b = 5381; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = (Math.imul(b, 33) + c) | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length.toString(36); };
+  let dbP = null;
+  const db = () => dbP || (dbP = new Promise((res) => { try { const r = indexedDB.open("enos_tts", 1); r.onupgradeneeded = () => r.result.createObjectStore("v"); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }));
+  const idb = async (mode, fn) => { const d = await db(); if (!d) return null; return new Promise((res) => { try { const t = d.transaction("v", mode), q = fn(t.objectStore("v")); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (e) { res(null); } }); };
+  V.cacheCount = async () => (await idb("readonly", (s) => s.count())) || 0;
+  V.cacheClear = async () => idb("readwrite", (s) => s.clear());
+  async function liveBytes(text) {
+    const k = hash(text), hit = await idb("readonly", (s) => s.get(k)); if (hit) return hit;
+    const N = E.native, id = E.settings.get("voice_enos", ""); if (!N || !N.fetch || !N.vault || !N.vault.has("eleven_enos") || !id) return null;
+    const P = (E.ai && E.ai.PERSONAS && E.ai.PERSONAS.enos) || { model: "eleven_multilingual_v2", voice: { stability: 0.5, similarity_boost: 0.75, style: 0.2, speed: 1.05 } };
+    const r = await N.fetch({ provider: "eleven_enos", path: `/v1/text-to-speech/${encodeURIComponent(id)}?output_format=mp3_44100_64`, method: "POST", bin: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 400), model_id: P.model, voice_settings: P.voice }) });
+    if (r.status !== 200 || !r.bytes || r.bytes.length < 500) { if ((r.status === 401 || r.status === 402) && E.ui) E.ui.toast("ElevenLabs : clé refusée ou crédits épuisés. Voix en direct coupée.", "warn"); return null; }
+    await idb("readwrite", (s) => s.put(r.bytes, k)); return r.bytes;
+  }
+
+  // ------------------------------------------------------------------ dire une phrase (une seule voix à la fois ; résout quand elle est finie)
+  let audio = null, turn = 0;
+  V.stop = () => { turn++; if (audio) { try { audio.pause(); } catch (e) { /* déjà arrêté */ } audio = null; } };
+  /** dit `text`. o.live : autorise la génération en direct si la phrase n'est pas enregistrée. -> true si un son a été joué */
+  V.say = async (text, o) => {
+    if (!text || V.mode() === "off") return false; const my = ++turn; if (audio) { try { audio.pause(); } catch (e) { /* rien */ } audio = null; }
+    let url = "", tmp = false;
+    try {
+      const name = E.botVoice && E.botVoice.name("enos", text);
+      if (name) url = await E.botVoice.url(name, "enos");
+      else if (o && o.live && V.mode() === "live") { const b = await liveBytes(text); if (b) { url = URL.createObjectURL(new Blob([b], { type: "audio/mpeg" })); tmp = true; } }
+    } catch (e) { url = ""; }
+    if (!url || my !== turn) return false;
+    return new Promise((res) => {
+      const a = (audio = new Audio(url)); let done = false; const end = (ok) => { if (done) return; done = true; if (tmp) setTimeout(() => URL.revokeObjectURL(url), 500); if (audio === a) audio = null; res(ok); };
+      a.onended = () => end(true); a.onerror = () => end(false); a.volume = 1;
+      const guard = setTimeout(() => end(true), 900 + text.length * 95); a.addEventListener("ended", () => clearTimeout(guard));
+      const pr = a.play(); if (pr && pr.catch) pr.catch(() => { clearTimeout(guard); end(false); });
+      const chk = setInterval(() => { if (my !== turn) { clearInterval(chk); clearTimeout(guard); end(false); } else if (done) clearInterval(chk); }, 120);
+    });
+  };
+  /** catégorie du roast pour une gaffe : kind = hang | mate_allowed | mate_missed | stalemate | miss | mistake | blunder ; piece = q r b n */
+  V.roastCat = (kind, piece) => (kind === "hang" && LINES()["roast_hang_" + piece] ? "roast_hang_" + piece : kind === "mate_allowed" ? "roast_mate_allowed" : kind === "mate_missed" ? "roast_mate_missed" : kind === "stalemate" ? "roast_stalemate" : kind === "miss" ? "roast_miss" : kind === "mistake" ? "roast_mistake" : "roast_blunder");
+
+  // ------------------------------------------------------------------ E.N.O.S. passe la tête par le bord droit de l'écran
+  const P = (E.enosPeek = { busy: false, n: 0 });
+  /**
+   * o : { board (élément du plateau), sq (case à regarder), kind, piece, detail (texte : ce que le coup permet), onReveal() (révéler le jugement du coup) }
+   * Résout quand il a fini de parler (il repart ensuite tout seul).
+   */
+  P.run = async (o) => {
+    if (P.busy || !o || !o.board) { if (o && o.onReveal) o.onReveal(); return false; }
+    P.busy = true; P.n++;
+    const A = E.animIcons, bd = o.board.getBoundingClientRect(), calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const box = document.createElement("div"); box.id = "enos-peek"; box.className = "peek"; box.setAttribute("aria-live", "polite");
+    // à hauteur de la case qu'il vient voir ; si cette case est sous lui (colonnes de droite), il se place juste au-dessus ou au-dessous pour ne pas la cacher
+    const s0 = o.sq && o.board.querySelector(`[data-sq="${o.sq}"]`), r0 = s0 ? s0.getBoundingClientRect() : null;
+    const under = r0 && r0.right > window.innerWidth - 96, y = !r0 ? bd.top + bd.height * 0.18 : under ? (r0.top - 124 >= bd.top - 60 ? r0.top - 124 : r0.bottom + 12) : r0.top + r0.height / 2 - 56;
+    box.style.top = Math.max(8, Math.min(window.innerHeight - 130, y)) + "px";
+    box.innerHTML = `<div class="peek-bub" hidden><b></b><small></small></div><div class="peek-av">${A ? A.canvas("enos", "peek-eye") : '<img class="peek-eye" src="img/bots/enos.png" alt="">'}</div>`;
+    document.body.appendChild(box); if (A && A.start) A.start();
+    const eye = box.querySelector(".peek-eye"), bub = box.querySelector(".peek-bub");
+    const sqEl = o.sq && o.board.querySelector(`[data-sq="${o.sq}"]`), r = sqEl ? sqEl.getBoundingClientRect() : bd;
+    const at = () => { if (A && A.look) A.look(eye, r.left + r.width / 2, r.top + r.height / 2); if (sqEl) { sqEl.classList.add("peeked"); } };
+    const you = () => { if (A && A.look) A.look(eye, null); };                     // regard droit devant : vers le joueur
+    let revealed = false; const reveal = () => { if (revealed) return; revealed = true; try { if (o.onReveal) o.onReveal(); } catch (e) { /* le jugement s'affichera au prochain rendu */ } };
+    try {
+      await sleep(calm ? 100 : 420);                                              // le silence avant le verdict
+      box.classList.add("in"); E.vibrate && E.vibrate(10); await sleep(calm ? 150 : 480);
+      at(); await sleep(calm ? 300 : 900); you(); await sleep(calm ? 250 : 720); at(); await sleep(calm ? 200 : 470); you(); await sleep(calm ? 200 : 520);
+      reveal();
+      const line = V.roast() ? V.pick(V.roastCat(o.kind, o.piece)) : "";
+      const intro = V.roast() && P.n > 1 && Math.random() < 0.25 ? V.pick("peek_in") : "";
+      bub.querySelector("b").textContent = intro || line || (o.kind === "stalemate" ? "Pat." : "Gaffe."); bub.querySelector("small").textContent = o.detail || ""; bub.hidden = false; box.classList.add("talk");
+      if (A && A.mood) A.mood(eye, "talk", 2600);
+      if (intro) { const ok = await V.say(intro); if (!ok) await sleep(1300); bub.querySelector("b").textContent = line; bub.classList.remove("pop"); void bub.offsetWidth; bub.classList.add("pop"); }
+      const spoke = line ? await V.say(line) : false;
+      await sleep(spoke ? 650 : Math.min(4200, 1500 + (line.length + (o.detail || "").length) * 38));
+    } catch (e) { /* jamais bloquant */ }
+    reveal();
+    if (sqEl) sqEl.classList.remove("peeked");
+    box.classList.remove("in", "talk"); box.classList.add("out"); setTimeout(() => box.remove(), 520);
+    P.busy = false; return true;
+  };
+})();
