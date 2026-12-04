@@ -517,6 +517,119 @@ def build(ids: list | None = None) -> int:
     return 1 if bad else 0
 
 
+# ------------------------------------------------------------------ terminal Linux simulé (Code Academy)
+# Le terminal (static/academy/linux.js) gère lui-même les fichiers et la navigation ; seules les commandes qui compilent
+# ou lancent un programme passent ici. Le dossier personnel virtuel est recopié dans tmp/linux_home (le seul dossier
+# exclu de l'antivirus : aucun programme compilé ne doit tourner ailleurs), la commande y est lancée par le bash de MSYS2,
+# puis l'état du dossier (fichiers texte, binaires) est renvoyé au terminal, qui le prend comme nouvelle vérité.
+TERM_MAX_TEXT = 200_000
+TERM_PRELUDE = r"""
+# comme sous Linux : sans -o, gcc produit a.out (MSYS2 produirait a.exe)
+_out() { for a in "$@"; do case "$a" in -o|-o*|-c|-E|-S|--version|-v|--help) return 1;; esac; done; return 0; }
+gcc() { if _out "$@"; then command gcc "$@" -o a.out; else command gcc "$@"; fi; }
+cc() { gcc "$@"; }
+export -f _out gcc cc 2>/dev/null
+"""
+
+
+def _term_rel(p: str) -> str | None:
+    p = str(p).replace("\\", "/").strip("/")
+    if not p or ":" in p or "\x00" in p or any(x in ("", ".", "..") for x in p.split("/")):
+        return None
+    return p
+
+
+def _term_snapshot(base: str) -> dict:
+    files, bins, dirs = {}, {}, []
+    for root, ds, fs in os.walk(base):
+        rel = os.path.relpath(root, base).replace("\\", "/")
+        rel = "" if rel == "." else rel + "/"
+        for d in ds:
+            dirs.append(rel + d)
+        for f in fs:
+            full = os.path.join(root, f)
+            name = rel + (f[:-4] if f.endswith(".exe") else f)
+            try:
+                size = os.path.getsize(full)
+                if size <= TERM_MAX_TEXT:
+                    with open(full, "rb") as fh:
+                        b = fh.read()
+                    if b"\x00" not in b:
+                        try:
+                            files[name] = b.decode("utf-8")
+                            continue
+                        except UnicodeDecodeError:
+                            pass
+                bins[name] = {"size": size, "exe": f.endswith(".exe") or f in ("a.out",)}
+            except OSError:
+                continue
+    return {"files": files, "bins": bins, "dirs": sorted(dirs)}
+
+
+def term_run(files: dict, dirs: list, bins: list, cwd: str, cmd: str) -> dict:
+    if not isinstance(files, dict) or not isinstance(dirs, list) or not isinstance(bins, list):
+        return {"error": "état invalide"}
+    cmd = str(cmd)[:2000]
+    base = os.path.join(_work(), "linux_home")
+    os.makedirs(base, exist_ok=True)
+    want_f = {}
+    for k, v in files.items():
+        r = _term_rel(k)
+        if r:
+            want_f[r] = str(v)[:TERM_MAX_TEXT]
+    want_d = {r for r in (_term_rel(d) for d in dirs) if r}
+    keep_b = {r for r in (_term_rel(b) for b in bins) if r}
+    # 1. ce qui a disparu côté terminal disparaît du disque
+    for root, ds, fs in os.walk(base, topdown=False):
+        rel = os.path.relpath(root, base).replace("\\", "/")
+        rel = "" if rel == "." else rel + "/"
+        for f in fs:
+            name = rel + (f[:-4] if f.endswith(".exe") else f)
+            if not (name in want_f or name in keep_b):
+                try:
+                    os.remove(os.path.join(root, f))
+                except OSError:
+                    pass
+        for d in ds:
+            if (rel + d) not in want_d:
+                try:
+                    os.rmdir(os.path.join(root, d))
+                except OSError:
+                    pass
+    # 2. dossiers et fichiers texte du terminal
+    for d in want_d:
+        os.makedirs(os.path.join(base, *d.split("/")), exist_ok=True)
+    for r, text in want_f.items():
+        full = os.path.join(base, *r.split("/"))
+        try:
+            with open(full, "rb") as fh:
+                same = fh.read() == text.encode("utf-8")
+        except OSError:
+            same = False
+        if not same:  # ne pas toucher aux dates : make se fie aux dates de modification
+            _write(full, text)
+    c = _term_rel(cwd) if cwd else ""
+    if c is None or (c and not os.path.isdir(os.path.join(base, *c.split("/")))):
+        c = ""
+    run_dir = os.path.join(base, *c.split("/")) if c else base
+    # le script vit dans tmp/ (à côté du dossier personnel) : il n'apparaît pas dans les « ls » de l'élève
+    script = (f'export HOME="$(cygpath -u {_q(base)})"\ncd "$(cygpath -u {_q(run_dir)})" || exit 1\n'
+              + TERM_PRELUDE + "\n" + cmd + "\n")
+    r = _bash(script, _work(), 20)
+    snap = _term_snapshot(base)
+    # l'élève est dans « /home/eleve » : on cache le vrai chemin Windows dans les sorties
+    unix = "/" + base[0].lower() + base[2:].replace("\\", "/")
+    work = _work()
+    wunix = "/" + work[0].lower() + work[2:].replace("\\", "/")
+
+    def hide(t: str) -> str:
+        t = re.sub(r"_run\.sh: line \d+: ", "bash: ", t)
+        t = re.sub(r"bash: +\d+ (Segmentation fault|Aborted|Floating point exception)[^\n]*", r"\1 (core dumped)", t)
+        t = re.sub(r"^\[New Thread [^\n]*\n", "", t, flags=re.M)  # bruit propre à gdb sous Windows
+        return t.replace(unix, "/home/eleve").replace(base, "/home/eleve").replace(base.replace("\\", "/"), "/home/eleve").replace(wunix, "/tmp")
+    return {"out": hide(r["out"][:MAX_OUT]), "err": hide(r["err"][:MAX_OUT]), "code": r["code"], "timeout": r["timeout"], **snap}
+
+
 # ------------------------------------------------------------------ API (utilisée par nasko_server et par le serveur autonome)
 _cat: dict = {"m": 0.0, "v": None}
 
@@ -540,7 +653,13 @@ def catalog() -> dict:
         x["tests"] = [{"name": t.get("name", ""), "cmd": t.get("cmd", "")} for t in e.get("tests", [])]
         x["pdf"] = os.path.isfile(_pdf_path(e))
         pub.append(x)
-    return {"tools": tools(), "cflags": CFLAGS, "exercises": pub}
+    # pack facultatif « Pari » (exos parié pour un examen + guide express), privé comme le reste : data/pari.json
+    try:
+        with open(os.path.join(HOME, "data", "pari.json"), encoding="utf-8") as fh:
+            pari = json.load(fh)
+    except (OSError, ValueError):
+        pari = None
+    return {"tools": tools(), "cflags": CFLAGS, "exercises": pub, "pari": pari}
 
 
 def _find(ex_id: str) -> dict | None:
@@ -644,6 +763,8 @@ def serve(port: int = 8822) -> None:
                 return self._send(200, clang_format(b.get("files") or {}))
             if p == "/api/academy/piscine/pdf":
                 return self._send(200, open_pdf(b.get("id", "")))
+            if p == "/api/academy/linux/run":
+                return self._send(200, term_run(b.get("files") or {}, b.get("dirs") or [], b.get("bins") or [], str(b.get("cwd", "")), str(b.get("cmd", ""))))
             return self._send(404, {"detail": "introuvable"})
 
         def log_message(self, *a):

@@ -6582,6 +6582,13 @@ async def academy_piscine_format(request: Request):
     return await asyncio.to_thread(nasko_piscine.clang_format, f)
 
 
+@app.post("/api/academy/linux/run", dependencies=_LOCAL)
+async def academy_linux_run(request: Request):
+    """Terminal Linux simulé de la Code Academy : compile / lance dans le dossier de travail de la Piscine (voir nasko_piscine.term_run)."""
+    b = await request.json()
+    return await asyncio.to_thread(nasko_piscine.term_run, b.get("files") or {}, b.get("dirs") or [], b.get("bins") or [], str(b.get("cwd", "")), str(b.get("cmd", "")))
+
+
 @app.post("/api/academy/piscine/pdf", dependencies=_LOCAL)
 async def academy_piscine_pdf(request: Request):
     b = await request.json()
