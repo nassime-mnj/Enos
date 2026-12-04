@@ -21,6 +21,11 @@
     { id: "lelex", t: "🎭 Lelex", s: "Le bot qui joue comme Lepoissonsteve80", human: true, style: true },
     { id: "penoire", t: "🎭 Nasko (pénoire)", s: "2500 Elo · chasseur de brillants !!", human: true },
     { id: "vinasko", t: "🎙 Vinymo & Nasko", s: "3320 Elo · ils réfléchissent à voix haute", human: true },
+    { id: "void", t: "🌑 V.O.I.D.", s: "2000 Elo · ses pièces sont invisibles", human: true },
+    { id: "mira", t: "🪞 M.I.R.A.", s: "2200 Elo · copie tes coups en miroir", human: true },
+    { id: "tik", t: "⏱ T.I.K.", s: "1900 Elo · 10 s par coup, sinon il joue pour toi", human: true },
+    { id: "axel", t: "🚀 A.X.E.L.", s: "400 Elo… +100 à chaque coup", human: true },
+    { id: "karma", t: "☯ K.A.R.M.A.", s: "joue aussi bien que toi, coup par coup", human: true },
     { id: "naskurieux", t: "🕶 Naskurieux", s: "GM à 1 Elo · +200 Elo par erreur adverse ou meilleur coup", human: true },
     ...(E.aiBots ? E.aiBots.ids.map((id) => ({ id, t: (E.aiBots.def[id].player ? "♟ " : "🤖 ") + E.aiBots.def[id].name, s: E.aiBots.def[id].elo + " Elo · " + E.aiBots.def[id].tag, human: true, style: true, ai: true })) : []),
     { id: "roster", t: "🎭 Bots (" + (E.botRoster ? E.botRoster.list.length : 0) + ")", s: "De 1 Elo à Magnus Carlsen · par catégorie", human: true },
@@ -71,6 +76,11 @@
         enos: () => ({ kind: "sf", elo: (E.TOP_ELO || 3650), power: 100, top: true, hunt: true, name: "E.N.O.S.", talk: "enos" }),
         stockfish: () => ({ kind: "sf", elo: 3650, power: 100, pure: true, name: "Stockfish 19" }),
         naskurieux: () => ({ kind: "sf", elo: 1, name: "Naskurieux", talk: "naskurieux", title: "GM", gain: true }),       // GM à 1 Elo : +200 à chaque inexactitude / erreur / gaffe de l'adversaire
+        void: () => ({ kind: "sf", elo: 2000, name: "V.O.I.D.", talk: "void", title: "MI", fog: true }),                 // BOTS MAISON (js/house_bots.js) : brouillard de guerre
+        mira: () => ({ kind: "mira", elo: 2200, name: "M.I.R.A.", talk: "mira", title: "MI" }),                            // miroir
+        tik: () => ({ kind: "sf", elo: 1900, name: "T.I.K.", talk: "tik", tik: 10 }),                                      // 10 s par coup pour l'adversaire
+        axel: () => ({ kind: "sf", elo: 400, name: "A.X.E.L.", talk: "axel", axel: true }),                                // +100 Elo par coup joué (jusqu'à 3600)
+        karma: () => ({ kind: "karma", elo: 1500, name: "K.A.R.M.A.", talk: "karma" }),                                    // perd autant que ton dernier coup t'a fait perdre
         vinasko: () => ({ kind: "vn", elo: 3320, name: "Vinymo & Nasko", talk: "vinasko", title: "GM" }),                // deux voix qui discutent chaque coup à voix haute (js/duo.js)
         naskolit: () => ({ kind: "sf", elo: 3200, name: "Naskolit", talk: "naskolit", title: "GM", lose: true }),             // GM à 3200 Elo : -100 à chaque imprécision (ou pire) de sa part et à chaque meilleur coup de l'adversaire ; il ne parle pas
         jester: () => ({ kind: "sf", elo: 1600, name: "Le Jester", talk: "jester", wheel: true }),
@@ -80,19 +90,27 @@
       (E.aiBots ? E.aiBots.ids : []).forEach((id) => { FIGHT[id] = () => ({ kind: "style", style: id, elo: eloOf(id), name: E.aiBots.def[id].name, talk: id }); });
       const RB = E.botRoster ? E.botRoster.list.filter((b) => !b.link) : [];                // échelle des 85 bots (les adaptatifs prennent ton niveau à chaque partie)
       RB.forEach((b) => { FIGHT[b.id] = () => { const e = b.adapt ? E.botRoster.adaptElo() : b.real || b.elo; return { kind: b.witty ? "witty" : "style", style: b.id, elo: e, name: b.name, talk: b.id, roster: b.id, ...(b.adapt ? { skill: E.botRoster.skillOf(e) } : {}) }; }; });
-      const FIGHT_HUMAN = ["nasko", "lelex", "penoire", "vinasko", "naskurieux", "ghorghor", "naskolit", "jester", "raph", ...(E.aiBots ? E.aiBots.ids : []), ...RB.map((b) => b.id)];
+      const FIGHT_HUMAN = ["nasko", "lelex", "penoire", "vinasko", "void", "mira", "tik", "axel", "karma", "naskurieux", "ghorghor", "naskolit", "jester", "raph", ...(E.aiBots ? E.aiBots.ids : []), ...RB.map((b) => b.id)];
       const tt = (p) => (E.botChat && p && p.elo ? E.botChat.titleOf(p.elo, p.title) : "");
       const tbadge = (p) => (E.botChat ? E.botChat.badge(tt(p)) : "");
-      const FIGHT_NAMES = { ...Object.fromEntries((E.aiBots ? E.aiBots.ids : []).map((id) => [id, E.aiBots.def[id].name])), ...Object.fromEntries(RB.map((b) => [b.id, b.name])), nasko: "Nasko", penoire: "Nasko (pénoire)", vinasko: "Vinymo & Nasko", lelex: "Lelex", ghorghor: "GhorGhor", naskurieux: "Naskurieux", naskolit: "Naskolit", jester: "Le Jester", eto: "ETO", enos: "E.N.O.S.", stockfish: "Stockfish" };
+      const FIGHT_NAMES = { ...Object.fromEntries((E.aiBots ? E.aiBots.ids : []).map((id) => [id, E.aiBots.def[id].name])), ...Object.fromEntries(RB.map((b) => [b.id, b.name])), nasko: "Nasko", penoire: "Nasko (pénoire)", vinasko: "Vinymo & Nasko", void: "V.O.I.D.", mira: "M.I.R.A.", tik: "T.I.K.", axel: "A.X.E.L.", karma: "K.A.R.M.A.", lelex: "Lelex", ghorghor: "GhorGhor", naskurieux: "Naskurieux", naskolit: "Naskolit", jester: "Le Jester", eto: "ETO", enos: "E.N.O.S.", stockfish: "Stockfish" };
       const PRESETS = [["nasko", "penoire", "Nasko vs Pénoire"], ["lelex", "eto", "Lelex vs ETO"], ["penoire", "eto", "Pénoire vs ETO"], ["lelex", "penoire", "Lelex vs Pénoire"], ["nasko", "lelex", "Nasko vs Lelex"],
         ["penoire", "enos", "Pénoire vs E.N.O.S."], ["naskurieux", "penoire", "Naskurieux vs Pénoire"], ["naskolit", "penoire", "Naskolit vs Pénoire"], ["jester", "eto", "Le Jester vs ETO"], ["jester", "naskolit", "Le Jester vs Naskolit"], ["ghorghor", "eto", "GhorGhor vs ETO"], ["ghorghor", "nasko", "GhorGhor vs Nasko"], ["nasko", "nasko", "Nasko vs Nasko"], ["penoire", "penoire", "Pénoire vs Pénoire"], ["eto", "stockfish", "ETO vs Stockfish 19"]];
 
       // ---- accueil : sections, icônes + noms (les détails de chaque défi sont dans sa feuille de réglage)
       const AIIDS = E.aiBots ? E.aiBots.ids : [], botImg = (id) => (E.botChat && E.botChat.bots[id] && E.botChat.bots[id].img) || "";
-      const DFN = { raph: ["Raph", "img/bots/raph.png"], brillant: ["ETO", "img/bots/eto.png"], enos: ["E.N.O.S.", "img/bots/enos.png"], coach: ["Cours avec ETO", "cc:knight_w"], boss: ["Stockfish 19", "img/bots/stockfish.png"], teams: ["Équipes", "cc:users"], speedrun: ["Speedrun", "cc:blitz"], titans: ["Choc des Titans", "cc:fork"], combat: ["Combat de bots", "cc:handshake"], ebe: ["Brillant vs E.N.O.S.", "cc:sword"], ebs: ["Brillant vs Stockfish", "cc:pin"], ebd: ["Duo vs Stockfish 19", "cc:skewer"], x4a: ["Arène ×4", "cc:fourway"], x4b: ["Arène 2v2", "cc:fourway"], nasko: ["Nasko"], vinasko: ["Vinymo & Nasko", "img/bots/vinasko.png"], lelex: ["Lelex"], penoire: ["Pénoire"], naskurieux: ["Naskurieux"], ghorghor: ["GhorGhor"], naskolit: ["Naskolit"], jester: ["Le Jester"] };
+      const DFN = { raph: ["Raph", "img/bots/raph.png"], brillant: ["ETO", "img/bots/eto.png"], enos: ["E.N.O.S.", "img/bots/enos.png"], coach: ["Cours avec ETO", "cc:knight_w"], boss: ["Stockfish 19", "img/bots/stockfish.png"], teams: ["Équipes", "cc:users"], speedrun: ["Speedrun", "cc:blitz"], titans: ["Choc des Titans", "cc:fork"], combat: ["Combat de bots", "cc:handshake"], ebe: ["Brillant vs E.N.O.S.", "cc:sword"], ebs: ["Brillant vs Stockfish", "cc:pin"], ebd: ["Duo vs Stockfish 19", "cc:skewer"], x4a: ["Arène ×4", "cc:fourway"], x4b: ["Arène 2v2", "cc:fourway"], nasko: ["Nasko"], vinasko: ["Vinymo & Nasko", "img/bots/vinasko.png"], void: ["V.O.I.D.", "img/bots/void.png"], mira: ["M.I.R.A.", "img/bots/mira.png"], tik: ["T.I.K.", "img/bots/tik.png"], axel: ["A.X.E.L.", "img/bots/axel.png"], karma: ["K.A.R.M.A.", "img/bots/karma.png"], lelex: ["Lelex"], penoire: ["Pénoire"], naskurieux: ["Naskurieux"], ghorghor: ["GhorGhor"], naskolit: ["Naskolit"], jester: ["Le Jester"] };
       // TOUT est un bot : on range par FAMILLES (pas une catégorie « Bots ») — les bots inventés pour E.N.O.S., les LÉGENDES (ordis surpuissants), puis les autres
       const RBI = (c) => (E.botRoster ? E.botRoster.list.filter((b) => b.cat === c).map((b) => b.id) : []), LEG_R = ["r_mittens", "r_pal_9000", "r_skyweb", "r_chessgpt"];
-      const DFG = [["Bots E.N.O.S.", ["brillant", "enos", "vinasko", "raph", "nasko", "lelex", "penoire", "naskurieux", "ghorghor", "naskolit", "jester"]],
+      // règles des bots maison, affichées dans leur fiche (js/house_bots.js)
+      const HOUSE = {
+        void: "<b style=\"color:#a58cff\">V.O.I.D.</b> joue dans le <b>brouillard</b> : ses pièces sont <b>invisibles</b>. Tu ne vois que son roi, la dernière pièce qu'il a bougée, celles qui te mettent en échec… et celles que <b>tes pièces peuvent prendre</b>. Ses coups sont masqués jusqu'à la fin. 2000 Elo.",
+        mira: "<b style=\"color:#d9e4ff\">M.I.R.A.</b> est un <b>miroir</b> : elle rejoue <b>ton coup en symétrie</b> (e4 → e5, Cf3 → Cf6…) tant que le reflet ne lui coûte pas plus de 0,8 pion. Sinon, elle <b>casse le miroir</b> et joue pour gagner. 2200 Elo.",
+        tik: "<b style=\"color:#ffb020\">T.I.K.</b> ne te laisse que <b>10 secondes par coup</b>. Si ton temps tombe, <b>c'est lui qui joue ton coup</b>… au hasard. 1900 Elo.",
+        axel: "<b style=\"color:#ff6378\">A.X.E.L.</b> commence à <b>400 Elo</b> et gagne <b>+100 Elo à chaque coup</b> qu'il joue, jusqu'à 3600. Gagne vite, ou il devient injouable.",
+        karma: "<b style=\"color:#3ddc97\">K.A.R.M.A.</b> joue <b>exactement aussi bien que toi</b> : après chacun de tes coups, il joue un coup qui lui coûte autant que le tien t'a coûté. Gaffe pour gaffe, brillant pour brillant.",
+      };
+      const DFG = [["Bots E.N.O.S.", ["brillant", "enos", "void", "mira", "tik", "axel", "karma", "vinasko", "raph", "nasko", "lelex", "penoire", "naskurieux", "ghorghor", "naskolit", "jester"]],
         ["Légendes", ["boss", "drawfish", "obsidian", "plenty", "caissa", "viridithas", "lc0", "berserk", "ethereal", "koivisto", ...LEG_R]],
         ["Joueurs pro", RBI("pro")], ["Streamers", RBI("str")], ["Célébrités", RBI("cel")], ["IA", ["claude", "gpt", "gemini", "deepseek", "maia1100", "maia1500", "maia1900"]],
         ["Débutants", RBI("deb")], ["Intermédiaires", RBI("int")], ["Avancés", RBI("adv")], ["Maîtres", RBI("mai")],
@@ -171,6 +189,7 @@
         else if (id === "speedrun") body = `<label class="fld">Niveau du bot</label><select id="su-elo" class="sel">${ELOS.map((e) => `<option value="${e}" ${e === elo ? "selected" : ""}>Bot ${e} Elo</option>`).join("")}</select>`;
         else if (id === "titans") body = `<p class="muted" style="line-height:1.5">E.N.O.S. contre ETO, commenté en direct.</p>`;
         else if (id === "penoire") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">La version <b>pénoire</b> de Nasko : <b>2500 Elo</b>, il <b style="color:#1acfd6">cherche chaque sacrifice brillant !!</b> comme ETO, ne répète jamais et ne t'épargne pas… Il a toujours un mot pour toi à la fin.</p>` + colorSeg;
+        else if (HOUSE[id]) body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">${HOUSE[id]}</p>` + colorSeg;
         else if (id === "vinasko") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5"><b style="color:#5aa8ff">Vinymo</b> et <b style="color:#ff6378">Nasko</b> jouent <b>à deux</b>, à <b>3320 Elo</b>, et <b>réfléchissent à voix haute</b> : l'un propose un coup, l'autre le démonte (« bah non, regarde… ») et trouve mieux. Tu entends tout. Leurs voix se coupent dans Réglages → « Voix des bots aux échecs ».</p>` + colorSeg;
         else if (id === "naskurieux") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">L'agent <b>Naskurieux</b> est <b>Grand Maître</b>… mais il démarre à <b>1 Elo</b>. À chaque <b>imprécision, erreur ou gaffe</b> de ton adversaire il gagne <b style="color:#1acfd6">+200 Elo</b>, et autant <b>chaque fois qu'il joue lui-même le meilleur coup</b>. Il joue de mieux en mieux : ne lui fais aucun cadeau.</p>` + colorSeg;
         else if (id === "naskolit") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5"><b>Naskolit</b> dort… et pourtant il est <b>Grand Maître à 3200 Elo</b>. Mais il <b>perd 100 Elo</b> à chaque imprécision (ou pire) qu'il commet, et à chaque fois que <b>tu trouves le meilleur coup</b>. Il ne dit pas un mot.</p>` + colorSeg;
@@ -354,7 +373,8 @@
       $("#df-back").onclick = backHome;
 
       function paint(anim) {
-        const pos = B.parse(g.fen), turn = pos.turn;
+        const pos = B.parse(g.fen), turn = pos.turn, fogC = fogSide();
+        if (fogC) { const vis = fogVisible(fogC); Object.keys(pos.m).forEach((sq) => { const pc = pos.m[sq]; if (pc && (pc === pc.toUpperCase()) === (fogC === "w") && !vis.has(sq)) delete pos.m[sq]; }); }   // V.O.I.D. : ses pièces cachées
         const targets = g.sel ? new Chess(g.fen).moves({ square: g.sel, verbose: true }).map((m) => m.to) : g.psel ? preTargets(g.psel) : [];
         B.render($("#df-board"), pos.m, { flip: g.flip, last: g.last, hint: g.hint, sel: g.sel, psel: g.psel || "", pre: g.pre ? [g.pre.from, g.pre.to] : null, targets, check: g.ch.in_check() ? B.kingSquare(pos.m, turn) : "", badge: (() => { const m = g.moves[g.moves.length - 1]; return m && m.uci && m.q && B.BADGES[m.q.key] ? { sq: m.uci.slice(2, 4), key: m.q.key, id: g.moves.length } : null; })(), end: g.ch.in_checkmate() ? { sq: B.kingSquare(pos.m, turn), id: g.moves.length } : null, onTap, anim });
         const strip = (c) => g.pl[c] && g.pl[c].void ? "" : g.teams ? `<span class="df-dot ${c}"></span><b style="font-size:13px">${g.teams[c].map((m) => (m === g.pl[c] && !g.over ? `<u>${esc(m.name)}</u>` : esc(m.name))).join(" + ")}</b><span class="df-br" title="Coups brillants">✦ ${g.brill[c]}</span>${g.clk ? `<span class="df-clk" data-c="${c}"></span>` : ""}` : `<span class="df-dot ${c}"></span>${tbadge(g.pl[c])}<b>${esc(sideName(c))}</b><small>${g.pl[c].elo ? g.pl[c].elo + " Elo" : ""}</small><span class="df-br" title="Coups brillants">✦ ${g.brill[c]}</span>${g.clk ? `<span class="df-clk" data-c="${c}"></span>` : ""}`;
@@ -363,7 +383,7 @@
         const w = Math.abs(g.evalW) >= 9000 ? (g.evalW > 0 ? 100 : 0) : B.winPct(g.evalW);
         $("#df-eval").style.setProperty("--w", (g.flip ? 100 - w : w) + "%");
         $("#df-evt").textContent = Math.abs(g.evalW) >= 9000 ? "MAT" : (g.evalW / 100 * (g.flip ? -1 : 1)).toFixed(1).replace(".", ",").replace(/^(\d)/, "+$1");
-        $("#df-moves").innerHTML = g.moves.map((m, i) => `<span style="${["brilliant", "blunder", "mistake", "miss"].includes(m.q.key) ? "color:" + COL[m.q.key] : ""}">${i % 2 === 0 ? (i / 2 + 1) + "." : ""}${esc(m.san)}${m.q.key === "brilliant" ? "!!" : m.q.key === "blunder" ? "??" : m.q.key === "mistake" ? "?" : m.q.key === "miss" ? " ✖" : m.q.key === "forced" ? " »" : ""}</span>`).join("");
+        $("#df-moves").innerHTML = g.moves.map((m, i) => `<span style="${["brilliant", "blunder", "mistake", "miss"].includes(m.q.key) ? "color:" + COL[m.q.key] : ""}">${i % 2 === 0 ? (i / 2 + 1) + "." : ""}${esc(fogC && m.color === fogC ? "?" : m.san)}${m.q.key === "brilliant" ? "!!" : m.q.key === "blunder" ? "??" : m.q.key === "mistake" ? "?" : m.q.key === "miss" ? " ✖" : m.q.key === "forced" ? " »" : ""}</span>`).join("");
         $("#df-moves").scrollLeft = 1e5;
       }
       const status = (t) => { $("#df-status").textContent = t; };
@@ -438,6 +458,7 @@
           status("Premove annulé (coup illégal)"); paint();
         }
         if (p.human && E.mind && g.mode.human && g.talk) { const bi = g.talk[turn === "w" ? "b" : "w"]; if (bi) E.mind.humanTurn(g, bi); }
+        if (p.human) { const foe = g.pl[turn === "w" ? "b" : "w"]; if (foe.tik && g.mode.human) setTimeout(() => { if (g && tok === g.token) startTik(tok, turn, foe.tik); }, 0); }
         if (p.human) { g.tTurn = performance.now(); status(g.teams ? (p.name === "Toi" ? "À toi de jouer" : "À " + p.name + " de jouer") + " · équipe " + (turn === "w" ? "Blancs" : "Noirs") : "À toi de jouer"); return; }
         if (p.void) { status(""); return; }                                       // personne en face : le silence
         if (g.paused) return;
@@ -452,6 +473,10 @@
         } catch (e) { g.busy = false; return status("✕ " + e.message); }
         if (tok !== g.token) return;
         if (etoThinks) { try { await E.etoMind.decide(fen0, mv.uci); } catch (e) { /* animation facultative */ } if (tok !== g.token) return; }
+        if (p.axel && p.elo < 3600) {                                                    // A.X.E.L. : +100 Elo par coup joué ; il le dit aux paliers
+          p.elo = Math.min(3600, p.elo + 100); const at = [1000, 2000, 3000, 3600].indexOf(p.elo), I = g.talk && g.talk[turn], up = (window.ENOS_BOT_LINES.axel || {}).axel_up;
+          if (at >= 0 && I && up && up[at]) I.tell(up[at]);
+        }
         await commit(mv.uci, mv, tok);
       }
       function overText() {
@@ -473,6 +498,8 @@
         const ch = new Chess(fen);
         if (p.kind === "style" && prof(p.style) && prof(p.style).draw) return drawMove(fen);       // Drawfish : la nulle est son but, la règle « pas de nulle par répétition » ne s'applique pas à lui
         if (p.kind === "style") { const r = await styleMove(fen, p); return { ...r, uci: await nodraw(fen, r.uci) }; }
+        if (p.kind === "mira") return miraMove(fen, p);
+        if (p.kind === "karma") return karmaMove(fen, p);
         if (p.kind === "penoire") {                                          // 2500 Elo, mais cherche le sacrifice brillant comme ETO
           const m = await K.etoMove(fen, { topMs: 500, sacMs: 800 });
           if (m.brilliant) { const u = await nodraw(fen, m.uci); return u === m.uci ? { uci: m.uci, brilliant: m.brilliant } : { uci: u }; }
@@ -498,6 +525,74 @@
         const r = await L.choose(fen, p.power || powerOfElo(er), g.seen, { pure: !!p.pure, ms: g.tcMs ? Math.min(p.power >= 100 ? 1000 : 9999, g.tcMs(ch.turn())) : p.power >= 100 ? 1000 : undefined });   // E.N.O.S. (pleine puissance) cherche lui aussi le coup brillant
         if (!r || !r.uci) throw new Error("Le moteur n'a pas répondu.");
         return { uci: r.uci, brilliant: r.brilliant ? { piece: r.brilliant.piece, cp: r.brilliant.cp, mate: r.brilliant.mate, line: [] } : undefined };
+      }
+
+      // ---- BOTS MAISON (js/house_bots.js)
+      const houseSay = (col, kind, prob) => { const I = g && g.talk && g.talk[col]; if (I && Math.random() < (prob == null ? 1 : prob)) I.say(kind, {}, true); };
+      const scoreOf = (l) => (l.mate != null ? (l.mate > 0 ? 10000 - l.mate : -10000 - l.mate) : l.cp || 0);
+      /** M.I.R.A. : rejoue le dernier coup adverse en symétrie (rangée r -> 9-r) si c'est légal et que le reflet ne coûte pas plus de 80 cp ; sinon « casse le miroir » */
+      async function miraMove(fen, p) {
+        const ch = new Chess(fen), col = ch.turn(), last = g.moves[g.moves.length - 1], tcf = g.tcMs ? Math.min(1, g.tcMs(col) / 1000) : 1;
+        const top = await L.analyse(fen, { multipv: 1, movetime: Math.max(200, 800 * tcf) }), best = top.lines[0];
+        if (!best) throw new Error("Le moteur n'a pas répondu.");
+        let mu = null;
+        if (last && last.uci && last.color !== col) { const u = last.uci; mu = u[0] + (9 - +u[1]) + u[2] + (9 - +u[3]) + (u[4] || ""); if (!ch.moves({ verbose: true }).some((m) => m.from + m.to + (m.promotion || "") === mu)) mu = null; }
+        if (mu && mu !== best.uci) {
+          const r = await L.analyse(fen, { multipv: 1, movetime: Math.max(150, 500 * tcf), searchmoves: [mu] }).catch(() => null), l = r && r.lines[0];
+          if (!l || scoreOf(best) - scoreOf(l) > 80) mu = null;
+        }
+        if (mu) { const u = await nodraw(fen, mu); if (u === mu) { p.mirror = (p.mirror || 0) + 1; houseSay(col, "mira_copy", 0.3); return { uci: mu }; } }
+        if (last && p.mirror) houseSay(col, "mira_break", 0.8);
+        p.mirror = 0;
+        return { uci: await nodraw(fen, best.uci) };
+      }
+      /** K.A.R.M.A. : vise la même perte que le dernier coup de l'adversaire (en cp), en notant TOUS ses coups ; brillant pour brillant */
+      async function karmaMove(fen, p) {
+        const ch = new Chess(fen), col = ch.turn(), last = g.moves[g.moves.length - 1], tcf = g.tcMs ? Math.min(1, g.tcMs(col) / 1000) : 1;
+        const his = last && last.color !== col ? last : null, target = his ? Math.max(0, Math.min(900, his.loss || 0)) : 0;
+        if (his && his.q && his.q.key === "brilliant") { const m = await K.etoMove(fen, { topMs: 600, sacMs: 900 }); const u = await nodraw(fen, m.uci); return u === m.uci ? { uci: m.uci, brilliant: m.brilliant } : { uci: u }; }
+        if (target <= 15) { const r = await L.analyse(fen, { multipv: 1, movetime: Math.max(200, 700 * tcf) }); if (!r.lines[0]) throw new Error("Le moteur n'a pas répondu."); if (his && target <= 8) houseSay(col, "karma_best", 0.25); return { uci: await nodraw(fen, r.lines[0].uci) }; }
+        const all = ch.moves({ verbose: true }).filter((m) => !m.promotion || m.promotion === "q" || m.promotion === "n").map((m) => m.from + m.to + (m.promotion || "")), sc = {}, packs = Math.ceil(all.length / 10);
+        for (let k = 0; k < packs; k++) { const part = all.slice(k * 10, k * 10 + 10); try { const r = await L.analyse(fen, { multipv: part.length, movetime: Math.max(140, Math.round(900 * tcf / packs)), searchmoves: part }); (r.lines || []).forEach((l) => { sc[l.uci] = Math.max(-2000, Math.min(2000, scoreOf(l))); }); } catch (e) { /* paquet suivant */ } }
+        const ks = Object.keys(sc); if (!ks.length) throw new Error("Le moteur n'a pas répondu.");
+        const best = Math.max(...ks.map((u) => sc[u]));
+        let pick = null;
+        for (const u of ks) { const d = Math.abs(best - sc[u] - target) + Math.random() * 10; if (!pick || d < pick.d) pick = { u, d }; }
+        if (target >= 200) houseSay(col, "karma_blunder", 0.6);
+        return { uci: await nodraw(fen, pick.u) };
+      }
+      /** T.I.K. : l'adversaire humain a `p.tik` secondes par coup ; sinon T.I.K. joue un coup au hasard à sa place */
+      function startTik(tok, col, secs) {
+        clearInterval(g.tikI);
+        const n0 = g.moves.length; let left = secs * 1000, prev = performance.now(), warned = false;
+        g.tikI = setInterval(() => {
+          if (!g || tok !== g.token || g.over || g.moves.length !== n0 || g.ch.turn() !== col) { if (g) clearInterval(g.tikI); return; }
+          const now = performance.now(), dt = now - prev; prev = now;
+          const sh = document.getElementById("sheet");
+          if (g.paused || g.busy || (sh && !sh.hidden)) return;                                   // pause, coup en cours, fenêtre ouverte (promotion…) : le chrono s'arrête
+          left -= dt;
+          status("⏱ " + Math.max(0, Math.ceil(left / 1000)) + " s · à toi de jouer");
+          if (left <= 3000 && !warned) { warned = true; houseSay(col === "w" ? "b" : "w", "tik_hurry", 0.7); }
+          if (left > 0) return;
+          clearInterval(g.tikI);
+          const ms = g.ch.moves({ verbose: true }); if (!ms.length) return;
+          const m = ms[Math.floor(Math.random() * ms.length)];
+          houseSay(col === "w" ? "b" : "w", "tik_timeout");
+          g.sel = ""; g.hint = null; g.pre = null; g.psel = "";
+          commit(m.from + m.to + (m.promotion ? "q" : ""), { tik: true }, tok);
+        }, 100);
+      }
+      /** V.O.I.D. : cases de ses pièces que le joueur voit (ses captures possibles, le roi, la dernière pièce bougée, les pièces qui mettent en échec) */
+      const fogSide = () => (g && g.mode.human && !g.over ? ["w", "b"].find((c) => g.pl[c].fog) || "" : "");
+      function fogVisible(col) {
+        const vis = new Set(), hu = col === "w" ? "b" : "w", f = g.fen.split(" ");
+        f[1] = hu; f[3] = "-";
+        try { const c = new Chess(f.join(" ")); c.moves({ verbose: true }).forEach((m) => { if (m.captured) vis.add(m.to); }); } catch (e) { /* position inhabituelle : on ne montre que l'essentiel */ }
+        if (g.last && g.last[1]) vis.add(g.last[1]);
+        const pos = B.parse(g.fen).m, ks = B.kingSquare(pos, hu), kc = B.kingSquare(pos, col);
+        if (kc) vis.add(kc);
+        if (ks && g.ch.in_check() && g.ch.turn() === hu) Object.keys(pos).forEach((sq) => { const pc = pos[sq]; if (pc && (pc === pc.toUpperCase()) === (col === "w")) { const t = new Chess(f.join(" ").replace(" " + hu + " ", " " + col + " ")); if (t.moves({ square: sq, verbose: true }).some((m) => m.to === ks)) vis.add(sq); } });
+        return vis;
       }
 
       // ---- bots de style (Nasko, Lelex) : livre d'ouvertures du joueur, puis Stockfish + fréquence d'erreurs mesurée sur ses parties
@@ -623,7 +718,7 @@
         g.busy = false;
         paint(); saveDaily();
         // gaffe catastrophique du joueur : continuer ou annuler ?
-        if (g.mode.human && g.pl[turn].human && q.key === "blunder" && g.id !== "coach" && !g.ch.game_over()) {
+        if (g.mode.human && g.pl[turn].human && q.key === "blunder" && g.id !== "coach" && !(meta && meta.tik) && !g.ch.game_over()) {
           const cancel = await new Promise((res) => E.ui.sheet({ title: "Gaffe catastrophique", html: `<p class="muted" style="margin-bottom:14px;line-height:1.5">Ton coup <b>${esc(m.san)}</b> te coûte ${q.loss} cp.${bestSan ? ` Il fallait jouer <b style="color:#7bd64d">${esc(bestSan)}</b>.` : ""}</p>`, options: [...(E.etoWhy ? [{ label: "POURQUOI ?", cls: "pri", fn: () => res("why") }] : []), { label: "ANNULER LE COUP", fn: () => res(true) }, { label: "CONTINUER", fn: () => res(false) }], onClose: () => res(false) }));
           if (cancel === "why" && tok === g.token) {                                              // les mains hologrammes rejouent la gaffe et ses conséquences, puis ramènent la partie juste avant
             const snap = g.snaps[g.snaps.length - 1]; g.busy = true; status("ETO t'explique ta gaffe…");
@@ -647,12 +742,12 @@
       function judge(mv, meta) {
         const c = COL[mv.q.key] || "#999", box = $("#df-judge");
         const who = g.pl[mv.color].name;
-        const txt = K.describe(mv.q, mv.san, mv.bestSan);
+        const fogged = fogSide() === mv.color, txt = fogged ? "coup joué dans le brouillard" : K.describe(mv.q, mv.san, mv.bestSan);
         box.hidden = false;
         box.innerHTML = `<span class="kchip" style="--c:${c}">${esc(mv.q.label.toUpperCase())}</span><span>${esc(who)} · ${esc(txt)}</span>`;
         const humanMove = g.mode.human && g.pl[mv.color].human;
         let say = "";
-        if (meta && meta.brilliant) say = `${who} sacrifie ${meta.brilliant.piece} — ${meta.brilliant.mate ? "mat forcé en " + meta.brilliant.mate : "évaluation " + K.fmt(meta.brilliant.cp || 0)} (${(meta.brilliant.line || []).slice(0, 4).join(" ")}).`;
+        if (meta && meta.brilliant && !fogged) say = `${who} sacrifie ${meta.brilliant.piece} — ${meta.brilliant.mate ? "mat forcé en " + meta.brilliant.mate : "évaluation " + K.fmt(meta.brilliant.cp || 0)} (${(meta.brilliant.line || []).slice(0, 4).join(" ")}).`;
         else if (mv.q.key === "brilliant") say = pick(TAUNT.brilliant).replace("%s", who);
         else if (mv.q.key === "blunder") say = pick(TAUNT.blunder).replace("%s", who);
         else if (mv.q.key === "mistake" && !g.mode.human) say = pick(TAUNT.mistake).replace("%s", who);
@@ -866,7 +961,7 @@
         for (let i = 0; i < n && g.snaps.length; i++) { s = g.snaps.pop(); g.ch.undo(); }
         if (!s) return;
         if (s.clk) g.clk = s.clk;
-        g.fen = s.fen; g.evalW = s.evalW; g.bestUci = s.bestUci; g.moves.length = s.n; g.last = s.last; g.brill = s.brill; g.inBook = s.inBook; g.seen = s.seen || L.startSeen(s.fen); if (s.lostMinor) g.lostMinor = s.lostMinor; if (s.elos) { for (const c of ["w", "b"]) { const pp = g.pl[c]; if (pp.gain || pp.lose || pp.wheel) pp.elo = s.elos[c]; } } g.sel = ""; g.hint = null; g.over = ""; g.busy = false;
+        g.fen = s.fen; g.evalW = s.evalW; g.bestUci = s.bestUci; g.moves.length = s.n; g.last = s.last; g.brill = s.brill; g.inBook = s.inBook; g.seen = s.seen || L.startSeen(s.fen); if (s.lostMinor) g.lostMinor = s.lostMinor; if (s.elos) { for (const c of ["w", "b"]) { const pp = g.pl[c]; if (pp.gain || pp.lose || pp.wheel || pp.axel) pp.elo = s.elos[c]; } } g.sel = ""; g.hint = null; g.over = ""; g.busy = false;
         $("#df-judge").hidden = true; $("#df-say").hidden = true;
         paint(); status("Coup annulé"); next(g.token);
       }

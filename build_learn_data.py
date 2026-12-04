@@ -94,7 +94,7 @@ def sync_pc():
     files += [("js/coach_engine.js", "coach_engine.js"), ("js/m_coach.js", "m_coach.js"), ("css/coach.css", "coach.css")]   # ETO Coach
     files += [("js/m_gamble.js", "m_gamble.js"), ("css/gamble.css", "gamble.css"), ("audio/gamble/luxury.mp3", "audio/gamble/luxury.mp3")]   # GAMBLING (casino) + musique LUXURY (usage perso)
     # BOT « VINYMO & NASKO » : répertoire, index et morceaux de voix (deux voix clonées), moteur, couleurs des orateurs
-    files += [("js/duo_lines.js", "duo_lines.js"), ("js/duo_voice.js", "duo_voice.js"), ("js/duo.js", "duo.js"), ("css/duo.css", "duo.css")]
+    files += [("js/duo_lines.js", "duo_lines.js"), ("js/duo_voice.js", "duo_voice.js"), ("js/duo.js", "duo.js"), ("css/duo.css", "duo.css"), ("js/house_bots.js", "house_bots.js")]
     files += [("audio/voice/duo/" + n, "audio/voice/duo/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "duo")) if n.endswith(".js")]
     files += [("audio/voice/enos/" + n, "audio/voice/enos/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "enos")) if n.endswith(".js")]
     # voix d'ETO le professeur (échecs, Coach, jeux) : son index et son dossier
