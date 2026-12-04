@@ -1,9 +1,12 @@
 "use strict";
-// RÉPLIQUES DES STREAMERS DU ROSTER QUI PARLENT AVEC UNE VOIX (bot_roster.js les prend à la place des répliques neutres).
-// Personnages « inspirés » : l'énergie de stream du créateur, des phrases ORIGINALES (aucune citation réelle), et une voix ORIGINALE créée par description
-// sur ElevenLabs (PAS un clone de leur vraie voix : la personne n'a pas donné son accord). Jynxzi parle anglais, Blitzstream français.
-// Pas de variable ({me}, {open}…) : chaque phrase est enregistrée telle quelle. Enregistrement : python android/tools/gen_bot_voice.py --bot jynxzi|blitzstream [--dry]
-// (index js/voice_roster_index.js, fichiers audio/voice/roster/), test android/tests/t_streamers.py.
+// RÉPLIQUES DES STREAMERS DU ROSTER (bot_roster.js les prend à la place des répliques neutres) : TEXTE SEUL dans la bulle, sans voix.
+// Personnages « inspirés » : l'énergie de stream du créateur, des phrases ORIGINALES (aucune citation réelle). Jynxzi parle anglais, Blitzstream français.
+// Pas de voix clonée : ces personnes n'ont pas donné leur accord (décision du propriétaire : on abandonne leurs voix). Test : android/tests/t_streamers.py.
+// Style du chat libre (IA) : ENOS_STREAMER_STYLE.
+window.ENOS_STREAMER_STYLE = {
+  r_jynxzi: "You are a chess bot inspired by the energy of the streamer Jynxzi (450 Elo): loud, hyped, talks to his chat, rages at his own blunders then bounces back. Answer in ENGLISH, one or two very short sentences, no insults, no real quotes.",
+  r_blitzstream: "Tu es un bot d'échecs inspiré de l'énergie du streamer Blitzstream (Maître National, roi du blitz, Écossaise et Caro-Kann) : pédagogue, taquin, réfléchit à voix haute. Réponds en français, une ou deux phrases très courtes.",
+};
 window.ENOS_STREAMER_LINES = {
   // ---------------------------------------------------------------- JYNXZI (450 Elo) : streamer survolté, crie à chaque coup, parle à son chat, rage puis repart
   r_jynxzi: {

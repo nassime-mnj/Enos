@@ -94,8 +94,9 @@
     let bk = null; const W = b.w || pick(BOOK[t].w, 0), Bl = b.b || pick(BOOK[t].b, 3);
     AIP[b.id] = { name: b.name, eloEst: b.elo, roster: true, skill: b.witty ? { random: 0, blunder: 0, mistake: 0, acpl: 0 } : skillOf(strength), system: b.system, capRate: 0.2 + ((h >> 3) % 20) / 100, checkRate: 0.1 + ((h >> 7) % 20) / 100, games: 0, tag: b.sub,
       get book() { return (bk = bk || { w: book(W, "w"), b: book(Bl, "b") }); } };
-    if (E.botChat && E.botChat.bots) E.botChat.bots[b.id] = { name: b.name, img: b.img, style: `Tu es ${b.name}, un personnage qui joue aux échecs (${b.sub}). Phrases courtes, en français.` };
-    window.ENOS_BOT_LINES = window.ENOS_BOT_LINES || {}; window.ENOS_BOT_LINES[b.id] = b.lines || LINES(b.person ? b.name : "");          // Pietro : ses vraies phrases fétiches
+    const SL = window.ENOS_STREAMER_LINES || {}, SS = window.ENOS_STREAMER_STYLE || {};                // Jynxzi, Blitzstream : répliques écrites dans leur énergie (js/streamer_lines.js)
+    if (E.botChat && E.botChat.bots) E.botChat.bots[b.id] = { name: b.name, img: b.img, style: SS[b.id] || `Tu es ${b.name}, un personnage qui joue aux échecs (${b.sub}). Phrases courtes, en français.` };
+    window.ENOS_BOT_LINES = window.ENOS_BOT_LINES || {}; window.ENOS_BOT_LINES[b.id] = b.lines || SL[b.id] || LINES(b.person ? b.name : "");          // Pietro : ses vraies phrases fétiches
   });
   E.botRoster = { CATS, list, byId: Object.fromEntries(list.map((b) => [b.id, b])), skillOf, adaptElo,
     /** fin de partie contre un bot adaptatif : il suit ton niveau */
