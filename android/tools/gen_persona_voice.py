@@ -11,7 +11,7 @@ COÛTE DES CARACTÈRES ELEVENLABS : rien sans l'accord du propriétaire, toujour
   python android/tools/gen_persona_voice.py --check grin                  relit les enregistrements par transcription (je ne peux pas écouter)
 Les répliques à nombre calculé ({n}, {pct}…) et les réponses du chat restent en texte.
 """
-import argparse, base64, fnmatch, json, os, re, subprocess, sys, unicodedata, urllib.request
+import argparse, base64, fnmatch, hashlib, json, os, re, subprocess, sys, unicodedata, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -54,6 +54,18 @@ VOICES = {
         # son nom : un reflet de la voix, deux échos courts et faibles
         "fx": "aecho=0.85:0.6:55|110:0.22|0.1",
     },
+    # MITTENS (bot des Légendes, mind games : js/mind_lines.js « r_mittens ») : personnage de fiction, voix ORIGINALE par description
+    "mittens": {
+        "name": "Mittens (chat)",
+        "desc": ("Original character voice for a tiny fluffy kitten character, speaking French with a native French accent. Small, soft, sweet, high and airy "
+                 "cartoon-creature voice, adorable on the surface, with an unsettling calm underneath: slow sugary delivery, little giggles, purring, "
+                 "playful whispers that turn quietly sinister. Not an impression of any existing actor or character. Clean studio recording."),
+        "sample": ("[sweetly] Miaou. On joue ? Je promets d'être gentil. [giggles] Hihi. Je suis juste un petit chat. Un petit chat qui sait tout. "
+                   "[whispers] Personne ne se méfie d'un chaton. [purrs] Ronron… Échec et mat. Je t'avais dit que je serais gentil. J'ai menti."),
+        "settings": {"stability": 0.4, "similarity_boost": 0.8, "style": 0.5, "use_speaker_boost": True},
+        "fx": None,
+        "mind": True,
+    },
 }
 
 # ---------------------------------------------------------------- jeu : indications par événement, puis retouches réplique par réplique
@@ -72,7 +84,12 @@ TAGS = {
     "titan": {"*": "[deep, slow, calm]", "blunder_you": "[deep, slow, final]", "lock": "[deep, slow, satisfied]", "end.win": "[deep, slow, final]"},
     "echo": {"*": "[calm, analytical]", "opening": "[calm, slightly amused]", "brilliant_you": "[curious]", "trap_hit": "[calm, quietly satisfied]",
              "end.loss": "[calm, analytical]", "blunder_me": "[calm, a little surprised]"},
+    "mittens": {"*": "[sweetly]", "mind": "[whispers, sweet but sinister]", "haunt": "[whispers, sweet but sinister]", "doom": "[sweetly, sinister]",
+                "pressure": "[purring, smug]", "winning": "[purring, smug]", "h_blunder": "[giggles]", "bot_blunder": "[innocently]", "frustration": "[growls softly]",
+                "mate_win": "[sweetly] [then cold]", "mate_lose": "[shocked, then sulky]", "predict_miss": "[surprised, annoyed]", "mate_danger": "[nervous]",
+                "touch_wrong": "[giggles]", "reply_insult": "[offended, quietly threatening]", "hesitate": "[teasing]"},
 }
+MEOW = {"Miaou.": "[meows softly] Miaou.", "Ronron.": "[purrs] Ronron.", "Hihi.": "[giggles] Hihi.", "Miaou ?": "[curious meow] Miaou ?", "Ronron…": "[purrs] Ronron…"}
 LINE = {   # la réplique EXACTE est conservée ; seul le jeu change
     "grin.blunder_you.1": "[bursts into a high, unhinged cackle] Ha. Ha ha. [laughter stops dead] [flat, cold] Pardon. Non, pas pardon.",
     "grin.end.win.1": "C'est fini. [bursts into a high, unhinged cackle] [laughter stops dead] [flat] J'ai bien ri.",
@@ -83,8 +100,20 @@ LINE = {   # la réplique EXACTE est conservée ; seul le jeu change
 }
 
 
+def mittens_lines():
+    """phrases fixes de Mittens (js/mind_lines.js) : {nom du fichier: (famille, texte)} ; nom = empreinte du texte (index : js/voice_mittens_index.js)"""
+    js = ("global.window = {ENOS: {}}; require(%s); const M = window.ENOS_BOT_LINES.r_mittens, o = [];"
+          "for (const k in M) for (const t of M[k]) o.push([k, t]); process.stdout.write(JSON.stringify(o));") % json.dumps(os.path.join(ROOT, "assets", "mobile", "js", "mind_lines.js"))
+    out = {}
+    for k, t in json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout):
+        if PV.dyn(t): continue
+        out.setdefault("mt_" + hashlib.sha1(t.encode("utf-8")).hexdigest()[:10], (k, t))
+    return out
+
+
 def lines(bot):
     """répliques enregistrables du bot : {id: texte affiché} (sans nombre calculé, sans les réponses du chat)"""
+    if VOICES[bot].get("mind"): return {k: t for k, (_, t) in mittens_lines().items()}
     return {k: t for k, t in PV.lines().items() if k.startswith(bot + ".") and not PV.dyn(t) and ".reply" not in k}
 
 
@@ -92,7 +121,12 @@ def directed(bot, k, text):
     if k in LINE:
         assert _same(LINE[k], text), "retouche %s : texte différent de la réplique affichée" % k
         return LINE[k]
-    ev = ".".join(k.split(".")[1:-1]); t = TAGS[bot]
+    if bot == "mittens":
+        if text in MEOW: return MEOW[text]
+        ev = mittens_lines()[k][0]
+    else:
+        ev = ".".join(k.split(".")[1:-1])
+    t = TAGS[bot]
     tag = t.get(ev) or t.get(ev.split(".")[0]) or t.get("*", "")
     return (tag + " " + text).strip()
 
@@ -168,7 +202,25 @@ def gen(a):
         open(f, "wb").write(mp3); spent += len(txt)
         print("%-26s %6d o  %s" % (k, len(mp3), txt))
     print("≈ %d caractères dépensés" % spent)
+    if V.get("mind"): return import_mittens(out)
     subprocess.run([sys.executable, os.path.join(HERE, "persona_voice.py"), "import", out], check=False)
+
+
+def import_mittens(src):
+    """mp3 -> audio/voice/mittens/<nom>.js (format de js/voice_index.js) + index js/voice_mittens_index.js (texte exact -> nom), lu par js/bot_chat.js"""
+    mob = os.path.join(ROOT, "assets", "mobile"); dst = os.path.join(mob, "audio", "voice", "mittens"); os.makedirs(dst, exist_ok=True)
+    L, idx = mittens_lines(), {}
+    for n in sorted(os.listdir(src)):
+        k = n[:-4]
+        if not n.endswith(".mp3") or k not in L: continue
+        raw = open(os.path.join(src, n), "rb").read()
+        if not PV.is_mp3(raw): continue
+        open(os.path.join(dst, k + ".js"), "w", encoding="ascii").write('(window.ENOS_VB=window.ENOS_VB||{})["%s"]="%s";\n' % (k, base64.b64encode(raw).decode()))
+        idx[L[k][1]] = k
+    js = ('"use strict";\n// GÉNÉRÉ par android/tools/gen_persona_voice.py --gen mittens — phrases fixes de Mittens (js/mind_lines.js) : texte exact -> fichier (audio/voice/mittens).\n'
+          "(window.ENOS_VOICE = window.ENOS_VOICE || {}).r_mittens = " + json.dumps(idx, ensure_ascii=False, indent=0) + ";\n")
+    open(os.path.join(mob, "js", "voice_mittens_index.js"), "w", encoding="utf-8").write(js)
+    print("Mittens : %d phrases indexées -> js/voice_mittens_index.js" % len(idx))
 
 
 def check(a):
