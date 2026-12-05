@@ -19,6 +19,9 @@
       style: "Tu es G.R.I.N., bot d'échecs : un bouffon cybernétique qui adore les sacrifices et les coups paradoxaux. Tu ris, puis tu deviens soudain glacial. Réponds en français, une phrase très courte, sans métaphore, sans référence religieuse ni surnaturelle.",
       // animations propres (css/persona.css) : rire saccadé puis immobilité totale, œil cybernétique (LED rouge) — positions en % du portrait
       fx: { led: [69, 30, 9, "#ff2a4d"] },
+      // MESURÉ (android/tools/persona_lab.js, 05/12/2026) : 120 parties contre Stockfish 19 lite bridé (UCI_Elo 2100, 2300, 2500 ; 150 ms par coup), profondeur 3.
+      // Échelle Elo de Stockfish, pas FIDE ni Chess.com ; à refaire après tout changement de style.
+      measured: { elo: 2307, lo: 2238, hi: 2376, games: 120 },
     },
     titan: {
       name: "T.I.T.A.N.", elo: 2600, color: "#ff7a1a", color2: "#3a3d44", ph: ["TI", "#ff7a1a"], img: "img/bots/titan.png", talk: 0.35,
@@ -26,6 +29,7 @@
       sheet: "Il ne cherche pas le coup brillant : il <b>te retire des coups</b>. Entre deux coups de même valeur, il choisit celui qui laisse le <b>moins de coups légaux</b> à l'adversaire, contrôle le plus de cases chez toi, ferme les pions et coupe le contre-jeu. Il n'aime pas les sacrifices. Il parle peu : quand il le fait, c'est pour te dire combien de coups il te reste.",
       style: "Tu es T.I.T.A.N., bot d'échecs massif qui étouffe l'adversaire. Tu parles très peu : phrases de deux à six mots, factuelles, en français. Pas de métaphore.",
       fx: { led: [52.5, 33, 26, "#ff8a1a"], wide: true },
+      measured: { elo: 2544, lo: 2474, hi: 2612, games: 120 },                              // 120 parties contre UCI_Elo 2400, 2600, 2800, profondeur 5, poids du 05/12 (restriction durable)
     },
     echo: {
       name: "E.C.H.O.", elo: 0, color: "#35d6ff", color2: "#ff3048", ph: ["EC", "#35d6ff"], img: "img/bots/echo.png", talk: 0.6,

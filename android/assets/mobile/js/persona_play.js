@@ -180,7 +180,8 @@
   PP.sheet = (id) => {
     const b = BOTS()[id], s = PP.stats(id), c = PT.cfg(), m = b.measured;
     let elo = id === "echo" ? "adaptatif : ton niveau estimé + 100" : `${b.elo} visés`;
-    if (m) elo += ` · mesuré ≈ ${m.elo} (${m.lo}–${m.hi}, ${m.games} parties contre Stockfish bridé)`;
+    if (m) elo += ` · mesuré ≈ ${m.elo} (${m.lo}–${m.hi}, ${m.games} parties contre Stockfish bridé, échelle Stockfish)`;
+    else if (id === "echo" && P.ECHO_LEVELS.every((x) => x.games)) elo += " · niveaux mesurés contre Stockfish bridé";
     else elo += " · calibration en cours";
     let extra = "";
     if (id === "echo") {

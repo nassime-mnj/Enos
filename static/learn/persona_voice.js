@@ -2,7 +2,8 @@
 // VOIX DU ROSTER PRINCIPAL : fichiers PRÉENREGISTRÉS (ElevenLabs, fournis par le propriétaire), un par identifiant stable de réplique (« grin.sac.2 », voir js/persona_bots.js).
 // Aucun appel réseau ni payant pendant une partie : chaque voix est un script base64 chargé à la demande (la CSP de l'appli interdit fetch) :
 //   audio/voice/persona/<bot>/<identifiant>.js  →  window.ENOS_PV["<identifiant>"] = "data:audio/mpeg;base64,…"
-// INDEX : identifiants disponibles. Il est réécrit par android/tools/persona_voice.py (import des mp3 fournis, export de la liste à enregistrer). Vide tant qu'aucune voix n'est livrée.
+// INDEX (js/persona_voice_index.js, réécrit par android/tools/persona_voice.py) : identifiant -> empreinte du texte enregistré. Si la réplique a changé depuis
+// l'enregistrement, l'empreinte ne correspond plus et la voix n'est pas jouée (le texte reste affiché) : jamais une voix qui dit autre chose que la bulle.
 window.ENOS_PERSONA_VOICE = window.ENOS_PERSONA_VOICE || {};
 (() => {
   const E = window.ENOS, IDX = () => window.ENOS_PERSONA_VOICE, cache = {};
@@ -15,11 +16,15 @@ window.ENOS_PERSONA_VOICE = window.ENOS_PERSONA_VOICE || {};
     s.onload = () => res(window.ENOS_PV[id] || ""); s.onerror = () => { delete cache[id]; res(""); };
     document.head.appendChild(s);
   }));
+  /** empreinte FNV-1a 32 bits sur les unités UTF-16 du texte (même calcul dans persona_voice.py) */
+  const print = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); };
+  const ok = (id, text) => !!IDX()[id] && (text == null || IDX()[id] === print(text));
   E.personaVoice = {
-    has: (id) => !!IDX()[id],
-    /** joue la voix de la réplique `id` (si elle existe) au volume `vol` ; coupe la précédente */
-    async play(id, vol) {
-      if (!IDX()[id]) return false;
+    print,
+    has: (id, text) => ok(id, text),
+    /** joue la voix de la réplique `id` (si elle existe et correspond encore au texte `text`) au volume `vol` ; coupe la précédente */
+    async play(id, vol, text) {
+      if (!ok(id, text)) return false;
       const src = await load(id);
       if (!src) return false;
       try { if (cur) cur.pause(); cur = new Audio(src); cur.volume = Math.max(0, Math.min(1, vol == null ? 0.8 : vol)); await cur.play(); return true; } catch (e) { return false; }

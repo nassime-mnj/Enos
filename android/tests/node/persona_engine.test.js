@@ -90,7 +90,7 @@ const uci = (m) => m.from + m.to + (m.promotion || "");
   check(pr.games === 0 && pr.elo === null && pr.target === 1800 && !pr.weak, "aucune partie : aucun chiffre inventé (niveau inconnu, cible 1800 par défaut)");
   const es = P.echoStyle(P.profile(recs, {}), [], "w");
   check(es.style.book[""] && es.style.book[""][0] === "e2e4", "E.C.H.O. avec les Blancs : il joue TON premier coup (e2e4)");
-  check(P.echoLevel(2050).elo === 2000 && P.echoLevel(3000).elo === 2900, "niveaux d'E.C.H.O. : le plus proche de la cible");
+  check(P.echoLevel(2080).elo === 2050 && P.echoLevel(3000).elo === 3010 && P.echoLevel(1300).elo === 1570 && P.ECHO_LEVELS.every((x) => x.games >= 40), "niveaux d'E.C.H.O. : mesurés, le plus proche de la cible");
 
   // ---- 4. répliques : identifiants stables, champs connus, aucune référence interdite
   const BAN = /\b(dieu|dieux|divin|divine|démon|démoniaque|diable|enfer|paradis|ange|saint|sacré|prière|prier|miracle|âme|magie|magique|sorcier|sortilège|malédiction|maudit|rituel|occulte|religion|bénédiction|béni)\b/i;

@@ -51,6 +51,13 @@
     draw: ["Nulle. Personne ne gagne, tout le monde a appris."],
     best: ["Le coup juste, sans bavure.", "Précis."],
   };
+  // mêmes commentaires quand le joueur s'appelle « Toi » (nom par défaut) : à la 2e personne (« Toi vient de gaffer » sinon)
+  const TAUNT_YOU = {
+    brilliant: ["Tu sacrifies sans trembler… ça va faire mal.", "Un sacrifice ! Tu vois plus loin que tout le monde.", "!! Tu sors la pièce que personne n'attendait."],
+    blunder: ["Tu viens de gaffer. Je ne dis rien. Si, je dis tout.", "Aïe : tu offres la partie sur un plateau.", "Erreur grave de ta part. Ça se paie."],
+    mistake: ["Tu lâches un peu de terrain.", "Pas terrible, ce coup."],
+  };
+  const taunt = (k, who) => (who === "Toi" && TAUNT_YOU[k] ? pick(TAUNT_YOU[k]) : pick(TAUNT[k]).replace("%s", who));
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
   E.suite.register({
@@ -715,9 +722,9 @@
         const humanMove = g.mode.human && g.pl[mv.color].human;
         let say = "";
         if (meta && meta.brilliant && !fogged) say = `${who} sacrifie ${meta.brilliant.piece} — ${meta.brilliant.mate ? "mat forcé en " + meta.brilliant.mate : "évaluation " + K.fmt(meta.brilliant.cp || 0)} (${(meta.brilliant.line || []).slice(0, 4).join(" ")}).`;
-        else if (mv.q.key === "brilliant") say = pick(TAUNT.brilliant).replace("%s", who);
-        else if (mv.q.key === "blunder") say = pick(TAUNT.blunder).replace("%s", who);
-        else if (mv.q.key === "mistake" && !g.mode.human) say = pick(TAUNT.mistake).replace("%s", who);
+        else if (mv.q.key === "brilliant") say = taunt("brilliant", who);
+        else if (mv.q.key === "blunder") say = taunt("blunder", who);
+        else if (mv.q.key === "mistake" && !g.mode.human) say = taunt("mistake", who);
         if (g.ch.in_checkmate()) say = pick(TAUNT.mate);
         if (g.id === "coach" && humanMove && mv.q.key !== "best") say = txt;
         if (say) { const box2 = $("#df-say"); box2.hidden = false; box2.textContent = say; box2.onclick = () => E.ai && E.ai.speak && E.ai.speak(g.pl[mv.color].kind === "eto" ? "eto" : "enos", say); }

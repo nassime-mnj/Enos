@@ -88,7 +88,7 @@
     mood(st, ev);
     if (!c.talk) return;                                                                      // mode silencieux : aucune bulle, aucune voix (les réactions du visage restent)
     if (st.I && st.I.tell) st.I.tell(text);
-    if (c.voice && voiced && E.personaVoice) setTimeout(() => E.personaVoice.play(id, c.vol), 350 + Math.min(800, text.length * 12));
+    if (c.voice && voiced && E.personaVoice) setTimeout(() => E.personaVoice.play(id, c.vol, text), 350 + Math.min(800, text.length * 12));
   }
   PT.say = say;
 

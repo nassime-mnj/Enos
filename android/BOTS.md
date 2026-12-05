@@ -93,4 +93,80 @@ des 10 dernières parties d'au moins 10 coups, 3 au minimum) + 100, borné 1300�
 
 ## 5. Mesures
 
-<!-- MESURES -->
+Toutes les mesures : `node android/tools/persona_lab.js` (Node, même code `persona_engine.js` que l'appli, Stockfish 19 lite en ligne de commande :
+`npm i stockfish@19.0.1`, puis `--sf <chemin>/stockfish-19-lite-single.js`). Faites le 5 décembre 2026 dans le conteneur cloud (4 cœurs, 3 parties en parallèle).
+
+### Méthode de calibration
+- Adversaire de référence : Stockfish 19 lite avec `UCI_LimitStrength` + `UCI_Elo` (150 ms par coup). 40 parties par série, couleurs alternées, 21 ouvertures
+  variées ; arbitrage à ±10 pions pendant 4 coups du bot ; plafond 400 demi-coups.
+- Elo de performance = référence + 400·log10(score / (1 − score)) ; fourchette à 95 % par l'intervalle de Wilson. Plusieurs séries d'un même bot sont
+  combinées par maximum de vraisemblance (fourchette : vraisemblance à −1,92).
+- **Limites** : c'est l'échelle Elo de Stockfish (calibrée par ses auteurs contre des moteurs, sur une cadence donnée), **pas** l'Elo FIDE ni Chess.com ;
+  elle dépend aussi du temps de réflexion de la référence. Une série de 40 parties laisse ±110 Elo d'incertitude. Les bots du roster jouent à profondeur
+  fixe : leur force varie peu avec la vitesse du téléphone, mais le moteur natif complet et le WASM « lite » n'ont pas exactement le même réseau d'évaluation.
+  À reconfirmer sur appareil, et par des parties humaines.
+
+### Force mesurée
+| Bot | Réglage | Séries (référence : score) | Elo de performance | Coups illégaux |
+|---|---|---|---|---|
+| G.R.I.N. (visé 2300) | profondeur 3 | 2100 : 71 % · 2300 : 49 % · 2500 : 32 % | **≈ 2307** (2238–2376), 120 parties | 0 |
+| T.I.T.A.N. (visé 2600) | profondeur 5, poids corrigés | 2400 : 64 % · 2600 : 44 % · 2800 : 22,5 % | **≈ 2544** (2474–2612), 120 parties | 0 |
+
+Avant la correction de la restriction (voir plus bas), T.I.T.A.N. mesurait ≈ 2596 (2528–2665) : la mesure a été refaite après le changement.
+Essais écartés : G.R.I.N. profondeur 5 ≈ 2585, profondeur 7 ≈ 2659 ; T.I.T.A.N. profondeur 7 ≈ 2901, profondeur 9 ≈ 3112 (40 parties chacun).
+Par partie, G.R.I.N. joue 0,5 à 0,9 sacrifice vérifié ; T.I.T.A.N. aucun (poids négatif).
+
+### Niveaux d'E.C.H.O.
+| Réglage (profondeur · candidats · échelle de perte) | Référence : score | Elo de performance (95 %) |
+|---|---|---|
+| 1 · 8 · ×5 | 1400 : 72,5 % | 1570 (1450–1687) |
+| 1 · 8 · ×8 | 1300 : 84 % | 1585 (1443–1727) — n'affaiblit plus : plancher |
+| 1 · 8 · ×3 | 1400 : 82,5 % | 1670 (1531–1807) |
+| 2 · 8 · ×2 | 1700 : 70 % | 1850 (1732–1963) |
+| 2 · 7 · ×1,2 | 2000 : 57,5 % | 2050 (1945–2160) |
+| 3 · 6 · ×1 | 2300 : 57,5 % | 2350 (2245–2460) |
+| 5 · 6 · ×1 | 2600 : 52,5 % | 2620 (2511–2724) |
+| 8 · 5 · ×0,7 | 2900 : 65 % | 3010 (2897–3119) |
+
+Mesuré avec ses poids de base ; en partie, ses poids sont renforcés selon les faiblesses du joueur (même limite de perte), ce qui peut décaler un peu sa force.
+E.C.H.O. choisit le niveau mesuré le plus proche de « ton Elo estimé + 100 ». **Plancher connu : ≈ 1580.** En dessous, il faudrait des erreurs délibérées,
+que la direction n'autorise que dans un limiteur explicitement calibré (à concevoir si le propriétaire le souhaite, par exemple des coups choisis au hasard
+dans la fenêtre de perte, mesurés de la même façon). Écart entre 2620 et 3010 : un niveau intermédiaire reste à mesurer.
+
+### Distinction des styles
+300 positions communes (tirées de parties de Stockfish depuis 20 ouvertures). Chaque style est comparé à son **témoin** : même profondeur, mêmes candidats,
+même limite de perte, mais seul le score du moteur compte. La différence, appariée position par position, isole l'effet de la personnalité. `*` = intervalle
+à 95 % qui exclut 0.
+
+| Effet (par coup) | G.R.I.N. | T.I.T.A.N. | E.C.H.O. |
+|---|---|---|---|
+| autre coup que le témoin | 35 % | 33 % | 10 % |
+| coups adverses durables (hors échecs) | -0,25 ± 0,21* | -0,86 ± 0,20* | -0,16 ± 0,13* |
+| coups légaux adverses juste après | -0,80 ± 0,64* | -0,90 ± 0,55* | -0,31 ± 0,28* |
+| pression sur le roi adverse | +0,14 ± 0,07* | +0,11 ± 0,08* | +0,06 ± 0,04* |
+| taux d'échecs | +0,02 ± 0,02 | +0,02 ± 0,02 | +0,01 ± 0,01 |
+| taux de prises | +0,03 ± 0,03* | +0,02 ± 0,03 | +0,02 ± 0,02* |
+| sacrifices vérifiés | +0,02 ± 0,02* | +0,00 ± 0,00 | +0,00 ± 0,00 |
+| coups paradoxaux | +0,04 ± 0,02* | +0,02 ± 0,02 | +0,02 ± 0,01* |
+| matériel échangé (4 demi-coups) | +0,81 ± 0,33* | +0,17 ± 0,26 | +0,11 ± 0,10* |
+| perte moyenne (cp) | +6,49 ± 1,51* | +4,06 ± 0,94* | +0,43 ± 0,19* |
+
+Lecture honnête : les personnages changent de coup dans un tiers des positions (G.R.I.N., T.I.T.A.N.) et dans le sens voulu, mais **l'effet par coup reste
+modeste** : à ces niveaux, seuls 1 à 3 candidats tiennent dans la limite de perte, la force bride le style. Le caractère se voit surtout sur la durée d'une
+partie (sacrifices de G.R.I.N., répertoire, étranglement de T.I.T.A.N.) et dans les dialogues. E.C.H.O. est volontairement proche du témoin : il copie le
+joueur (ouverture, niveau, phases faibles) plus qu'il n'impose un style.
+Correction faite pendant la mesure : T.I.T.A.N. « restreignait » d'abord en donnant des échecs (un échec réduit les coups adverses pour un demi-coup). La
+restriction est maintenant mesurée hors échecs, après le coup et après le coup suivant de la ligne : ses échecs et prises en plus ont disparu.
+
+### Effets sur E.N.O.S. et ETO
+Aucun fichier de leur logique n'est modifié. Vérifié par les tests existants (liste dans MOBILE.md 1.147).
+
+## 6. À faire
+- Les six autres personnages : D.E.C.O.Y. (pièges : le détecteur d'appâts et « piège réussi / déjoué » existent déjà), N.E.X.U.S. (prédiction verrouillée
+  avant le coup du joueur, compteur réussites / ratés : événement `predict` réservé), V.E.X., A.R.C.H., S.I.L.E.X. (finales ; pas de tablebases dans l'appli :
+  la CSP interdit le réseau, il faudrait les embarquer), K.R.O.N.
+- Voix : enregistrer `android/art/voix_persona.csv` (106 répliques) avec des voix originales créées par description (aucune personne réelle), puis importer.
+- Portrait d'A.R.C.H. : l'anneau doré derrière la tête peut se lire comme une auréole (règle éditoriale) ; à faire valider par le propriétaire.
+- Calibration sur un vrai téléphone et par des parties humaines ; niveau intermédiaire d'E.C.H.O. ≈ 2800.
+- Déplacer V.O.I.D. et T.I.K. dans les Variantes ; décider du sort d'A.P.E.X. / O.M.N.I.
+

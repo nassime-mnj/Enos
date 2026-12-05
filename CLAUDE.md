@@ -6,7 +6,7 @@ Réponds et rédige en **français** (interface, commentaires, rapports). Livre 
 ## Où en est le code
 - Tout le travail récent est sur la branche **`ccr-a6e76697-f4pk5u`** (pas encore fusionnée dans `main`) :
   `git fetch origin && git checkout ccr-a6e76697-f4pk5u`
-- Version : `android/version.txt` (= n° de build ; l'APK s'appelle 1.(n+1)). Journal détaillé de chaque version : **`android/MOBILE.md`** (lire les entrées 1.117 → 1.146 pour le contexte récent).
+- Version : `android/version.txt` (= n° de build ; l'APK s'appelle 1.(n+1)). Journal détaillé de chaque version : **`android/MOBILE.md`** (lire les entrées 1.117 → 1.147 pour le contexte récent).
 - APK : construit par la CI à chaque push (`.github/workflows/mobile-apk.yml`), publié en pré-release `mobile-test` → `ENOS-test.apk` ; `assets/build_info.txt` (généré par la CI) contient la branche et le commit.
 - Mise à jour web sans réinstaller : `WebUpdater.java` superpose les fichiers web depuis GitHub (compare le commit de l'APK à celui de la branche).
 

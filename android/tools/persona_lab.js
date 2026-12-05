@@ -133,16 +133,20 @@ async function stylesRun(n, seed) {
       if (ply >= 10 && ply % 6 === 0 && Math.abs(r.lines[0].cp || 0) < 400) pos.push(ch.fen());
     }
   }
-  const bots = ["neutral", "grin", "titan", "echo"], out = {};
+  // chaque style est comparé à son TÉMOIN : même profondeur, mêmes candidats, même limite de perte, mais seul le score du moteur compte (w = {eval: 1}, pas de
+  // répertoire). La différence apparie position par position = l'effet de la pondération du personnage seule (pas celui de la profondeur).
+  const bots = ["neutral", "grin", "grin0", "titan", "titan0", "echo", "echo0"], out = {};
   for (const b of bots) {
-    const S = styleOf(b, 2300), acc = { n: 0, same: 0, loss: [], oppMob: [], territory: [], blocked: [], capture: [], check: [], sac: [], paradox: [], traded: [], kingAttack: [], forcing: [] };
+    const base = b.replace(/0$/, ""), S = styleOf(base, 2300), ctl = b.endsWith("0");
+    const style = base === "neutral" ? { ...S.style, depth: 9, multipv: 6 } : ctl ? { ...S.style, w: { eval: 1 }, book: {} } : S.style;
+    const acc = { n: 0, same: 0, loss: [], oppMob: [], territory: [], blocked: [], capture: [], check: [], sac: [], paradox: [], traded: [], kingAttack: [], forcing: [], holdMob: [], ucis: [] };
     for (const fen of pos) {
       await eng.newGame();
-      const r = await P.choose(fen, { style: b === "neutral" ? { ...S.style, depth: 9, multipv: 6 } : S.style, lossScale: S.lossScale, analyse: (f, o) => eng.analyse(f, o), path: ["x"], rng });
-      const f = P.features(fen, { uci: r.uci, pv: [r.uci] }), fl = P.features(fen, { uci: r.uci, pv: (r.best && r.best.uci === r.uci && r.best.pv) || [r.uci] });
-      acc.n++; if (r.best && r.uci === r.best.uci) acc.same++;
+      const r = await P.choose(fen, { style, lossScale: S.lossScale, analyse: (f, o) => eng.analyse(f, o), path: ["x"], rng: rngOf(seed + acc.n) });
+      const f = r.feat || P.features(fen, { uci: r.uci, pv: [r.uci] });
+      acc.n++; if (r.best && r.uci === r.best.uci) acc.same++; acc.ucis.push(r.uci);
       acc.loss.push(r.loss || 0); acc.oppMob.push(f.oppMob); acc.territory.push(f.territory); acc.blocked.push(f.blocked); acc.capture.push(f.captured ? 1 : 0); acc.check.push(f.check ? 1 : 0);
-      acc.sac.push(r.tags.sac ? 1 : 0); acc.paradox.push(r.tags.paradox ? 1 : 0); acc.traded.push(fl.traded); acc.kingAttack.push(f.kingAttack); acc.forcing.push(f.check || f.captured ? 1 : 0);
+      acc.sac.push(r.tags.sac ? 1 : 0); acc.paradox.push(r.tags.paradox ? 1 : 0); acc.traded.push(f.traded || 0); acc.kingAttack.push(f.kingAttack); acc.forcing.push(f.check || f.captured ? 1 : 0); acc.holdMob.push(f.holdMob != null ? f.holdMob : f.oppMob);
     }
     out[b] = acc;
   }
@@ -166,13 +170,26 @@ if (args.includes("--child")) {
   if (cmd === "styles") {
     const r = await stylesRun(+opt("n", 120), seed);
     console.log(`\nDISTINCTION DES STYLES — ${r.positions} positions communes (moyenne ± intervalle à 95 %)`);
-    const keys = [["same", "même coup que le témoin", (a) => a.same / a.n, null], ["loss", "perte moyenne (cp)"], ["oppMob", "coups légaux laissés à l'adversaire"], ["territory", "cases contrôlées chez l'adversaire"],
+    const keys = [["same", "même coup que le témoin", (a) => a.same / a.n, null], ["loss", "perte moyenne (cp)"], ["oppMob", "coups légaux laissés à l'adversaire"], ["holdMob", "coups adverses durables (hors échecs)"], ["territory", "cases contrôlées chez l'adversaire"],
       ["blocked", "pions bloqués (position fermée)"], ["capture", "taux de prises"], ["check", "taux d'échecs"], ["forcing", "coups forçants"], ["sac", "sacrifices vérifiés"], ["paradox", "coups paradoxaux"], ["traded", "matériel échangé (4 demi-coups)"], ["kingAttack", "pression sur le roi"]];
     const json = {};
     for (const [k, label, fn] of keys) {
       const row = Object.entries(r.out).map(([b, a]) => { const v = fn ? fn(a) : mean(a[k]), e = fn ? 0 : ci(a[k]); json[b] = json[b] || {}; json[b][k] = { m: v, ci: e }; return `${b} ${v.toFixed(2)}${e ? "±" + e.toFixed(2) : ""}`; });
       console.log(`  ${label.padEnd(38)} ${row.join("   ")}`);
     }
+    console.log(`\nEFFET DE LA PONDÉRATION SEULE (style − son témoin même profondeur, apparié par position ; * = intervalle à 95 % qui exclut 0)`);
+    const paired = {};
+    for (const b of ["grin", "titan", "echo"]) {
+      const A = r.out[b], C = r.out[b + "0"], cells = [`autre coup que le témoin ${(100 * A.ucis.filter((u, i) => u !== C.ucis[i]).length / A.n).toFixed(0)} %`];
+      paired[b] = {};
+      for (const [k, label] of [["holdMob", "coups adverses durables"], ["oppMob", "coups adverses"], ["kingAttack", "pression roi"], ["check", "échecs"], ["capture", "prises"], ["sac", "sacrifices"], ["paradox", "paradoxes"], ["traded", "échanges"], ["blocked", "pions bloqués"], ["loss", "perte cp"]]) {
+        const d = A[k].map((x, i) => x - C[k][i]), m = mean(d), e = ci(d), sig = Math.abs(m) > e && e > 0;
+        paired[b][k] = { m, ci: e, sig };
+        cells.push(`${label} ${m >= 0 ? "+" : ""}${m.toFixed(2)}±${e.toFixed(2)}${sig ? "*" : ""}`);
+      }
+      console.log(`  ${b.padEnd(6)} ${cells.join(" · ")}`);
+    }
+    json.paired = paired;
     if (opt("json")) fs.writeFileSync(opt("json"), JSON.stringify({ positions: r.positions, styles: json }, null, 1));
     console.log(`(${((Date.now() - t0) / 60000).toFixed(1)} min)`);
     return;

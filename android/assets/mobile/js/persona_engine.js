@@ -123,9 +123,15 @@
     // la ligne principale : coups forçants, prises, sacrifice (matériel rendu au 2e demi-coup et pas récupéré au 3e), matériel échangé
     const pv = line.pv && line.pv.length ? line.pv : [line.uci], c2 = new C(fen), base = material(a0, me) - material(a0, op), tot0 = material(a0, me) + material(a0, op);
     let forcing = 0, caps = 0, d2 = 0, d3 = 0, traded = 0, sacPiece = "";
+    // restriction DURABLE : coups légaux adverses après notre coup et après notre coup suivant de la ligne, en écartant les positions où il est en échec
+    // (un échec réduit ses coups pour un demi-coup seulement : T.I.T.A.N. ne doit pas « restreindre » en donnant des échecs)
+    const mobs = [];
+    let swapMob = null;
     for (let k = 0; k < Math.min(6, pv.length); k++) {
       const x = c2.move(asMove(pv[k]));
       if (!x) break;
+      if ((k === 0 || k === 2) && !c2.in_check()) mobs.push(c2.moves().length);
+      if (k === 1 && swapMob == null) swapMob = mobilityOf(c2.fen(), op);
       if (k % 2 === 0 && (x.captured || /[+#]/.test(x.san))) forcing++;
       if (x.captured) caps++;
       const b2 = arr64(c2), net = material(b2, me) - material(b2, op);
@@ -134,6 +140,7 @@
       if (k === 3) traded = tot0 - (material(b2, me) + material(b2, op));
     }
     if (pv.length < 3) d3 = d2;
+    const holdMob = mobs.length ? mobs.reduce((t, x) => t + x, 0) / mobs.length : swapMob != null ? swapMob : oppMoves.length;
     const ti = sqIdx(m.to), tp = a[ti];
     const movedHang = tp && aOp.n[ti] && (!aMe.n[ti] || aOp.min[ti] < VAL[tp.type]) ? (aMe.n[ti] ? VAL[tp.type] - aOp.min[ti] : VAL[tp.type]) : 0;
     // appât : l'adversaire peut « gagner » du matériel en apparence (prise naïve) alors que le moteur garde ce coup dans la fenêtre : la prise est empoisonnée
@@ -146,7 +153,7 @@
     const quiet = !m.captured && !/[+#]/.test(m.san);
     return {
       uci: line.uci, san: m.san, piece: m.piece, captured: m.captured || "", check: /[+#]/.test(m.san), promotion: m.promotion || "",
-      oppMob: oppMoves.length, oppActive, myMob: mobilityOf(fenA, me), territory, kingSafety, kingAttack, threats, blocked, pawns: ps.s - po.s, passed: ps.passed,
+      oppMob: oppMoves.length, holdMob, oppActive, myMob: mobilityOf(fenA, me), territory, kingSafety, kingAttack, threats, blocked, pawns: ps.s - po.s, passed: ps.passed,
       forcing, caps, sac: d2 >= 2 && d3 >= 1 && sacPiece && sacPiece !== "p" ? d2 : 0, sacPiece, traded,
       retreat: m.piece !== "p" && m.piece !== "k" && (me === "w" ? m.to[1] < m.from[1] : m.to[1] > m.from[1]),
       quiet, quietWhenCaptures: quiet && capsBefore, movedHang, bait, fenAfter: fenA,
@@ -156,7 +163,7 @@
   // caractéristiques RELATIVES (ramenées entre 0 et 1 parmi les candidats) et ABSOLUES (déjà entre 0 et 1,5)
   const REL = ["mobility", "restrict", "territory", "kingSafety", "kingAttack", "pawns", "closed", "initiative", "tactical", "prophylaxis", "simplify"];
   const relOf = (f, adv) => ({
-    mobility: f.myMob, restrict: -f.oppMob, territory: f.territory, kingSafety: f.kingSafety, kingAttack: f.kingAttack, pawns: f.pawns, closed: f.blocked,
+    mobility: f.myMob, restrict: -(f.holdMob != null ? f.holdMob : f.oppMob), territory: f.territory, kingSafety: f.kingSafety, kingAttack: f.kingAttack, pawns: f.pawns, closed: f.blocked,
     initiative: f.forcing + 0.5 * f.threats + (f.check ? 0.5 : 0), tactical: f.threats + 0.5 * f.caps + 0.2 * f.kingAttack, prophylaxis: -f.oppActive, simplify: f.traded * adv,
   });
   P.REL = REL;
@@ -171,7 +178,7 @@
       w: { eval: 1, sacrifice: 0.95, paradox: 0.55, bait: 0.25, initiative: 0.45, tactical: 0.4, kingAttack: 0.35, mobility: 0.1, closed: -0.25, simplify: -0.2, opening: 0.4 },
       book: { "": ["e2e4"], "e2e4 e7e5": ["g1f3"], "e2e4 e7e5 g1f3 b8c6": ["f1c4"], "e2e4": ["e7e5", "c7c5"], "d2d4": ["g8f6"], "c2c4": ["e7e5"], "g1f3": ["c7c5"] } },
     titan: { id: "titan", elo: 2600, depth: 5, multipv: 6, verifyDepth: 14, sacLoss: 30, maxLoss: { open: 25, mid: 45, end: 20 }, hardCap: 80, mateSlack: 0, temp: 0.04,
-      w: { eval: 1, restrict: 0.7, territory: 0.45, closed: 0.35, prophylaxis: 0.45, kingSafety: 0.35, pawns: 0.3, sacrifice: -0.6, simplify: 0.1, opening: 0.4 },
+      w: { eval: 1, restrict: 1, territory: 0.45, closed: 0.35, prophylaxis: 0.45, kingSafety: 0.35, pawns: 0.3, sacrifice: -0.6, simplify: 0.1, opening: 0.4 },
       book: { "": ["d2d4"], "d2d4 d7d5": ["c2c4"], "d2d4 g8f6": ["c2c4"], "e2e4": ["c7c6", "e7e6"], "d2d4": ["d7d5"], "c2c4": ["e7e6"], "g1f3": ["d7d5"] } },
     echo: { id: "echo", elo: 0, depth: 9, multipv: 6, verifyDepth: 12, sacLoss: 40, maxLoss: { open: 30, mid: 50, end: 30 }, hardCap: 120, mateSlack: 0, temp: 0.05,
       w: { eval: 1, mobility: 0.15, tactical: 0.15, kingSafety: 0.15, opening: 0.6 }, book: {} },
@@ -245,7 +252,8 @@
       Object.keys(x.ab).forEach((k) => { if (w[k]) s += w[k] * x.ab[k]; });
       x.score = s + (S.temp || 0) * rng(); x.loss = loss;
     });
-    live.sort((a, b) => b.score - a.score);
+    // répertoire : un coup du répertoire qui tient dans la limite de perte passe avant tout le reste (le personnage a SES ouvertures)
+    live.sort((a, b) => (b.ab.opening - a.ab.opening) || (b.score - a.score));
     const pick = live[0], f = pick.f, tags = {};
     if (f.sac && pick.sacOk) tags.sac = { deficit: f.sac, piece: f.sacPiece, cp: scoreOf(pick.deep) };
     if (pick.ab.paradox >= 1) tags.paradox = { hang: f.movedHang, under: !!(f.promotion && f.promotion !== "q") };
@@ -307,13 +315,17 @@
     return out;
   };
   /** Niveaux d'E.C.H.O. : profondeur et limite de perte pour un Elo visé. Elo mesurés par persona_lab.js (référence Stockfish UCI_Elo) : voir android/BOTS.md. */
+  // NIVEAUX MESURÉS (android/tools/persona_lab.js, 05/12/2026) : 40 parties chacun contre Stockfish 19 lite bridé (150 ms par coup), Elo de performance et
+  // intervalle à 95 % (échelle de Stockfish). Plancher connu : même à profondeur 1 et perte admise ×8, il joue vers 1580 ; plus faible, il faudrait des erreurs
+  // délibérées, ce que la direction n'autorise pas hors d'un limiteur calibré. Un joueur sous 1500 affronte donc un E.C.H.O. plus fort que « son niveau + 100 ».
   P.ECHO_LEVELS = [
-    { elo: 1400, depth: 3, multipv: 8, lossScale: 3.2 },
-    { elo: 1700, depth: 4, multipv: 8, lossScale: 2.4 },
-    { elo: 2000, depth: 6, multipv: 7, lossScale: 1.6 },
-    { elo: 2300, depth: 8, multipv: 6, lossScale: 1.2 },
-    { elo: 2600, depth: 11, multipv: 6, lossScale: 1 },
-    { elo: 2900, depth: 14, multipv: 5, lossScale: 0.6 },
+    { elo: 1570, lo: 1450, hi: 1687, games: 40, depth: 1, multipv: 8, lossScale: 5 },
+    { elo: 1670, lo: 1531, hi: 1807, games: 40, depth: 1, multipv: 8, lossScale: 3 },
+    { elo: 1850, lo: 1732, hi: 1963, games: 40, depth: 2, multipv: 8, lossScale: 2 },
+    { elo: 2050, lo: 1945, hi: 2160, games: 40, depth: 2, multipv: 7, lossScale: 1.2 },
+    { elo: 2350, lo: 2245, hi: 2460, games: 40, depth: 3, multipv: 6, lossScale: 1 },
+    { elo: 2620, lo: 2511, hi: 2724, games: 40, depth: 5, multipv: 6, lossScale: 1 },
+    { elo: 3010, lo: 2897, hi: 3119, games: 40, depth: 8, multipv: 5, lossScale: 0.7 },
   ];
   P.echoLevel = (target) => { const L = P.ECHO_LEVELS; let best = L[0]; for (const x of L) if (Math.abs(x.elo - target) < Math.abs(best.elo - target)) best = x; return best; };
   /**
