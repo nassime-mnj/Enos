@@ -204,8 +204,8 @@ window.ENOS_VOICE.raph3 = { "Laissez-moi PUNIR, et effacer de toute conscience l
 window.ENOS_VOICE.enos["Maintenant, c'est MOI que tu affrontes. Et je sais déjà comment tu vas perdre."] = "raph_now";
 (() => {
   const E = window.ENOS, cache = {}, urls = {};
-  // ETO a son propre dossier (audio/voice/eto, voix « ETO », index js/voice_eto_index.js)
-  const load = (bot, name) => cache[name] || (cache[name] = new Promise((res, rej) => { if (window.ENOS_VB && window.ENOS_VB[name]) return res(); const s = document.createElement("script"); s.src = (E.assetBase || "") + "audio/voice/" + (bot === "eto" ? "eto" : "enos") + "/" + name + ".js"; s.onload = () => res(); s.onerror = () => { delete cache[name]; rej(new Error("voix " + name)); }; document.head.appendChild(s); }));
+  // ETO a son propre dossier (audio/voice/eto, voix « ETO », index js/voice_eto_index.js) ; Mittens aussi (audio/voice/mittens, index js/voice_mittens_index.js)
+  const load = (bot, name) => cache[name] || (cache[name] = new Promise((res, rej) => { if (window.ENOS_VB && window.ENOS_VB[name]) return res(); const s = document.createElement("script"); s.src = (E.assetBase || "") + "audio/voice/" + (bot === "eto" ? "eto" : bot === "r_mittens" ? "mittens" : "enos") + "/" + name + ".js"; s.onload = () => res(); s.onerror = () => { delete cache[name]; rej(new Error("voix " + name)); }; document.head.appendChild(s); }));
   const bytes = (name) => { const raw = atob(window.ENOS_VB[name]), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i); return u8; };
   E.botVoice = {
     name: (bot, text) => ((window.ENOS_VOICE[bot] || {})[text] || null),

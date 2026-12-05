@@ -101,6 +101,10 @@ def sync_pc():
     files += [("audio/voice/enos/" + n, "audio/voice/enos/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "enos")) if n.endswith(".js")]
     # voix d'ETO le professeur (échecs, Coach, jeux) : son index et son dossier
     files += [("js/voice_eto_index.js", "voice_eto_index.js")]
+    # voix de Mittens (mind games) : index et dossier (android/tools/gen_persona_voice.py --gen mittens)
+    files += [("js/voice_mittens_index.js", "voice_mittens_index.js")]
+    if os.path.isdir(os.path.join(MOBILE, "audio", "voice", "mittens")):
+        files += [("audio/voice/mittens/" + n, "audio/voice/mittens/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "mittens")) if n.endswith(".js")]
     if os.path.isdir(os.path.join(MOBILE, "audio", "voice", "eto")):
         files += [("audio/voice/eto/" + n, "audio/voice/eto/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "eto")) if n.endswith(".js")]
     # voix préenregistrées du roster principal (android/tools/persona_voice.py import) : audio/voice/persona/<bot>/<identifiant>.js
