@@ -25,10 +25,13 @@
   const due = (id) => { const s = ST.ex[id], l = level(id); return l === 1 || (l === 2 && s.last !== day()); };
   const fmtT = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const dots = (lv) => `<span class="lv">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= lv ? "f" : ""}"></i>`).join("")}</span>`;
-  let CAT = null, EX = [], cur = null, filter = "all", query = "", S = null, tick = 0, models = [];
+  let PARI = null, inGuide = false, CAT = null, EX = [], cur = null, filter = "all", query = "", S = null, tick = 0, models = [];
 
   const byId = (id) => EX.find((e) => e.id === id);
   const groups = () => { const g = []; EX.forEach((e) => { let x = g.find((y) => y.n === e.group); if (!x) g.push((x = { n: e.group, items: [] })); x.items.push(e); }); return g; };
+  const pariIds = () => (PARI ? [...PARI.ids, ...(PARI.bonus || [])] : []);
+  const MARK = ["", "…", "✓", "★"];
+  const chap = (e, tag) => { const l = level(e.id); return `<div class="chap psc-l${l} ${cur && cur.id === e.id ? "on" : ""}"><button class="ch" data-id="${esc(e.id)}"><span class="num">${MARK[l]}</span><span><b>${esc(e.title)}</b>${tag ? ` <span class="tag">${tag}</span>` : ""}<br><span class="meta">${SEC[e.sec] || ""} · ${e.minutes || 10} min${due(e.id) ? " · à revoir" : ""}</span></span>${dots(e.lv || 1)}</button></div>`; };
   const inExam = () => ST.exam && !ST.exam.done;
   const visible = (e) => {
     if (inExam()) return ST.exam.ids.includes(e.id);
@@ -47,17 +50,24 @@
       h += `<input id="psc-q" class="psc-q" placeholder="Rechercher un exercice…" value="${esc(query)}">
         <div class="order">${[["all", "Tout"], ["todo", "À faire"], ["rev", "À revoir"], ["ok", "Maîtrisés"]].map(([k, n]) => `<button data-f="${k}" class="${filter === k ? "on" : ""}">${n}</button>`).join("")}</div>`;
     }
+    if (PARI && !inExam()) {
+      const ids = pariIds(), po = ST.open.__pari !== undefined ? ST.open.__pari : true, pd = ids.filter((id) => level(id) >= 2).length;
+      h += `<button class="psc-g ${po ? "open" : ""}" data-g="__pari"><span>${po ? "▾" : "▸"} 🎯 ${esc(PARI.title)}</span><span class="meta">${pd}/${ids.length}</span></button>`;
+      if (po) h += `<div class="chap ${inGuide ? "on" : ""}"><button class="ch" id="psc-guide"><span class="num">📘</span><span><b>Guide express</b><br><span class="meta">toutes les notions de l'exam</span></span></button></div>` + ids.map(byId).filter(visible).map((e) => chap(e, PARI.ids.includes(e.id) ? "" : "bonus")).join("");
+    }
     groups().forEach((g, gi) => {
       const items = g.items.filter(visible);
       if (!items.length) return;
       const open = inExam() || query || filter !== "all" || (ST.open[g.n] !== undefined ? ST.open[g.n] : cur ? cur.group === g.n : gi === 0);
       const d = g.items.filter((e) => level(e.id) >= 2).length;
       h += `<button class="psc-g ${open ? "open" : ""}" data-g="${esc(g.n)}"><span>${open ? "▾" : "▸"} ${esc(g.n)}</span><span class="meta">${d}/${g.items.length}</span></button>`;
-      if (open) h += items.map((e) => { const l = level(e.id); return `<div class="chap psc-l${l} ${cur && cur.id === e.id ? "on" : ""}"><button class="ch" data-id="${esc(e.id)}"><span class="num">${["", "…", "✓", "★"][l]}</span><span><b>${esc(e.title)}</b><br><span class="meta">${SEC[e.sec] || ""} · ${e.minutes || 10} min${due(e.id) ? " · à revoir" : ""}</span></span>${dots(e.lv || 1)}</button></div>`; }).join("");
+      if (open) h += items.map((e) => chap(e)).join("");
     });
     s.innerHTML = h;
     $$("[data-id]", s).forEach((b) => (b.onclick = () => open(b.dataset.id)));
     $$("[data-g]", s).forEach((b) => (b.onclick = () => { ST.open[b.dataset.g] = !b.classList.contains("open"); save(); side(s); }));
+    const gb = $("#psc-guide", s);
+    if (gb) gb.onclick = guide;
     $$("[data-f]", s).forEach((b) => (b.onclick = () => { filter = b.dataset.f; side(s); }));
     const q = $("#psc-q", s);
     if (q) q.oninput = () => { query = q.value.trim().toLowerCase(); const p = q.selectionStart; side(s); const n = $("#psc-q"); n.focus(); n.setSelectionRange(p, p); };
@@ -67,8 +77,34 @@
   }
 
   // ------------------------------------------------------------------ accueil
+  function pariCard() {
+    if (!PARI) return "";
+    const core = PARI.ids.map(byId).filter(Boolean), ok = core.filter((e) => level(e.id) >= 2).length, nx = pariIds().map(byId).find((e) => e && level(e.id) < 2);
+    return `<div class="card"><h2>🎯 ${esc(PARI.title)}</h2><div class="md">${md(PARI.why || "")}</div>
+      <div class="row" style="margin:10px 0"><span style="width:120px">10 principaux</span><div class="bar psc-bar" style="flex:1;width:auto"><i style="width:${core.length ? ok / core.length * 100 : 0}%"></i></div><span class="muted" style="width:150px;text-align:right">${ok}/${core.length} réussis</span></div>
+      <div class="row" style="flex-wrap:wrap"><button class="btn pri" id="psc-g2">📘 Guide express</button>${nx ? `<button class="btn" data-open="${esc(nx.id)}">▶ Continuer le Pari : ${esc(nx.title)}</button>` : `<b style="color:var(--ok)">✓ Tout le Pari est réussi</b>`}<button class="btn" id="psc-pexam">🎯 Examen blanc du Pari</button></div></div>`;
+  }
+
+  // ------------------------------------------------------------------ guide express
+  function guide() {
+    const G = PARI && PARI.guide; if (!G) return home();
+    cur = null; inGuide = true; stopTimer(); AC.disposeEditors();
+    const btns = (ids) => (ids || []).map(byId).filter(Boolean).map((e) => `<button class="btn sm" data-open="${esc(e.id)}">▶ ${esc(e.title)} ${MARK[level(e.id)]}</button>`).join("");
+    let h = `<div class="scroll"><div class="card"><h2>📘 ${esc(G.title)}</h2><div class="md">${md(G.intro || "")}</div>
+      <div class="row" style="flex-wrap:wrap;margin-top:10px">${G.sections.map((x, i) => `<button class="btn sm" data-jump="${i}">${esc(x.t)}</button>`).join("")}</div></div>`;
+    G.sections.forEach((x, i) => { const b = btns(x.ex); h += `<div class="card" id="pg-${i}"><h3>${esc(x.t)}</h3><div class="md">${md(x.md)}</div>${b ? `<div class="row" style="flex-wrap:wrap;margin-top:10px"><span class="muted">S'entraîner :</span>${b}</div>` : ""}</div>`; });
+    h += `<div class="card"><button class="btn pri" id="psc-pexam">🎯 Examen blanc du Pari</button> <button class="btn" id="psc-home">← Accueil de la Piscine</button></div></div>`;
+    const w = $("#work"); w.innerHTML = h;
+    $$("[data-open]", w).forEach((b) => (b.onclick = () => open(b.dataset.open)));
+    $$("[data-jump]", w).forEach((b) => (b.onclick = () => { const el = $("#pg-" + b.dataset.jump); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }));
+    $("#psc-pexam").onclick = () => startExam("pari");
+    $("#psc-home").onclick = home;
+    AC.renderSide();
+    try { history.replaceState(null, "", "#piscine/guide"); } catch (e) { /* navigation indisponible */ }
+  }
+
   function home() {
-    cur = null; stopTimer();
+    cur = null; inGuide = false; stopTimer();
     const w = $("#work");
     if (!CAT) { w.innerHTML = `<div class="scroll"><div class="card">Chargement de la piscine…</div></div>`; return; }
     if (!EX.length) { w.innerHTML = `<div class="scroll"><div class="card"><h2>🏊 Piscine</h2><p class="muted">Aucun exercice n'est installé sur ce PC (dossier <code>ENOS_Academy/piscine_gb/data</code>).</p></div></div>`; return; }
@@ -76,7 +112,7 @@
     const bar = (label, list) => { const ok = list.filter((e) => level(e.id) >= 2).length, m = list.filter((e) => level(e.id) === 3).length; return `<div class="row" style="margin:6px 0"><span style="width:120px">${label}</span><div class="bar psc-bar" style="flex:1;width:auto"><i style="width:${list.length ? ok / list.length * 100 : 0}%"></i><b style="width:${list.length ? m / list.length * 100 : 0}%"></b></div><span class="muted" style="width:150px;text-align:right">${ok}/${list.length} réussis · ${m} ★</span></div>`; };
     const next = EX.find((e) => level(e.id) < 2), rev = EX.filter((e) => due(e.id));
     const last = ST.examLast;
-    let h = `<div class="scroll"><div class="card"><h2>🏊 Piscine C/Unix : objectif évaluation</h2>
+    let h = `<div class="scroll">${pariCard()}<div class="card"><h2>🏊 Piscine C/Unix : objectif évaluation</h2>
       <p class="muted">${EX.length} exercices tirés de tes sujets. Chacun : l'énoncé, la méthode, un éditeur, la <b>moulinette</b> (compilation avec les drapeaux de l'école, tests, coding style, clang-format) et la correction expliquée. Un exercice est <b>maîtrisé ★</b> après <b>2 réussites sans aide et sans faute de style</b>.</p>
       ${bar("Checkpoints", EX.filter((e) => e.sec === "checkpoint"))}${bar("C", EX.filter((e) => e.sec === "c"))}${bar("Shell", EX.filter((e) => e.sec === "shell"))}
       <div class="row" style="margin-top:14px;flex-wrap:wrap">${next ? `<button class="btn pri" data-open="${esc(next.id)}">▶ Continuer : ${esc(next.title)}</button>` : `<b style="color:var(--ok)">🏆 Tout est réussi : vise les ★ !</b>`}
@@ -93,14 +129,18 @@
     w.innerHTML = h;
     $$("[data-open]", w).forEach((b) => (b.onclick = () => open(b.dataset.open)));
     $("#psc-rev").onclick = () => { filter = "rev"; AC.renderSide(); if (rev[0]) open(rev[0].id); };
-    $("#psc-exam").onclick = startExam;
+    $("#psc-exam").onclick = () => startExam();
+    if ($("#psc-g2")) $("#psc-g2").onclick = guide;
+    if ($("#psc-pexam")) $("#psc-pexam").onclick = () => startExam("pari");
   }
 
   // ------------------------------------------------------------------ examen blanc
-  function startExam() {
+  function startExam(mode) {
     const pick = (list, n) => list.slice().sort(() => Math.random() - .5).slice(0, n);
     const pool = (sec) => { const a = EX.filter((e) => e.sec === sec), b = a.filter((e) => level(e.id) < 3); return b.length >= 3 ? b : a; };
-    const ids = [...pick(pool("checkpoint"), 2), ...pick(pool("shell"), 1), ...pick(pool("c"), 2)].map((e) => e.id);
+    // examen du Pari : 4 exos C parmi les 10 principaux + 1 script shell du pack (comme la grille des vrais exams)
+    const pc = () => PARI.ids.map(byId).filter((e) => e && e.sec === "c"), ps = () => pariIds().map(byId).filter((e) => e && e.sec === "shell");
+    const ids = (mode === "pari" && PARI ? [...pick(pc(), 4), ...pick(ps(), 1)] : [...pick(pool("checkpoint"), 2), ...pick(pool("shell"), 1), ...pick(pool("c"), 2)]).map((e) => e.id);
     const mins = Math.max(45, Math.round(ids.reduce((a, id) => a + (byId(id).minutes || 10), 0) * 1.5 / 5) * 5);
     if (!confirm(`Examen blanc : ${ids.length} exercices tirés au sort, ${mins} minutes, sans indice, sans méthode, sans correction. On y va ?`)) return;
     ST.exam = { ids, t0: Date.now(), end: Date.now() + mins * 60000, res: {}, done: false }; save();
@@ -130,7 +170,7 @@
 
   async function open(id) {
     const ex = byId(id); if (!ex) return;
-    cur = ex; ST.open[ex.group] = true; stopTimer(); AC.disposeEditors(); models.forEach((m) => m.dispose()); models = [];
+    cur = ex; inGuide = false; ST.open[ex.group] = true; stopTimer(); AC.disposeEditors(); models.forEach((m) => m.dispose()); models = [];
     const exam = inExam() && ST.exam.ids.includes(id);
     S = { ex, file: ex.submit[0], help: false, hints: 0, t0: Date.now(), tab: "sujet", last: null, exam, files: Object.assign({}, ex.starter, ls.get("acad.psc.code." + id, {})) };
     AC.renderSide();
@@ -264,13 +304,14 @@
   }
 
   // ------------------------------------------------------------------ branchement dans la Code Academy
-  window.PISCINE = { side, work: () => (cur ? open(cur.id) : home()), home };
+  window.PISCINE = { side, work: () => (cur ? open(cur.id) : inGuide ? guide() : home()), home };
   (async () => {
     try { CAT = await api("/api/academy/piscine"); } catch (e) { CAT = null; return; }
     EX = CAT.exercises || [];
+    PARI = CAT.pari && Array.isArray(CAT.pari.ids) ? CAT.pari : null;
     if (!EX.length) return;
     $("#nav-psc").hidden = false;
     const h = location.hash.slice(1).split("/");
-    if (h[0] === "piscine") { AC.setView("piscine"); if (h[1] && byId(h[1])) open(h[1]); } else if (AC.view() === "piscine") { AC.renderSide(); home(); }
+    if (h[0] === "piscine") { AC.setView("piscine"); if (h[1] === "guide" && PARI) guide(); else if (h[1] && byId(h[1])) open(h[1]); } else if (AC.view() === "piscine") { AC.renderSide(); home(); }
   })();
 })();
