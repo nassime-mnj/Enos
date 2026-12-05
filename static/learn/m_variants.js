@@ -3,7 +3,9 @@
 // Spectateur (bots contre bots), analyse en temps réel avec évaluation, jugement des coups (brillant … gaffe) : le moteur connaît les ÉQUIPES (alliés = même couleur, jamais des ennemis).
 (() => {
   const E = window.ENOS, esc = E.esc, V = E.variants;
-  const LV = { 1: "Débutant", 2: "Moyen", 3: "Fort" };
+  const LV = {}; Object.keys(V.LEVELS).forEach((k) => { LV[k] = V.LEVELS[k].name; });          // 1 Débutant · 2 Moyen · 3 Fort · 4 E.N.O.S. · 5 ETO · 6 A.P.E.X. · 7 O.M.N.I.
+  const CHAMP = (lv) => V.isChampion(lv);                                                          // les champions ont un NOM (affiché à la place de « Bot … »)
+  const CHAMPDESC = { 4: "🔴 <b>E.N.O.S.</b> : il calcule plusieurs coups d'avance et ne laisse rien traîner.", 5: "🔷 <b>ETO</b> : le professeur. Il se souvient des positions déjà vues et calcule plus loin qu'E.N.O.S.", 6: "⚡ <b>A.P.E.X.</b> : le champion des variantes. Il pose ses pièces en calculant ta réponse, voit le « pose puis prends » et les Méga Chevaliers qui écrasent.", 7: "👑 <b>O.M.N.I.</b> : le boss absolu. Tout ce que sait A.P.E.X., deux fois plus de temps pour calculer. Bonne chance." };
   const SPEEDS = { slow: 1500, normal: 800, fast: 300, turbo: 0 };
   const stat = () => E.settings.get("variants.stats", {});
   const bump = (mode, k) => { const s = stat(); s[mode] = s[mode] || { w: 0, l: 0, d: 0 }; s[mode][k]++; E.settings.set("variants.stats", s); };
@@ -42,7 +44,8 @@
             <div class="va-modes" id="va-modes">${Object.values(V.MODES).map((m) => `<button data-m="${m.id}"><span class="va-ic">${ICON[m.id]}</span><b>${esc(m.name)}</b><small>${esc(m.tag)}</small></button>`).join("")}</div>
             <ul class="va-rules" id="va-rules"></ul></div>
           <div class="card va-opts">
-            <label>Adversaire<select id="va-opp"><option value="1">Bot débutant</option><option value="2">Bot moyen</option><option value="3">Bot fort</option><option value="0">Joueurs humains (même téléphone)</option><option value="-1">👁 Spectateur : bots contre bots</option></select></label>
+            <label>Adversaire<select id="va-opp"><option value="1">Bot débutant</option><option value="2">Bot moyen</option><option value="3">Bot fort</option><optgroup label="Champions des variantes"><option value="4">🔴 E.N.O.S.</option><option value="5">🔷 ETO</option><option value="6">⚡ A.P.E.X. · champion</option><option value="7">👑 O.M.N.I. · le boss</option></optgroup><option value="0">Joueurs humains (même téléphone)</option><option value="-1">👁 Spectateur : bots contre bots</option></select></label>
+            <p class="muted va-champ" id="va-champ" hidden></p>
             <label id="va-sidef">Ma couleur<select id="va-side"><option value="w">Blancs</option><option value="b">Noirs</option><option value="r">Au hasard</option></select></label>
             <label>Analyse en direct<input type="checkbox" id="va-ana"></label></div>
           <div class="card va-opts" id="va-seatcfg" hidden><h3>👥 Qui joue quoi ? (2v2)</h3><p class="muted" style="margin:0 0 4px">Choisis pour chaque joueur : un <b>bot</b> ou un <b>humain</b> (un ami sur le même téléphone, ou au téléphone : l'appli te redonne la main avec ses pièces). Tes <b>équipiers</b> et tes <b>adversaires</b> peuvent être humains.</p>
@@ -72,7 +75,8 @@
 
       const save = () => E.settings.set("variants.cfg", cfg);
       const fillSel = (id, opts) => { $(id).innerHTML = opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join(""); };
-      fillSel("#va-lvW", [[1, "Débutant"], [2, "Moyen"], [3, "Fort"]]); fillSel("#va-lvB", [[1, "Débutant"], [2, "Moyen"], [3, "Fort"]]);
+      const lvOpts = Object.keys(LV).map((k) => [k, (CHAMP(+k) ? "★ " : "") + LV[k]]);
+      fillSel("#va-lvW", lvOpts); fillSel("#va-lvB", lvOpts);
       const stOpts = [["auto", "🎲 Auto (adaptative)"]].concat(STRAT_IDS.map((k) => [k, V.STRATS[k].icon + " " + V.STRATS[k].name]));
       fillSel("#va-stW", stOpts); fillSel("#va-stB", stOpts);
       function paintSetup() {
@@ -81,6 +85,8 @@
         $("#va-opp").value = String(cfg.opp); $("#va-side").value = cfg.side; $("#va-ana").checked = !!cfg.ana;
         $("#va-spec").hidden = cfg.opp !== -1; $("#va-sidef").hidden = cfg.opp === -1 || cfg.mode === "duo"; $("#va-seatcfg").hidden = cfg.mode !== "duo" || cfg.opp === -1 || cfg.opp === 0;
         cfg.seats.forEach((v, q) => { $("#va-seat" + q).value = v; });
+        const champ = cfg.opp > 0 ? cfg.opp : cfg.opp === -1 ? Math.max(cfg.lvW, cfg.lvB) : 0;
+        $("#va-champ").hidden = !CHAMPDESC[champ]; $("#va-champ").innerHTML = CHAMPDESC[champ] || "";
         $("#va-lvW").value = cfg.lvW; $("#va-lvB").value = cfg.lvB; $("#va-stW").value = cfg.stW; $("#va-stB").value = cfg.stB; $("#va-speed").value = cfg.speed;
         const s = stat(), line = (m) => { const x = s[m.id] || { w: 0, l: 0, d: 0 }; return `<div>${ICON[m.id]} <b>${esc(m.name)}</b> · ${x.w} victoire(s) · ${x.l} défaite(s) · ${x.d} nulle(s)</div>`; };
         $("#va-stats").innerHTML = Object.values(V.MODES).map(line).join("");
@@ -90,7 +96,7 @@
       $("#va-side").onchange = (e) => { cfg.side = e.target.value; save(); };
       SEATS.forEach((n, q) => { $("#va-seat" + q).onchange = (e) => { cfg.seats[q] = e.target.value; save(); }; });
       $("#va-ana").onchange = (e) => { cfg.ana = e.target.checked; save(); };
-      for (const [id, k, num] of [["#va-lvW", "lvW", 1], ["#va-lvB", "lvB", 1], ["#va-stW", "stW", 0], ["#va-stB", "stB", 0], ["#va-speed", "speed", 0]]) $(id).onchange = (e) => { cfg[k] = num ? +e.target.value : e.target.value; save(); };
+      for (const [id, k, num] of [["#va-lvW", "lvW", 1], ["#va-lvB", "lvB", 1], ["#va-stW", "stW", 0], ["#va-stB", "stB", 0], ["#va-speed", "speed", 0]]) $(id).onchange = (e) => { cfg[k] = num ? +e.target.value : e.target.value; save(); if (num) paintSetup(); };
 
       // ------------------------------------------------------------------ partie
       const D = () => cfg.mode === "duo", XL = () => cfg.mode === "elixir" || cfg.mode === "elixirp" || cfg.mode === "duo", RND = () => cfg.mode === "rnd", SPEC = () => cfg.opp === -1;
@@ -103,8 +109,16 @@
       const isHuman = () => G && !G.over && humanKey(keyOf(G.s));
       const levelOf = (k) => (SPEC() ? (teamOfKey(k) ? cfg.lvB : cfg.lvW) : cfg.opp);
       const kname = (k) => (D() ? SEATS[k] : k ? "Noirs" : "Blancs");
-      const seatName = (q) => SEATS[q] + (SPEC() ? " · " + LV[levelOf(q)] : humanKey(q) ? (q === G.meSeat ? " · toi" : " · humain") : V.teamOf(q) === V.teamOf(G.meSeat) ? " · équipier bot" : " · bot");
-      const nameOf = (side) => (SPEC() ? (side === "w" ? "Blancs" : "Noirs") + " · " + LV[levelOf(side === "w" ? 0 : 1)] : !cfg.opp ? (side === "w" ? "Blancs" : "Noirs") : side === G.me ? "Toi" : "Bot " + LV[cfg.opp].toLowerCase());
+      const botTag = (q) => (CHAMP(levelOf(q)) ? LV[levelOf(q)] : "bot");                       // un champion est appelé par son nom
+      const seatName = (q) => SEATS[q] + (SPEC() ? " · " + LV[levelOf(q)] : humanKey(q) ? (q === G.meSeat ? " · toi" : " · humain") : V.teamOf(q) === V.teamOf(G.meSeat) ? " · équipier " + botTag(q) : " · " + botTag(q));
+      const nameOf = (side) => (SPEC() ? (side === "w" ? "Blancs" : "Noirs") + " · " + LV[levelOf(side === "w" ? 0 : 1)] : !cfg.opp ? (side === "w" ? "Blancs" : "Noirs") : side === G.me ? "Toi" : CHAMP(cfg.opp) ? LV[cfg.opp] : "Bot " + LV[cfg.opp].toLowerCase());
+      const thinker = (k) => {                                                                       // « … réfléchit » : le nom du champion quand c'en est un
+        const lv = levelOf(k), c = CHAMP(lv);
+        if (SPEC()) return c ? LV[lv] + " (" + kname(k) + ")" : kname(k);
+        if (D()) return SEATS[k] + (c ? " · " + LV[lv] : "");
+        return c ? LV[lv] : "Le bot";
+      };
+      const botWho = (k) => (CHAMP(levelOf(k)) ? thinker(k) : kname(k));                           // signature d'un bot dans le journal et les annonces
       const anOn = () => cfg.ana && !(SPEC() && cfg.speed === "turbo");
 
       function launch() {
@@ -277,10 +291,12 @@
         for (const k of keys) {
           if (humanKey(k)) continue;
           const st = G.cur[k] || G.base[teamOfKey(k)], tg = D() ? G.tgt[teamOfKey(k)] : -1;
-          out.push(`<div class="va-pl"><b style="color:${D() ? SEATCOL[k] : k ? "#1acfd6" : "#ffc34a"}">${esc(kname(k))}</b> <span>${esc(V.planText(G.s, D() ? k : 0, st, tg))}</span></div>`);
+          out.push(`<div class="va-pl"><b style="color:${D() ? SEATCOL[k] : k ? "#1acfd6" : "#ffc34a"}">${esc(botWho(k))}</b> <span>${esc(CHAMP(levelOf(k)) ? champPlan(k) : V.planText(G.s, D() ? k : 0, st, tg))}</span></div>`);
         }
         return out.length ? out.join("") : "";
       }
+      /** les champions ne suivent pas de stratégie imposée : ils jouent le meilleur coup calculé (on affiche jusqu'où ils ont vu) */
+      function champPlan(k) { const d = G.deep && G.deep[k]; return d ? "🧠 Calcule " + d + " coups d'avance" : "🧠 Calcule le meilleur coup"; }
       function logHtml() {
         return G.mv.slice(-16).map((x) => `<span class="va-lg" ${x.q ? `style="--qc:${QCOL[x.q] || "#8aa"}"` : ""}>${esc(x.t)}</span>`).join("");
       }
@@ -328,7 +344,7 @@
         const m = $("#va-msg");
         if (G.over) m.textContent = "";
         else if (G.paused) m.textContent = "⏸ En pause";
-        else if (!human) m.textContent = SPEC() ? kname(keyOf(s)) + " réfléchit…" : cfg.opp > 0 ? (D() ? SEATS[s.seat] + " réfléchit…" : "Le bot réfléchit…") : "";
+        else if (!human) m.textContent = SPEC() || cfg.opp > 0 ? thinker(keyOf(s)) + " réfléchit…" : "";
         else if (D() && humans() > 1) m.textContent = (chk.length ? "⚠ Roi en échec ! " : "") + "À toi : " + SEATS[s.seat] + ".";
         else if (chk.length) m.textContent = cfg.mode === "ptq" ? "⚠ Ta dame est en échec !" : cfg.mode === "dk" ? "⚠ Un de tes rois est en échec !" : "⚠ Ton roi est en échec !";
         else if (tray) m.textContent = tray === "army" ? "Touche la rangée de pions pour l'envoyer au combat." : tray === "mk" || tray === "barrel" ? "Touche n'importe quelle case vide : il y atterrit." : RND() ? "Touche une case de tes 2 premières rangées : la pièce est gratuite." : "Touche une case de tes 2 premières rangées pour poser.";
@@ -396,7 +412,7 @@
         const team = teamOfKey(k), base = G.base[team];
         let st = base;
         if (G.auto[team] && G.an && G.an.key === G.anKey) { const ev = team ? -G.an.evalW * (G.an.side === "w" ? 1 : 1) : G.an.evalW; st = V.adaptStrat(base, ev); }
-        if (G.cur[k] !== st) { if (G.cur[k]) logPush("🧠 " + kname(k) + " change : " + V.STRATS[st].icon + " " + V.STRATS[st].name, ""); G.cur[k] = st; }
+        if (G.cur[k] !== st) { if (G.cur[k] && !CHAMP(levelOf(k))) logPush("🧠 " + kname(k) + " change : " + V.STRATS[st].icon + " " + V.STRATS[st].name, ""); G.cur[k] = st; }
         if (D()) G.tgt[team] = V.pickTarget(G.s, k);
         return st;
       }
@@ -412,11 +428,12 @@
           const k = keyOf(G.s), st = adaptFor(k);
           const a = V.think(G.s, levelOf(k), Math.random, { strat: st, target: D() ? G.tgt[teamOfKey(k)] : -1 });
           busy = false;
+          if (a.info) (G.deep = G.deep || {})[k] = a.info.depth;
           if (!a.move && !a.drops.length) { if (D() || RND()) return passNow(k); finish(V.status(G.s)); return; }
           // le bot pose ses pièces / cartes (on les voit arriver, une par une), puis joue
-          for (const d of a.drops) if (doDrop(d.type, d.sq, kname(k), true)) return;
+          for (const d of a.drops) if (doDrop(d.type, d.sq, botWho(k), true)) return;
           if (!a.move) return passNow(k);
-          const go = () => { if (my !== token || !G || G.over) return; if (G.paused) { G.pending = a.move; return; } if (commit(a.move, kname(k), false)) return; if (!isHuman()) botTurn(); };
+          const go = () => { if (my !== token || !G || G.over) return; if (G.paused) { G.pending = a.move; return; } if (commit(a.move, botWho(k), false)) return; if (!isHuman()) botTurn(); };
           if (a.drops.length) setTimeout(go, SPEC() && cfg.speed === "turbo" ? 0 : 750); else go();
         };
         setTimeout(run, delay);
@@ -470,7 +487,7 @@
       $("#va-pause").onclick = () => {
         if (!G || G.over) return;
         G.paused = !G.paused; $("#va-pause").textContent = G.paused ? "▶ REPRENDRE" : "⏸ PAUSE";
-        if (!G.paused) { if (G.pending) { const m = G.pending; G.pending = null; const k = keyOf(G.s); if (!commit(m, kname(k), false) && !isHuman()) botTurn(); } else if (!isHuman()) botTurn(); }
+        if (!G.paused) { if (G.pending) { const m = G.pending; G.pending = null; const k = keyOf(G.s); if (!commit(m, botWho(k), false) && !isHuman()) botTurn(); } else if (!isHuman()) botTurn(); }
         render();
       };
       $("#va-anab").onclick = () => { cfg.ana = !cfg.ana; save(); if (G) { positionChanged(); render(); } };

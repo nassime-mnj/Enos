@@ -49,6 +49,40 @@ with sync_playwright() as pw:
     check(ev(A + ".g.s.ply") >= 2 and ev(A + ".g.s.elixir.b") == 1, "le bot (0 élixir) a joué un coup de roi et gagné 1 élixir")
     pg.click("#va-back")
 
+    # --- champions des variantes : E.N.O.S., ETO, A.P.E.X., O.M.N.I. au-dessus de « Fort »
+    opts = ev("[...document.querySelectorAll('#va-opp option')].map((o) => o.value + '=' + o.textContent)")
+    check(all(any(o.startswith(v + "=") and n in o for o in opts) for v, n in [("4", "E.N.O.S."), ("5", "ETO"), ("6", "A.P.E.X."), ("7", "O.M.N.I.")]), "adversaires : les 4 champions après « Bot fort » (%s)" % ", ".join(opts))
+    lvs = ev("[...document.querySelectorAll('#va-lvW option')].map((o) => o.textContent)")
+    check(len(lvs) == 7 and "A.P.E.X." in lvs[5] and "O.M.N.I." in lvs[6], "spectateur : 7 niveaux, champions compris (%s)" % lvs)
+    pg.select_option("#va-opp", "6")
+    check(pg.is_visible("#va-champ") and "A.P.E.X." in pg.inner_text("#va-champ"), "présentation du champion choisi : %s" % pg.inner_text("#va-champ")[:70])
+    pg.select_option("#va-side", "w"); pg.click("#va-go")
+    pg.wait_for_selector("#va-board .pce", state="attached")
+    check(pg.inner_text("#va-topn") == "A.P.E.X." and pg.inner_text("#va-botn") == "Toi", "barres de joueurs : « A.P.E.X. » contre « Toi » (%s / %s)" % (pg.inner_text("#va-topn"), pg.inner_text("#va-botn")))
+    pg.click("#va-board [data-sq='e1']"); pg.click("#va-board [data-sq='e2']")
+    pg.wait_for_function("document.querySelector('#va-msg').textContent.includes('A.P.E.X. réfléchit')", timeout=3000)
+    check(True, "statut : « %s »" % pg.inner_text("#va-msg"))
+    t0 = ev("Date.now()")
+    pg.wait_for_function(A + ".g.s.side === 'w' && " + A + ".g.s.ply >= 2", timeout=20000)
+    dt = ev("Date.now()") - t0
+    check(ev(A + ".g.s.ply") >= 2 and dt < 8000, "A.P.E.X. a répondu (%d ms, délai d'affichage compris)" % dt)
+    check("Calcule" in pg.inner_text("#va-plans") and "A.P.E.X." in pg.inner_text("#va-plans"), "plan affiché : %s" % pg.inner_text("#va-plans").replace("\n", " "))
+    pg.click("#va-back")
+    # 2v2 contre O.M.N.I. : les sièges portent le nom du champion
+    pg.click('#va-modes button[data-m="duo"]'); pg.select_option("#va-opp", "7"); pg.click("#va-go")
+    pg.wait_for_selector("#va-seats .va-seat", state="attached")
+    names = pg.inner_text("#va-seats")
+    check("Noir A · O.M.N.I." in names and "Blanc B · équipier O.M.N.I." in names, "2v2 : sièges nommés (%s)" % names.replace("\n", " ")[:120])
+    pg.click("#va-back")
+    # spectateur : O.M.N.I. contre ETO (vitesse rapide), au moins un coup chacun, noms dans les barres
+    pg.click('#va-modes button[data-m="ptq"]'); pg.select_option("#va-opp", "-1"); pg.select_option("#va-lvW", "7"); pg.select_option("#va-lvB", "5"); pg.select_option("#va-speed", "fast"); pg.click("#va-go")
+    pg.wait_for_selector("#va-board .pce", state="attached")
+    check("O.M.N.I." in pg.inner_text("#va-botn") and "ETO" in pg.inner_text("#va-topn"), "spectateur : %s contre %s" % (pg.inner_text("#va-botn"), pg.inner_text("#va-topn")))
+    pg.wait_for_function(A + ".g.s.ply >= 2", timeout=20000)
+    check(ev(A + ".g.s.ply") >= 2, "O.M.N.I. et ETO ont joué")
+    pg.click("#va-back")
+    pg.select_option("#va-lvW", "2"); pg.select_option("#va-lvB", "2"); pg.select_option("#va-speed", "normal")
+
     # --- deux rois
     pg.click('#va-modes button[data-m="dk"]'); pg.select_option("#va-opp", "0"); pg.click("#va-go")
     pg.wait_for_selector("#va-board .pce", state="attached")

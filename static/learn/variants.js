@@ -39,7 +39,8 @@
   const hasDrops = (s) => hasElixir(s) || s.mode === "rnd";
   const emax = (s) => (s.mode === "elixirp" ? V.ELIXIR_MAXP : V.ELIXIR_MAX);
   const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
-  const isW = (p) => p === p.toUpperCase();
+  const isW = (p) => p.charCodeAt(0) < 97;                          // majuscule = Blancs (test rapide, sans créer de chaîne)
+  const spA = (s) => (s.mode === "elixirp" ? s.sp : null);           // seules les cartes de l'Élixir + (Méga Chevalier, R.E.I.N.E) attaquent hors des règles : ailleurs, inutile de les chercher
 
   // duo : sièges 0 = Blanc A (c1), 1 = Noir A (c8), 2 = Blanc B (f1), 3 = Noir B (f8) ; couleur = siège pair → Blancs ; équipe = siège % 2
   const DUO = mode => mode === "duo";
@@ -80,15 +81,14 @@
       if (q === "rei") { const df = f - (i & 7), dr = r - (i >> 3); if ((df === 0) !== (dr === 0) || (df !== 0 && Math.abs(df) === Math.abs(dr))) return true; }      // R.E.I.N.E : toute la ligne, par-dessus les pièces
       else if (q === "mk") for (const [a, c] of KN) { const ff = (i & 7) + a, rr = (i >> 3) + c; if (ff < 0 || ff > 7 || rr < 0 || rr > 7) continue; const t = ff + 8 * rr, o = b[t]; if (o && isW(o) === W) continue; if (Math.max(Math.abs(ff - f), Math.abs(rr - r)) <= 1) return true; }      // Méga Chevalier : un saut qui atterrit à ≤ 1 case l'écrase
     }
-    const at = (ff, rr) => (ff >= 0 && ff < 8 && rr >= 0 && rr < 8 ? b[ff + 8 * rr] : "");
+    // (écrit sans fermeture ni tableau temporaire : c'est la fonction la plus appelée par les recherches)
     const pr = W ? r - 1 : r + 1, pawn = W ? "P" : "p";
-    if (at(f - 1, pr) === pawn || at(f + 1, pr) === pawn) return true;
-    const n = W ? "N" : "n", k = W ? "K" : "k";
-    for (const [a, c] of KN) if (at(f + a, r + c) === n) return true;
-    for (const [a, c] of KG) if (at(f + a, r + c) === k) return true;
-    const rq = W ? ["R", "Q"] : ["r", "q"], bq = W ? ["B", "Q"] : ["b", "q"];
-    for (const [a, c] of ROOK) { for (let ff = f + a, rr = r + c; ff >= 0 && ff < 8 && rr >= 0 && rr < 8; ff += a, rr += c) { const p = b[ff + 8 * rr]; if (p) { if (rq.includes(p)) return true; break; } } }
-    for (const [a, c] of BISH) { for (let ff = f + a, rr = r + c; ff >= 0 && ff < 8 && rr >= 0 && rr < 8; ff += a, rr += c) { const p = b[ff + 8 * rr]; if (p) { if (bq.includes(p)) return true; break; } } }
+    if (pr >= 0 && pr < 8 && ((f > 0 && b[f - 1 + 8 * pr] === pawn) || (f < 7 && b[f + 1 + 8 * pr] === pawn))) return true;
+    const n = W ? "N" : "n", k = W ? "K" : "k", R1 = W ? "R" : "r", B1 = W ? "B" : "b", Q1 = W ? "Q" : "q";
+    for (let j = 0; j < 8; j++) { const ff = f + KN[j][0], rr = r + KN[j][1]; if (ff >= 0 && ff < 8 && rr >= 0 && rr < 8 && b[ff + 8 * rr] === n) return true; }
+    for (let j = 0; j < 8; j++) { const ff = f + KG[j][0], rr = r + KG[j][1]; if (ff >= 0 && ff < 8 && rr >= 0 && rr < 8 && b[ff + 8 * rr] === k) return true; }
+    for (let j = 0; j < 4; j++) { const a = ROOK[j][0], c = ROOK[j][1]; for (let ff = f + a, rr = r + c; ff >= 0 && ff < 8 && rr >= 0 && rr < 8; ff += a, rr += c) { const p = b[ff + 8 * rr]; if (p) { if (p === R1 || p === Q1) return true; break; } } }
+    for (let j = 0; j < 4; j++) { const a = BISH[j][0], c = BISH[j][1]; for (let ff = f + a, rr = r + c; ff >= 0 && ff < 8 && rr >= 0 && rr < 8; ff += a, rr += c) { const p = b[ff + 8 * rr]; if (p) { if (p === B1 || p === Q1) return true; break; } } }
     return false;
   }
   V.attacked = (b, sq, by, sp) => attacked(b, sq, by, sp);
@@ -155,8 +155,8 @@
 
   // les royaux de `side` sont-ils tous à l'abri (aucune attaque adverse) ?
   function safe(s, side, seat) {                                      // seat (duo) : on ne regarde que le roi de ce joueur
-    const foe = side === "w" ? "b" : "w";
-    for (let i = 0; i < 64; i++) { const p = s.b[i]; if (p && isW(p) === (side === "w") && isRoyal(s, p) && (seat === undefined || s.o[i] === seat) && attacked(s.b, i, foe, s.sp)) return false; }
+    const foe = side === "w" ? "b" : "w", R = V.MODES[s.mode].royal, K = side === "w" ? R.toUpperCase() : R, sp = spA(s);
+    for (let i = 0; i < 64; i++) { if (s.b[i] === K && (seat === undefined || s.o[i] === seat) && attacked(s.b, i, foe, sp)) return false; }
     return true;
   }
   V.inCheck = (s, side) => !safe(s, side || s.side, s.o ? s.seat : undefined);
@@ -289,8 +289,8 @@
     for (const side of ["w", "b"]) {
       const sg = side === "w" ? 1 : -1, foe = side === "w" ? "b" : "w";
       for (const i of V.royals(s, side)) {
-        if (attacked(s.b, i, foe, s.sp)) v -= sg * 45;
-        let o = 0; for (const [a, c] of KG) { const f = (i & 7) + a, rr = (i >> 3) + c; if (f >= 0 && f < 8 && rr >= 0 && rr < 8 && attacked(s.b, f + 8 * rr, foe, s.sp)) o++; }
+        if (attacked(s.b, i, foe, spA(s))) v -= sg * 45;
+        let o = 0; for (const [a, c] of KG) { const f = (i & 7) + a, rr = (i >> 3) + c; if (f >= 0 && f < 8 && rr >= 0 && rr < 8 && attacked(s.b, f + 8 * rr, foe, spA(s))) o++; }
         v -= sg * o * 6;
         if (s.mode !== "ptq" && s.ply < 40) { const rr = side === "w" ? i >> 3 : 7 - (i >> 3); v -= sg * rr * 9; }   // roi : rester chez soi au début
         if (s.mode === "ptq" && s.ply < 20) { const rr = side === "w" ? i >> 3 : 7 - (i >> 3); v -= sg * Math.max(0, rr - 2) * 8; }   // dame : ne pas sortir trop tôt
@@ -364,6 +364,7 @@
     const L = LEVEL[level] || LEVEL[2], s = clone(s0), W = s.side === "w", sg = W ? 1 : -1;
     const plan = [];
     if (s.mode === "rnd") V.beginTurn(s, rnd);                                                     // la roulette a déjà tourné côté interface ; sinon on tire ici
+    if (CHAMPS[level]) return thinkX(s, CHAMPS[level], rnd);                                      // niveaux 4 à 7 : la recherche des champions (plus bas)
     if (hasDrops(s)) {
       for (let k = 0; k < (s.mode === "rnd" ? 5 : 4); k++) {
         const base = evaluate(s) * sg;
@@ -396,6 +397,394 @@
     }
     return { drops: plan, move: pick.m };
   };
+
+  // ================================================================== IA DES CHAMPIONS (niveaux 4 à 7 : E.N.O.S., ETO, A.P.E.X., O.M.N.I.)
+  // Les niveaux 1 à 3 gardent la petite recherche ci-dessus (mêmes coups qu'avant : `attacked`, `safe` et `isW` ont seulement été accélérés).
+  // Les champions ont une vraie recherche :
+  //  · approfondissement itératif à la racine avec DATE LIMITE : seule une profondeur COMPLÈTE compte (si le temps tombe au milieu, on garde
+  //    le meilleur coup de la profondeur précédente ; on ne prend le nouveau que s'il a battu l'ancien meilleur coup, recalculé en premier) ;
+  //  · vraie fenêtre alpha-bêta dès la racine ; recherche de repos aux feuilles (captures, promotions, écrasements du Méga Chevalier ;
+  //    A.P.E.X. / O.M.N.I. : parades d'échec et menace de « roi écrasé » par une pose de Méga Chevalier) ;
+  //  · tri des coups : meilleur coup de l'itération précédente / de la table de transposition en tête, captures (MVV-LVA), coups tueurs, historique ;
+  //  · poses (élixir, main de la roulette) : les meilleures poses candidates sont jouées DANS la recherche (réponse adverse comprise),
+  //    pas seulement jugées par l'évaluation statique ; A.P.E.X. / O.M.N.I. envisagent aussi des poses à l'intérieur de l'arbre (parades d'échec comprises).
+  //  · A.P.E.X. / O.M.N.I. : fenêtre nulle (PVS), coup nul, réduction des coups calmes tardifs (LMR), extension d'échec, « pose puis prends »
+  //    (poser une pièce et prendre aussitôt avec elle : la pose ne passe pas le tour) dans la recherche de repos, et une évaluation plus fine
+  //    (pions passés, roi adverse repoussé au bord pour mater, règle des 50 coups, roi exposé au Méga Chevalier).
+  // Échelle : E.N.O.S. (bref, profondeur ≤ 4, un soupçon de bruit) < ETO (table de transposition, coups tueurs, profondeur ≤ 6) < A.P.E.X. < O.M.N.I. (2,4 s).
+  // Hiérarchie mesurée par android/tools/variants_strength.js (matchs entre niveaux).
+  // Le temps (`ms`) est un plafond par tour (poses + coup) : la recherche tourne sur le fil principal, l'écran ne doit pas se figer plus longtemps.
+  // V.TIME_SCALE multiplie tous les budgets (outil de mesure android/tools/variants_strength.js : un téléphone est 2 à 4 fois plus lent qu'un PC).
+  V.LEVELS = {
+    1: { name: "Débutant" }, 2: { name: "Moyen" }, 3: { name: "Fort" },
+    4: { name: "E.N.O.S.", ms: 250, maxD: 4, qmax: 4, jitter: 6, rootDrops: 3 },
+    5: { name: "ETO", ms: 500, maxD: 6, qmax: 6, tt: 1, killers: 1, dc: 1, elx: 90, rootDrops: 5 },
+    6: { name: "A.P.E.X.", ms: 1100, maxD: 12, qmax: 8, tt: 1, killers: 1, dc: 1, elx: 90, prune: 1, ext: 1, smart: 1, qcheck: 1, tree: 2, rootDrops: 8 },
+    7: { name: "O.M.N.I.", ms: 2400, maxD: 16, qmax: 10, tt: 1, killers: 1, dc: 1, elx: 90, prune: 1, ext: 1, smart: 1, qcheck: 1, tree: 3, rootDrops: 12 },
+  };
+  V.TIME_SCALE = 1;
+  V.levelName = (lv) => (V.LEVELS[lv] || V.LEVELS[2]).name;
+  V.isChampion = (lv) => lv >= 4 && !!V.LEVELS[lv];
+  const CHAMPS = {}; for (const k of [4, 5, 6, 7]) CHAMPS[k] = V.LEVELS[k];
+  const ABORT = { abort: true };
+  const DTYPES = ["p", "n", "b", "r", "q", "mk", "army", "barrel", "rei"], PROMO_I = { q: 1, r: 2, b: 3, n: 4 };
+  const encM = (m) => (m.drop ? 65536 | (DTYPES.indexOf(m.type) << 6) | m.sq : m.f | (m.t << 6) | ((PROMO_I[m.promo] || 0) << 12));
+  const isMate = (v) => Math.abs(v) > MATE - 1000;
+
+  // ---- hachage de Zobrist (pièce + carte spéciale + propriétaire 2v2, trait, en passant, élixir, main de la roulette) et table de transposition
+  const PIDX = { P: 0, N: 1, B: 2, R: 3, Q: 4, K: 5, p: 6, n: 7, b: 8, r: 9, q: 10, k: 11 }, SPX = { "": 0, mk: 1, rei: 2, barrel: 3, army: 4 };
+  let ZB = null, HA = 0, HB = 0;
+  function zinit() {
+    let x = 0x2545f491; const r = () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return x | 0; };
+    const mk = (n) => { const a = new Int32Array(n); for (let i = 0; i < n; i++) a[i] = r(); return a; };
+    ZB = { a: mk(300 * 64), b: mk(300 * 64), sa: mk(8), sb: mk(8), pa: mk(64), pb: mk(64), ea: mk(4 * 16), eb: mk(4 * 16), ha: mk(2 * 5 * 8), hb: mk(2 * 5 * 8) };
+  }
+  const EKEYS = ["w", "b"], DKEYS = [0, 1, 2, 3], HT = ["p", "n", "b", "r", "q"];
+  function zhash(s, flag) {
+    let a = 0, b = 0; const B = s.b, O = s.o;
+    for (let i = 0; i < 64; i++) { const p = B[i]; if (!p) continue; const c = ((PIDX[p] * 5 + (SPX[s.sp[i]] || 0)) * 5 + (O ? O[i] + 1 : 0)) * 64 + i; a ^= ZB.a[c]; b ^= ZB.b[c]; }
+    const st = (O ? s.seat : s.side === "w" ? 0 : 1) + (flag ? 4 : 0); a ^= ZB.sa[st]; b ^= ZB.sb[st];
+    if (s.ep >= 0) { a ^= ZB.pa[s.ep]; b ^= ZB.pb[s.ep]; }
+    const ks = O ? DKEYS : EKEYS;
+    for (let j = 0; j < ks.length; j++) { const v = Math.max(0, Math.min(15, s.elixir[ks[j]] | 0)); a ^= ZB.ea[j * 16 + v]; b ^= ZB.eb[j * 16 + v]; }
+    if (s.mode === "rnd") for (let j = 0; j < 2; j++) { const h = s.hand[EKEYS[j]]; for (let t = 0; t < 5; t++) { let n = 0; for (const x of h) if (x === HT[t]) n++; if (n) { a ^= ZB.ha[(j * 5 + t) * 8 + Math.min(7, n)]; b ^= ZB.hb[(j * 5 + t) * 8 + Math.min(7, n)]; } } }
+    HA = a; HB = b;
+  }
+  const TT_N = 1 << 17, TT_M = TT_N - 1;
+  let TT = null, TGEN = 0;
+  const ttInit = () => { TT = { a: new Int32Array(TT_N), b: new Int32Array(TT_N), d: new Int8Array(TT_N), f: new Int8Array(TT_N), v: new Float64Array(TT_N), m: new Int32Array(TT_N), g: new Int32Array(TT_N) }; };
+  const toTT = (v, ply) => (v > MATE - 1000 ? v + ply : v < -MATE + 1000 ? v - ply : v);         // les scores de mat sont stockés relatifs au nœud
+  const fromTT = (v, ply) => (v > MATE - 1000 ? v - ply : v < -MATE + 1000 ? v + ply : v);
+
+  // ---- connaissances en plus d'A.P.E.X. / O.M.N.I.
+  // Élixir + : un Méga Chevalier (14 💧) posé à côté d'un roi l'écrase → à 14 💧, tout roi qui a une case vide autour de lui est perdu.
+  function canMkKill(s) {
+    if (s.mode !== "elixirp" || s.elixir[ek(s)] < V.COSTP.mk) return false;
+    for (const k of V.royals(s, s.side === "w" ? "b" : "w")) for (const [a, c] of KG) {
+      const f = (k & 7) + a, r = (k >> 3) + c; if (f < 0 || f > 7 || r < 0 || r > 7) continue;
+      const i = f + 8 * r; if (!s.b[i] && V.canDrop(s, "mk", i)) return true;
+    }
+    return false;
+  }
+  let EVO = {};                                                       // réglages d'évaluation du champion qui réfléchit (posés par thinkX)
+  function evaluate2(s) {
+    let v = evaluate(s);
+    if ((s.mode === "elixir" || s.mode === "elixirp") && EVO.elx) {                                  // l'élixir en réserve vaut plus (parades, « pose puis prends ») — sauf près du plafond, où il se perd
+      const cap = emax(s) - 2; v += (Math.min(s.elixir.w, cap) - Math.min(s.elixir.b, cap)) * (EVO.elx - 70);
+    }
+    if (!EVO.smart) return v;
+    if (s.mode === "elixirp") for (const side of ["w", "b"]) {                                     // roi exposé au Méga Chevalier quand l'adversaire approche des 14 💧
+      const fe = s.elixir[side === "w" ? "b" : "w"]; if (fe < 8) continue;
+      for (const k of V.royals(s, side)) {
+        let empty = 0; for (const [a, c] of KG) { const f = (k & 7) + a, r = (k >> 3) + c; if (f >= 0 && f < 8 && r >= 0 && r < 8 && !s.b[f + 8 * r]) empty++; }
+        if (empty) v -= (side === "w" ? 1 : -1) * ((fe - 7) * 30 + empty * 5);
+      }
+    }
+    // pions passés (aucun pion adverse devant, sur sa colonne ou les voisines) : bonus qui grandit vers la promotion
+    const PASSED = [0, 4, 8, 16, 30, 52, 85, 0];
+    let pcs = 0, mw = 0, mb = 0;
+    for (let i = 0; i < 64; i++) {
+      const p = s.b[i]; if (!p) continue;
+      const t = p.toLowerCase(), w = isW(p);
+      if (t !== "p") { if (!isRoyal(s, p) && t !== "k") { pcs++; if (w) mw += VAL[t]; else mb += VAL[t]; } continue; }
+      const f = i & 7, r = i >> 3, foeP = w ? "p" : "P"; let free = true;
+      for (let rr = w ? r + 1 : r - 1; free && rr >= 0 && rr < 8; rr += w ? 1 : -1) for (let ff = Math.max(0, f - 1); ff <= Math.min(7, f + 1); ff++) if (s.b[ff + 8 * rr] === foeP) { free = false; break; }
+      if (free) v += (w ? 1 : -1) * PASSED[w ? r : 7 - r];
+    }
+    // fin de partie gagnée : repousser le roi adverse au bord et en rapprocher le sien (pour MATER au lieu de tourner en rond)
+    if (V.MODES[s.mode].royal === "k" && pcs <= 4 && Math.abs(mw - mb) >= 300) {
+      const win = mw > mb ? "w" : "b", sg = win === "w" ? 1 : -1, lk = V.royals(s, win === "w" ? "b" : "w"), wk = V.royals(s, win);
+      for (const k of lk) {
+        const f = k & 7, r = k >> 3, edge = Math.max(3 - f, f - 4) + Math.max(3 - r, r - 4);
+        let near = 14; for (const q of wk) near = Math.min(near, Math.abs((q & 7) - f) + Math.abs((q >> 3) - r));
+        v += sg * (edge * 12 + (14 - near) * 4);
+      }
+    }
+    // règle des 50 coups : plus rien ne se passe → l'avantage fond (pousse le camp qui mène à faire avancer la partie)
+    if (s.half > 30) v *= Math.max(0, (100 - s.half) / 70);
+    return v;
+  }
+  /** valeur des pièces adverses écrasées si le Méga Chevalier atterrit en `to` (hors case d'arrivée) ; un roi = énorme */
+  function smashGain(s, to, W) {
+    let g = 0; const f0 = to & 7, r0 = to >> 3;
+    for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) {
+      const ff = f0 + a, rr = r0 + c; if ((!a && !c) || ff < 0 || ff > 7 || rr < 0 || rr > 7) continue;
+      const p = s.b[ff + 8 * rr]; if (!p || isW(p) === W) continue;
+      g += isRoyal(s, p) ? 20000 : VAL[p.toLowerCase()] || 160;
+    }
+    return g;
+  }
+  /** la pièce de type `t` (p n b r q k ; « rei » = dame qui prend par-dessus les pièces) posée en `from` attaquerait-elle `to` ? (géométrie, obstacles du plateau `b`) */
+  function reach(b, t, W, from, to) {
+    const f = from & 7, r = from >> 3, tf = to & 7, tr = to >> 3, df = tf - f, dr = tr - r, adf = Math.abs(df), adr = Math.abs(dr);
+    if (t === "n") return (adf === 1 && adr === 2) || (adf === 2 && adr === 1);
+    if (t === "p") return adf === 1 && dr === (W ? 1 : -1);
+    if (t === "k") return Math.max(adf, adr) === 1;
+    const diag = adf === adr && adf !== 0, line = (df === 0) !== (dr === 0);
+    if (!((t === "b" && diag) || (t === "r" && line) || ((t === "q" || t === "rei") && (diag || line)))) return false;
+    if (t === "rei") return true;
+    const sf = Math.sign(df), sr = Math.sign(dr);
+    for (let ff = f + sf, rr = r + sr; ff !== tf || rr !== tr; ff += sf, rr += sr) if (b[ff + 8 * rr]) return false;
+    return true;
+  }
+  const dropZone = (s, t, W) => { const sp = spOf(t); return sp && sp.anywhere ? [0, 7] : W ? [0, 1] : [6, 7]; };
+  /** meilleure pièce adverse (hors royaux) qu'une pièce posée en `sq` attaquerait : la menace « pose puis prends » du tour suivant */
+  function dropThreat(s, t, sq) {
+    const W = s.side === "w", bt = t === "rei" ? "rei" : baseOf(t); let g = 0;
+    for (let i = 0; i < 64; i++) { const p = s.b[i]; if (!p || isW(p) === W || isRoyal(s, p)) continue; const v = VAL[p.toLowerCase()] || 160; if (v > g && reach(s.b, bt, W, sq, i)) g = v; }
+    return g;
+  }
+  /** « POSE PUIS PRENDS » : poser une pièce et prendre AUSSITÔT avec elle (la pose ne passe pas le tour) — la tactique propre aux variantes à poses.
+   *  Pour chaque pièce adverse d'au moins `minVal`, la pose la moins chère qui l'attaque. Retourne [{type, sq, to, g}] (non encore validées). */
+  function dropCaptures(s, minVal) {
+    const W = s.side === "w", x = s.mode === "rnd" ? 99 : s.elixir[ek(s)], out = [];
+    const types = dropTypes(s).filter((t) => t !== "p" && t !== "army" && t !== "mk" && (s.mode === "rnd" || costOf(s, t) <= x)).sort((a, b) => costOf(s, a) - costOf(s, b));
+    if (!types.length) return out;
+    for (let to = 0; to < 64; to++) {
+      const p = s.b[to]; if (!p || isW(p) === W || isRoyal(s, p)) continue;
+      const v = VAL[p.toLowerCase()] || 160; if (v < minVal) continue;
+      found: for (const t of types) {
+        const [r0, r1] = dropZone(s, t, W), bt = t === "rei" ? "rei" : baseOf(t);
+        for (let r = r0; r <= r1; r++) for (let f = 0; f < 8; f++) { const sq = f + 8 * r; if (!s.b[sq] && reach(s.b, bt, W, sq, to)) { out.push({ type: t, sq, to, g: v - VAL[baseOf(t)] / 10 }); break found; } }
+      }
+    }
+    return out.sort((a, b) => b.g - a.g);
+  }
+  /** joue « pose + prise » sur c (en place) ; false si la pose ou la prise est interdite (roi laissé en échec…) */
+  function playDropCap(c, d) {
+    const side = c.side, seat = c.o ? c.seat : undefined;
+    if (!V.drop(c, d.type, d.sq)) return false;
+    apply(c, { f: d.sq, t: d.to, p: c.b[d.sq], cap: c.b[d.to] });
+    return safe(c, side, seat);
+  }
+  /** poses candidates DANS l'arbre (rapide) : les pièces (pas de pions), cases centrales, non attaquées, qui menacent une pièce adverse ; Méga Chevalier = là où il écrase */
+  function dropCands(s, n) {
+    const W = s.side === "w", foe = W ? "b" : "w", x = s.mode === "rnd" ? 99 : s.elixir[ek(s)], out = [];
+    for (const t of dropTypes(s)) {
+      if (t === "p" || t === "army" || (s.mode !== "rnd" && costOf(s, t) > x)) continue;
+      const sp = spOf(t), bt = baseOf(t), val = VAL[bt] + (t === "mk" ? 480 : t === "rei" ? 180 : 0);
+      const r0 = sp && sp.anywhere ? 0 : W ? 0 : 6, r1 = sp && sp.anywhere ? 7 : W ? 1 : 7;
+      for (let r = r0; r <= r1; r++) for (let f = 0; f < 8; f++) {
+        const sq = f + 8 * r; if (s.b[sq]) continue;
+        let k = val * 0.05 + PST_CENTER(sq) * 2;
+        if (t === "mk") { const g = smashGain(s, sq, W); if (!g) continue; k += g; }
+        else if (t === "barrel" && (W ? r <= 1 : r >= 6)) continue;                                   // le baril sert à se poser loin de chez soi
+        if (attacked(s.b, sq, foe, spA(s))) k -= val;
+        if (t !== "mk") k += dropThreat(s, t, sq) * 0.6;
+        out.push({ drop: true, type: t, sq, k });
+      }
+    }
+    out.sort((a, b) => b.k - a.k);
+    const res = [];
+    for (const d of out) { if (res.length >= n) break; if (V.canDrop(s, d.type, d.sq)) res.push(d); }
+    return res;
+  }
+  const dropRaw = (c, d) => V.drop(c, d.type, d.sq);
+
+  function qsearch(s, alpha, beta, ply, X, qd) {
+    if (s.kingLost) return s.kingLost === "w" ? -MATE + ply : MATE - ply;
+    if ((++X.nodes & 31) === 0 && Date.now() > X.dl) throw ABORT;
+    const W = s.side === "w", seat = s.o ? s.seat : undefined, L = X.L;
+    if (L.smart && canMkKill(s)) return W ? MATE - ply - 1 : -MATE + ply + 1;
+    if (L.qcheck && qd < 2 && !safe(s, s.side, seat)) return evasions(s, alpha, beta, ply, X, qd);
+    const stand = X.ev(s) + (X.jit ? (X.rnd() - 0.5) * 2 * X.jit : 0);
+    if (W) { if (stand >= beta) return stand; if (stand > alpha) alpha = stand; } else { if (stand <= alpha) return stand; if (stand < beta) beta = stand; }
+    if (qd >= L.qmax) return stand;
+    const caps = [];
+    for (const m of pseudo(s)) {
+      let g = m.cap ? (VAL[m.cap.toLowerCase()] || 160) : 0;
+      if (m.promo) g += VAL[m.promo] - 100;
+      if (s.sp[m.f] === "mk") g += smashGain(s, m.t, W);
+      if (!g) continue;
+      if (W ? stand + g + 200 < alpha : stand - g - 200 > beta) continue;                          // élagage delta : même en gagnant tout, ça ne suffit pas
+      caps.push({ m, k: g * 10 - (VAL[m.p.toLowerCase()] || 160) / 10 });
+    }
+    if (L.dc && qd <= 1 && hasDrops(s)) for (const d of dropCaptures(s, 300)) {                     // « pose puis prends » (ETO, A.P.E.X., O.M.N.I.)
+      if (W ? stand + d.g + 200 < alpha : stand - d.g - 200 > beta) continue;
+      caps.push({ m: Object.assign({ dc: true }, d), k: d.g * 10 - 50 });
+    }
+    caps.sort((a, b) => b.k - a.k);
+    let best = stand;
+    for (const { m } of caps) {
+      const c = clone(s);
+      if (m.dc) { if (!playDropCap(c, m)) continue; const v = qsearch(c, alpha, beta, ply + 1, X, qd + 1); if (W) { if (v > best) best = v; if (best > alpha) alpha = best; } else { if (v < best) best = v; if (best < beta) beta = best; } if (alpha >= beta) break; continue; }
+      apply(c, m); if (!safe(c, s.side, seat)) continue;
+      const v = s.o && m.cap && isRoyal(s, m.cap) ? (W ? 450 : -450) : qsearch(c, alpha, beta, ply + 1, X, qd + 1);
+      if (W) { if (v > best) best = v; if (best > alpha) alpha = best; } else { if (v < best) best = v; if (best < beta) beta = best; }
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+  /** en échec dans la recherche de repos : toutes les parades (coups + poses qui couvrent) */
+  function evasions(s, alpha, beta, ply, X, qd) {
+    const W = s.side === "w", seat = s.o ? s.seat : undefined;
+    let best = W ? -Infinity : Infinity, n = 0;
+    const acts = order(s, pseudo(s));
+    if (hasDrops(s)) for (const d of V.drops(s)) acts.push({ drop: true, type: d.type, sq: d.sq });
+    for (const m of acts) {
+      const c = clone(s); let v;
+      if (m.drop) { dropRaw(c, m); n++; v = qsearch(c, alpha, beta, ply + 1, X, qd + 1); }
+      else { apply(c, m); if (!safe(c, s.side, seat)) continue; n++; v = s.o && m.cap && isRoyal(s, m.cap) ? (W ? 450 : -450) : qsearch(c, alpha, beta, ply + 1, X, qd + 1); }
+      if (W) { if (v > best) best = v; if (best > alpha) alpha = best; } else { if (v < best) best = v; if (best < beta) beta = best; }
+      if (alpha >= beta) break;
+    }
+    if (!n) return s.o ? (W ? -450 : 450) : W ? -MATE + ply : MATE - ply;
+    return best;
+  }
+
+  /** le camp au trait a-t-il de quoi jouer sans être en zugzwang ? (une pièce autre que pion/royal, ou de quoi poser) — condition du coup nul */
+  function hasPlay(s) {
+    if (hasDrops(s) && (s.mode === "rnd" ? s.hand[s.side].length : s.elixir[ek(s)] >= 3)) return true;
+    const W = s.side === "w";
+    for (let i = 0; i < 64; i++) { const p = s.b[i]; if (p && isW(p) === W && !isRoyal(s, p) && p.toLowerCase() !== "p" && p.toLowerCase() !== "k") return true; }
+    return false;
+  }
+  function xsearch(s, depth, alpha, beta, ply, X, noDrop, noNull) {
+    if (s.kingLost) return s.kingLost === "w" ? -MATE + ply : MATE - ply;
+    if ((++X.nodes & 31) === 0 && Date.now() > X.dl) throw ABORT;
+    const L = X.L, W = s.side === "w", seat = s.o ? s.seat : undefined, chk = !safe(s, s.side, seat);
+    if (L.smart && canMkKill(s)) return W ? MATE - ply - 1 : -MATE + ply + 1;
+    if (chk && L.ext && ply < X.maxPly) depth++;                                                    // extension d'échec
+    if (depth <= 0) return qsearch(s, alpha, beta, ply, X, 0);
+    // table de transposition
+    let ttm = -1, ti = -1;
+    if (L.tt) {
+      zhash(s, noDrop ? 1 : 0); ti = HA & TT_M;
+      if (TT.g[ti] === TGEN && TT.a[ti] === HA && TT.b[ti] === HB) {
+        ttm = TT.m[ti];
+        if (TT.d[ti] >= depth) { const v = fromTT(TT.v[ti], ply), f = TT.f[ti]; if (f === 0 || (f === 1 && v >= beta) || (f === 2 && v <= alpha)) return v; }
+      }
+    }
+    // coup nul (A.P.E.X., O.M.N.I.) : si même en passant son tour la position tient au-dessus de la borne, inutile de chercher plus loin
+    if (L.prune && !noNull && !noDrop && !chk && !s.o && depth >= 3 && (W ? beta < MATE - 1000 : alpha > -MATE + 1000)) {
+      const se = X.ev(s);
+      if ((W ? se >= beta : se <= alpha) && hasPlay(s)) {
+        const c = clone(s); c.side = W ? "b" : "w"; c.ep = -1; c.spun = false;
+        const R = depth >= 6 ? 3 : 2, v = W ? xsearch(c, depth - 1 - R, beta - 1, beta, ply + 1, X, false, true) : xsearch(c, depth - 1 - R, alpha, alpha + 1, ply + 1, X, false, true);
+        if (W ? v >= beta : v <= alpha) return isMate(v) ? (W ? beta : alpha) : v;
+      }
+    }
+    const a0 = alpha, b0 = beta, list = [], sideI = W ? 0 : 4096, k1 = X.killers[ply * 2], k2 = X.killers[ply * 2 + 1];
+    for (const m of pseudo(s)) {
+      const e = encM(m); let k;
+      if (e === ttm) k = 1e8;
+      else if (m.cap || m.promo || s.sp[m.f] === "mk") { const g = (m.cap ? 10 * (VAL[m.cap.toLowerCase()] || 160) : 0) + (m.promo ? 8000 : 0) + (s.sp[m.f] === "mk" ? 10 * smashGain(s, m.t, W) : 0); k = g ? 1e7 + g - (VAL[m.p.toLowerCase()] || 160) / 10 : X.hist[sideI + (e & 4095)]; }
+      else if (e === k1) k = 9e6; else if (e === k2) k = 8.9e6;
+      else k = X.hist[sideI + (e & 4095)];
+      list.push({ m, k });
+    }
+    if (hasDrops(s) && !noDrop && L.tree) {                                                          // poses dans l'arbre
+      const ds = chk ? V.drops(s).map((d) => ({ drop: true, type: d.type, sq: d.sq })) : depth >= 2 ? dropCands(s, L.tree) : [];
+      for (const d of ds) list.push({ m: d, k: encM(d) === ttm ? 1e8 : (d.type === "mk" ? 1e7 : 5e6) + (d.k || 0) });
+    }
+    let best = W ? -Infinity : Infinity, bestM = -1, legal = 0, any = 0;
+    for (let n = 0; n < list.length; n++) {
+      let bi = n; for (let j = n + 1; j < list.length; j++) if (list[j].k > list[bi].k) bi = j;
+      if (bi !== n) { const t = list[n]; list[n] = list[bi]; list[bi] = t; }
+      const m = list[n].m, c = clone(s); let v;
+      if (m.drop) dropRaw(c, m);
+      else { apply(c, m); if (!safe(c, s.side, seat)) continue; legal++; }
+      if (!m.drop && s.o && m.cap && isRoyal(s, m.cap)) v = W ? 450 : -450;
+      else if (!L.prune || !any) v = xsearch(c, depth - 1, alpha, beta, ply + 1, X, !!m.drop);
+      else {
+        // fenêtre nulle (PVS) ; coups calmes tardifs réduits (LMR), recherchés à nouveau en entier s'ils surprennent
+        let d2 = depth - 1;
+        if (!m.drop && !m.cap && !m.promo && !chk && depth >= 3 && any >= 3 && list[n].k < 8.9e6 && safe(c, c.side, c.o ? c.seat : undefined)) d2 -= any >= 8 && depth >= 5 ? 2 : 1;
+        v = W ? xsearch(c, d2, alpha, alpha + 1, ply + 1, X, !!m.drop) : xsearch(c, d2, beta - 1, beta, ply + 1, X, !!m.drop);
+        if (W ? v > alpha && (v < beta || d2 < depth - 1) : v < beta && (v > alpha || d2 < depth - 1)) v = xsearch(c, depth - 1, alpha, beta, ply + 1, X, !!m.drop);
+      }
+      any++;
+      if (W) { if (v > best) { best = v; bestM = encM(m); } if (best > alpha) alpha = best; } else { if (v < best) { best = v; bestM = encM(m); } if (best < beta) beta = best; }
+      if (alpha >= beta) {
+        if (L.killers && !m.drop && !m.cap && !m.promo) { const e = encM(m); if (X.killers[ply * 2] !== e) { X.killers[ply * 2 + 1] = X.killers[ply * 2]; X.killers[ply * 2] = e; } X.hist[sideI + (e & 4095)] += depth * depth; }
+        break;
+      }
+    }
+    if (!legal && !any) {                                                                           // aucun coup ni pose essayée : fin de branche (mêmes règles que la recherche de base)
+      if (hasDrops(s) && !noDrop && V.drops(s).length) return X.ev(s);
+      if (s.o) return chk ? (W ? -450 : 450) : X.ev(s);
+      return chk ? (W ? -MATE + ply : MATE - ply) : 0;
+    }
+    if (L.tt) {
+      zhash(s, noDrop ? 1 : 0); ti = HA & TT_M;
+      TT.a[ti] = HA; TT.b[ti] = HB; TT.g[ti] = TGEN; TT.d[ti] = depth; TT.m[ti] = bestM; TT.v[ti] = toTT(best, ply);
+      TT.f[ti] = best <= a0 ? 2 : best >= b0 ? 1 : 0;
+    }
+    return best;
+  }
+
+  /** poses candidates à la RACINE : toutes les poses permises, notées comme le niveau « Fort » (évaluation − risque), les K meilleures passent à la recherche */
+  function rootDrops(s, K) {
+    const ds = V.drops(s); if (!ds.length) return [];
+    const sg = s.side === "w" ? 1 : -1, base = evaluate(s) * sg;
+    const sc = ds.map((d) => {
+      const c = clone(s); V.drop(c, d.type, d.sq);
+      if (c.kingLost) return { drop: true, type: d.type, sq: d.sq, k: 1e9 };                           // le Méga Chevalier écrase le roi : on gagne
+      return { drop: true, type: d.type, sq: d.sq, k: evaluate(c) * sg - base - dropRisk(s, d.type, d.sq) * 1.1 + PST_CENTER(d.sq) * (d.type === "p" ? 0.5 : 1.2) + (d.type === "mk" || d.type === "army" ? 0 : dropThreat(s, d.type, d.sq) * 0.6) };   // une pose qui menace de prendre aussitôt passe devant
+    });
+    sc.sort((a, b) => b.k - a.k);
+    return sc.slice(0, K);
+  }
+
+  /** recherche à la racine, approfondissement itératif jusqu'à `tEnd` ; retourne {a: action, v, depth} (action = coup ou pose) */
+  function rootSearch(s, X, allowDrops, tEnd) {
+    const W = s.side === "w", sg = W ? 1 : -1, t0 = Date.now();
+    let acts = order(s, V.legal(s));
+    if (allowDrops && hasDrops(s)) acts = acts.concat(rootDrops(s, !acts.length ? 99 : X.L.rootDrops));
+    if (!acts.length) return null;
+    const win = acts.find((a) => a.drop && a.k >= 1e9); if (win) return { a: win, v: MATE, depth: 0 };
+    if (acts.length === 1) return { a: acts[0], v: 0, depth: 0 };
+    const score = new Map(); acts.forEach((a, i) => score.set(a, a.drop ? -i - (a.k > 0 ? 0 : 50) : -i));
+    let result = null;
+    X.dl = tEnd;
+    for (let d = 1; d <= X.L.maxD; d++) {
+      X.maxPly = 2 * d + 2;
+      acts.sort((a, b) => (result && a === result.a ? -1 : result && b === result.a ? 1 : score.get(b) - score.get(a)));
+      let alpha = -Infinity, beta = Infinity, best = null, bv = -Infinity, done = 0;
+      try {
+        for (const a of acts) {
+          const c = clone(s), dd = a.drop ? d : d - 1; let v;                                       // pose : même horizon que les coups (elle ne passe pas le tour)
+          if (a.drop) dropRaw(c, a); else apply(c, a);
+          if (!a.drop && s.o && a.cap && isRoyal(s, a.cap)) v = W ? 450 : -450;
+          else if (!X.L.prune || !done) v = xsearch(c, dd, alpha, beta, 1, X, !!a.drop);
+          else {                                                                                     // fenêtre nulle : il faut d'abord prouver qu'il fait mieux
+            const dr = a.drop && dd >= 3 ? dd - 1 : dd;                                              // une pose candidate coûte toute une recherche : d'abord un peu moins profond
+            v = W ? xsearch(c, dr, alpha, alpha + 1, 1, X, !!a.drop) : xsearch(c, dr, beta - 1, beta, 1, X, !!a.drop);
+            if (W ? v > alpha : v < beta) v = xsearch(c, dd, alpha, beta, 1, X, !!a.drop);
+          }
+          const vs = v * sg; score.set(a, vs); done++;
+          if (vs > bv) { bv = vs; best = a; }
+          if (W) { if (v > alpha) alpha = v; } else if (v < beta) beta = v;
+        }
+        result = { a: best, v: bv, depth: d };
+        if (isMate(bv) && bv > 0) break;                                                            // mat trouvé
+        if (Date.now() - t0 > (tEnd - t0) * 0.5) break;                                             // la profondeur suivante ne finirait pas
+      } catch (e) {
+        if (e !== ABORT) throw e;
+        if (result && done > 1 && best && best !== result.a && acts[0] === result.a) result = { a: best, v: bv, depth: d - 1 };   // l'ancien meilleur a été recalculé ET battu
+        if (!result) result = { a: best || acts[0], v: bv, depth: 0 };
+        break;
+      }
+    }
+    return result;
+  }
+
+  function thinkX(s, L, rnd) {
+    const t0 = Date.now(), tEnd = t0 + Math.max(30, L.ms * (V.TIME_SCALE || 1));
+    if (L.tt) { if (!TT) ttInit(); if (!ZB) zinit(); TGEN = (TGEN + 1) | 0; }
+    EVO = L;
+    const X = { L, nodes: 0, killers: new Int32Array(512).fill(-1), hist: new Int32Array(8192), ev: L.smart || L.elx ? evaluate2 : evaluate, jit: L.jitter || 0, rnd, maxPly: 8, dl: tEnd };
+    const plan = [], maxDrops = s.mode === "rnd" ? 5 : 4;
+    let last = null; const steps = [];
+    for (;;) {
+      const more = hasDrops(s) && plan.length < maxDrops && (s.mode === "rnd" ? s.hand[s.side].length > 0 : s.elixir[ek(s)] >= 1), left = tEnd - Date.now();
+      const r = rootSearch(s, X, more, more ? Date.now() + Math.max(20, left * 0.7) : tEnd);
+      if (!r) return { drops: plan, move: null, info: last };
+      steps.push(r.depth); last = { depth: steps[0], steps, v: r.v, nodes: X.nodes, ms: Date.now() - t0 };      // profondeur = celle de la décision principale (1re recherche)
+      if (r.a.drop) { plan.push({ type: r.a.type, sq: r.a.sq }); V.drop(s, r.a.type, r.a.sq); if (s.kingLost) return { drops: plan, move: null, info: last }; continue; }
+      return { drops: plan, move: r.a, info: last };
+    }
+  }
 
   // ================================================================== STRATÉGIES (biais ajoutés au jugement de base) + analyse en temps réel + jugement des coups
   V.STRATS = {

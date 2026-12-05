@@ -5,7 +5,7 @@
 .va-modes button b{font:900 14.5px var(--ui);letter-spacing:.5px;text-align:center}.va-modes button small{font:600 10.5px var(--ui);color:var(--muted)}
 .va-ic{font-size:24px;line-height:1.2}
 .va-rules{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5;color:var(--text)}.va-rules li{margin:3px 0}
-.va-opts{display:grid;gap:10px}.va-opts label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+.va-opts{display:grid;gap:10px}.va-champ{margin:0;font-size:.86em;line-height:1.35}.va-opts label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
 #va-board{margin:6px 0}
 .va-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:10px;background:#101014;border:1px solid transparent;min-height:34px}
 .va-bar.turn{border-color:var(--cyan,#1acfd6);background:#0c1a1c}
