@@ -25,11 +25,14 @@ import persona_voice as PV  # noqa: E402
 VOICES = {
     "grin": {
         "name": "G.R.I.N. (roster)",
-        "desc": "Original voice for a menacing theatrical clown-villain, a man speaking French with a native French accent. A DEEP, gravelly, raspy baritone with a wet, throaty texture, slow drawling delivery that stretches vowels, lip smacks, purring menace, sudden playful lilts upward then back down into the low register. Dark mocking humour. His laugh starts as a low guttural chuckle in the chest and builds into long, wild, maniacal laughter, then stops dead into a low whisper. Not an impression of any existing actor. Clean studio recording.",
-        "sample": ("[gleeful] Ooh, un petit nouveau ! Assieds-toi. Ce soir, c'est moi qui offre. [whispers] Tiens. Prends ma tour. Allez, sers-toi ! "
+        "desc": "Original voice for a theatrical clown-villain android, a man speaking French with a native French accent. A deep, rich baritone: low but clearly human, not monstrous, no growl, no gravel. Lively, quick showman delivery at a normal-to-fast pace, playful sing-song inflection, crisp articulation, mocking charm. Bursts of high cackling laughter that stop abruptly into calm. Not an impression of any existing actor. Clean studio recording.",
+        "sample": ("[playful, quick] Ooh, un petit nouveau ! Assieds-toi. Ce soir, c'est moi qui offre. [whispers] Tiens. Prends ma tour. Allez, sers-toi ! "
                    "[explodes into wheezing, unhinged laughter] Ha ha ha ha ! Il l'a pris ! Il l'a vraiment pris ! [laughter cuts off dead] [flat, quiet] Pardon. Non, j'suis pas désolé."),
         "settings": {"stability": 0.3, "similarity_boost": 0.8, "style": 0.65, "use_speaker_boost": True},
-        "fx": None,
+        # robot ANIMATRONIQUE (demande du propriétaire, « un peu à la FNAF ») : modulation d'amplitude à 55 Hz, flanger, petit écho métallique, grain numérique.
+        # --fort : version plus marquée (modulation 50 Hz plus profonde, 9 bits). Les deux restent compréhensibles (relu par transcription).
+        "fx": "highpass=f=90,lowpass=f=7500,aeval='val(0)*(0.8+0.2*sin(2*PI*55*t))':c=same,flanger=delay=1.5:depth=1.2:regen=15:speed=0.25:width=50,aecho=0.8:0.55:7|13:0.25|0.15,acrusher=bits=12:mix=0.15:mode=log:aa=1,equalizer=f=1800:t=q:w=1.2:g=2",
+        "fx_fort": "highpass=f=110,lowpass=f=6000,aeval='val(0)*(0.6+0.4*sin(2*PI*50*t))':c=same,flanger=delay=2:depth=2:regen=35:speed=0.35:width=70,aecho=0.8:0.7:6|11:0.4|0.3,acrusher=bits=9:mix=0.3:mode=log:aa=1,equalizer=f=1600:t=q:w=1:g=5,volume=1.3",
     },
     "titan": {
         "name": "T.I.T.A.N. (roster)",
@@ -197,8 +200,9 @@ def gen(a):
         if os.path.exists(f) and not a.force: continue
         txt = directed(a.bot, k, t)
         mp3 = call("/v1/text-to-speech/%s?output_format=mp3_44100_128" % vid, {"text": txt, "model_id": "eleven_v4", "language_code": "fr", "voice_settings": V["settings"]})
-        if V["fx"]:
-            mp3 = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "pipe:0", "-af", V["fx"], "-b:a", "128k", "-f", "mp3", "pipe:1"], input=mp3, capture_output=True, check=True).stdout
+        fx = V.get("fx_fort") if a.fort and V.get("fx_fort") else V["fx"]
+        if fx:
+            mp3 = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "pipe:0", "-af", fx, "-b:a", "128k", "-f", "mp3", "pipe:1"], input=mp3, capture_output=True, check=True).stdout
         open(f, "wb").write(mp3); spent += len(txt)
         print("%-26s %6d o  %s" % (k, len(mp3), txt))
     print("≈ %d caractères dépensés" % spent)
@@ -243,7 +247,7 @@ def check(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry", action="store_true"); ap.add_argument("--design"); ap.add_argument("--create"); ap.add_argument("--pick", type=int, default=1)
-    ap.add_argument("--gen"); ap.add_argument("--check"); ap.add_argument("--only"); ap.add_argument("--force", action="store_true"); ap.add_argument("--bot")
+    ap.add_argument("--gen"); ap.add_argument("--check"); ap.add_argument("--only"); ap.add_argument("--force", action="store_true"); ap.add_argument("--fort", action="store_true"); ap.add_argument("--bot")
     a = ap.parse_args()
     if a.design: a.bot = a.design; return design(a)
     if a.create: a.bot = a.create; return create(a)
