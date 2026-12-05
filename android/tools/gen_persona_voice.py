@@ -25,12 +25,13 @@ import persona_voice as PV  # noqa: E402
 VOICES = {
     "grin": {
         "name": "G.R.I.N. (roster)",
-        "desc": ("Original character voice for a cybernetic jester, a man in his thirties speaking French with a native French accent. Wiry, theatrical, "
-                 "quick and mercurial, a bright slightly nasal edge, playful menace. His signature: sudden bursts of high, unhinged, staccato cackling "
-                 "that stop dead, followed by a flat, cold, perfectly calm voice. Not an impression of any existing actor or character. Clean studio recording."),
-        "sample": ("[mischievously] Enchanté. Surveille tes pièces. Et surtout les miennes. Ce coup a l'air faux. Il ne l'est pas. "
-                   "[bursts into a high, unhinged cackle] Ha ha ha ha ! [laughter stops dead] [flat, cold] Tu viens de me faire un cadeau."),
-        "settings": {"stability": 0.3, "similarity_boost": 0.8, "style": 0.6, "use_speaker_boost": True},
+        "desc": ("Original character voice for a deranged theatrical clown-villain, a man in his late thirties speaking French with a native French accent. "
+                 "Raspy, slightly wet, nasal voice that slides up and down in pitch, stretches and drawls words, sing-song mockery, lip smacks, sudden shifts "
+                 "from giddy excitement to a quiet menacing whisper. Signature: explosive, wheezing, high-pitched unhinged laughter that breaks into giggles "
+                 "and then cuts off dead into silence and flat calm. Unpredictable, playful and dangerous. Not an impression of any existing actor. Clean studio recording."),
+        "sample": ("[gleeful] Ooh, un petit nouveau ! Assieds-toi. Ce soir, c'est moi qui offre. [whispers] Tiens. Prends ma tour. Allez, sers-toi ! "
+                   "[explodes into wheezing, unhinged laughter] Ha ha ha ha ! Il l'a pris ! Il l'a vraiment pris ! [laughter cuts off dead] [flat, quiet] Pardon. Non, j'suis pas désolé."),
+        "settings": {"stability": 0.25, "similarity_boost": 0.8, "style": 0.7, "use_speaker_boost": True},
         "fx": None,
     },
     "titan": {
@@ -57,12 +58,12 @@ VOICES = {
     # MITTENS (bot des Légendes, mind games : js/mind_lines.js « r_mittens ») : personnage de fiction, voix ORIGINALE par description
     "mittens": {
         "name": "Mittens (chat)",
-        "desc": ("Original character voice for a tiny fluffy kitten character, speaking French with a native French accent. Small, soft, sweet, high and airy "
-                 "cartoon-creature voice, adorable on the surface, with an unsettling calm underneath: slow sugary delivery, little giggles, purring, "
-                 "playful whispers that turn quietly sinister. Not an impression of any existing actor or character. Clean studio recording."),
-        "sample": ("[sweetly] Miaou. On joue ? Je promets d'être gentil. [giggles] Hihi. Je suis juste un petit chat. Un petit chat qui sait tout. "
-                   "[whispers] Personne ne se méfie d'un chaton. [purrs] Ronron… Échec et mat. Je t'avais dit que je serais gentil. J'ai menti."),
-        "settings": {"stability": 0.4, "similarity_boost": 0.8, "style": 0.5, "use_speaker_boost": True},
+        "desc": ("Original voice for a mysterious cat-like entity, speaking French with a native French accent. Dark, low, velvety and hushed, close to the "
+                 "microphone, slow and deliberate, calm and unsettling, as if it already knows everything about you. A faint purring rasp in the voice. "
+                 "Masculine, ageless, never cute, never childish. Not an impression of any existing actor or character. Clean studio recording."),
+        "sample": ("[whispers] Chut. Écoute. Tu entends ? C'est moi qui ronronne dans ta tête. Je t'observe depuis le canapé. Depuis toujours. "
+                   "Personne ne se méfie d'un chaton. [low, slow] Échec et mat. Je t'avais dit que je serais gentil. J'ai menti."),
+        "settings": {"stability": 0.55, "similarity_boost": 0.8, "style": 0.35, "use_speaker_boost": True},
         "fx": None,
         "mind": True,
     },
@@ -84,19 +85,21 @@ TAGS = {
     "titan": {"*": "[deep, slow, calm]", "blunder_you": "[deep, slow, final]", "lock": "[deep, slow, satisfied]", "end.win": "[deep, slow, final]"},
     "echo": {"*": "[calm, analytical]", "opening": "[calm, slightly amused]", "brilliant_you": "[curious]", "trap_hit": "[calm, quietly satisfied]",
              "end.loss": "[calm, analytical]", "blunder_me": "[calm, a little surprised]"},
-    "mittens": {"*": "[sweetly]", "mind": "[whispers, sweet but sinister]", "haunt": "[whispers, sweet but sinister]", "doom": "[sweetly, sinister]",
-                "pressure": "[purring, smug]", "winning": "[purring, smug]", "h_blunder": "[giggles]", "bot_blunder": "[innocently]", "frustration": "[growls softly]",
+    "mittens": {"*": "[low, mysterious]", "mind": "[whispers, sweet but sinister]", "haunt": "[whispers, sweet but sinister]", "doom": "[sweetly, sinister]",
+                "pressure": "[purring, smug]", "winning": "[purring, smug]", "h_blunder": "[soft dark chuckle]", "bot_blunder": "[innocently]", "frustration": "[growls softly]",
                 "mate_win": "[sweetly] [then cold]", "mate_lose": "[shocked, then sulky]", "predict_miss": "[surprised, annoyed]", "mate_danger": "[nervous]",
-                "touch_wrong": "[giggles]", "reply_insult": "[offended, quietly threatening]", "hesitate": "[teasing]"},
+                "touch_wrong": "[soft dark chuckle]", "reply_insult": "[offended, quietly threatening]", "hesitate": "[teasing]"},
 }
-MEOW = {"Miaou.": "[meows softly] Miaou.", "Ronron.": "[purrs] Ronron.", "Hihi.": "[giggles] Hihi.", "Miaou ?": "[curious meow] Miaou ?", "Ronron…": "[purrs] Ronron…"}
+MEOW = {"Miaou.": "[low, slow meow] Miaou.", "Ronron.": "[deep purr] Ronron.", "Hihi.": "[soft dark chuckle] Hihi.", "Miaou ?": "[low, questioning meow] Miaou ?", "Ronron…": "[deep purr] Ronron…"}
 LINE = {   # la réplique EXACTE est conservée ; seul le jeu change
-    "grin.blunder_you.1": "[bursts into a high, unhinged cackle] Ha. Ha ha. [laughter stops dead] [flat, cold] Pardon. Non, pas pardon.",
-    "grin.end.win.1": "C'est fini. [bursts into a high, unhinged cackle] [laughter stops dead] [flat] J'ai bien ri.",
-    "grin.brilliant_me.1": "[delighted] Joli, celui-là. [giggles] Même moi, j'ai souri.",
-    "grin.sac.4": "[gleeful] Cadeau. [giggles] [whispers] Regarde bien ce qu'il y a derrière.",
-    "grin.blunder_me.1": "[long pause] [flat, cold, quiet] Ce n'était pas prévu.",
-    "grin.end.loss.1": "[flat, cold] Tu as gagné. [pause] Je ne ris plus.",
+    "grin.blunder_you.1": "[explodes into wheezing, unhinged laughter] Ha. Ha ha ha. [laughter cuts off dead] [flat, cold] Pardon, pardon. Non, j'suis pas désolé.",
+    "grin.blunder_you.2": "[mock horror] Oh non… [gleeful] Oh si ! [cackles] Merci !",
+    "grin.trap_hit.1": "[to an imaginary audience, ecstatic] Il l'a pris ! [cackling] Il l'a vraiment pris !",
+    "grin.end.win.1": "[gleeful] C'est fini ! [laughs] [then flat] J'ai passé une super soirée. Toi, je sais pas.",
+    "grin.brilliant_you.1": "[long pause] [flat, cold] … Ah. Bon. Ça, c'était pas drôle.",
+    "grin.end.loss.1": "[flat, cold] T'as gagné. [pause] … Je ris plus.",
+    "grin.sig.retreat.1": "[fake panic] Je recule. J'ai peur ! [pause] [flat] … Non, je rigole.",
+    "grin.blunder_me.1": "[long pause] [flat, cold, quiet] … C'était pas prévu, ça.",
 }
 
 
