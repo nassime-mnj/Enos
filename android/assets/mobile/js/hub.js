@@ -36,7 +36,7 @@
       { n: "Mon PC", items: [["s-qr", "Appairer le PC"], ["b-rg", "Réglages du PC"]] },
     ] },
     { id: "codage", n: "CODAGE", t: "Codage", img: "cat_codage", sections: [
-      { n: "Apprendre à coder", items: [["codelab"], ["academy"]] },
+      { n: "Apprendre à coder", items: [["cours_c"], ["codelab"], ["academy"]] },
       { n: "Outils de développeur", items: [["gateway", "ETO Gateway"], ["text"], ["sprites"], ["b-dev", "Dev Manager"]] },
     ] },
     { id: "outils", n: "OUTILS", t: "Outils", img: "cat_outils", sections: [

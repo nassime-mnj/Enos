@@ -1,0 +1,52 @@
+/* Cours vidéo (cours.js) : lecteur plein écran, pensé pour le téléphone tenu droit */
+#cv{position:fixed;inset:0;z-index:950;background:#0b0d10;color:var(--tx);display:flex;flex-direction:column;font-size:15px}
+#cv button{font:inherit;color:inherit;cursor:pointer}
+.cv-top{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--bg2);flex:none}
+.cv-x{background:none;border:0;font-size:20px;min-width:40px;height:40px;border-radius:10px;color:var(--mut)}
+.cv-x:active{background:var(--bg3)}
+.cv-x[disabled]{font-size:13px;opacity:.8}
+.cv-tt{flex:1;min-width:0;display:flex;flex-direction:column}
+.cv-tt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv-tt small{color:var(--mut);font-size:12px}
+/* liste */
+.cv-list{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;max-width:760px;width:100%;margin:0 auto;box-sizing:border-box}
+.cv-hero{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg2)}
+.cv-hero p{margin:4px 0 0;color:var(--mut);font-size:13px;line-height:1.4}
+.cv-av{font-size:34px}
+.cv-go{background:var(--acc);color:#04130c !important;border:0;border-radius:12px;padding:13px 14px;font-weight:700;text-align:left}
+.cv-voice{font-size:12px;line-height:1.4;color:var(--mut);padding:8px 10px;border-radius:10px;border:1px dashed var(--line)}
+.cv-voice.eto{border-color:var(--acc)}
+.cv-card{display:flex;align-items:center;gap:10px;text-align:left;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.cv-card.done{opacity:.72}
+.cv-card.done .cv-meta{color:var(--acc);font-weight:700;font-size:16px}
+.cv-ic{font-size:22px;width:30px;text-align:center}
+.cv-ct{flex:1;min-width:0;display:flex;flex-direction:column}
+.cv-ct small{color:var(--mut);font-size:12px}
+.cv-meta{color:var(--mut);font-size:12px;white-space:nowrap}
+.cv-foot{color:var(--mut);font-size:12px;text-align:center;padding:8px 0 18px}
+/* lecteur */
+.cv-segs{display:flex;gap:3px;padding:6px 10px 0;flex:none}
+.cv-seg{flex:1;height:3px;border-radius:2px;background:var(--bg3);overflow:hidden}
+.cv-seg i{display:block;height:100%;width:0;background:var(--acc)}
+.cv-stage{flex:1;overflow:auto;padding:14px 14px 8px;max-width:760px;width:100%;margin:0 auto;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.cv-h{margin:0 0 12px;font-size:21px;line-height:1.25;animation:cvin .35s both}
+.cv-code{margin:0 0 12px;padding:10px 0;background:#06080a;border:1px solid var(--line);border-radius:12px;font:13px/1.55 var(--mono);overflow-x:auto;white-space:pre;tab-size:4}
+.cv-ln{padding:0 12px;min-width:max-content;border-left:3px solid transparent;animation:cvin .3s both}
+.cv-ln.hl{background:#00ff9c14;border-left-color:var(--acc)}
+.cv-code i{font-style:normal}
+.cv-code .kw{color:#c792ea}.cv-code .st{color:#ffb454}.cv-code .cm{color:#6b7a8c}.cv-code .nb{color:#4cc3ff}.cv-code .fn{color:#82aaff}
+.cv-pts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.cv-pts li{padding:9px 12px;border-radius:10px;background:var(--bg2);border-left:3px solid var(--acc);line-height:1.35;animation:cvin .35s both}
+.cv-sub{flex:none;max-height:27vh;min-height:66px;overflow:auto;padding:10px 14px;border-top:1px solid var(--line);background:var(--bg2);color:#d7dee8;font-size:14px;line-height:1.45;max-width:760px;width:100%;margin:0 auto;box-sizing:border-box}
+.cv-sub.wait::after{content:"  · ETO prépare sa voix…";color:var(--acc);animation:cvblink 1s infinite}
+.cv-ctl{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg2);border-top:1px solid var(--line)}
+.cv-ctl button{background:var(--bg3);border:1px solid var(--line);border-radius:12px;min-width:48px;height:46px;font-size:18px}
+.cv-ctl button.pri{background:var(--acc);color:#04130c !important;border:0;min-width:64px;font-size:20px}
+.cv-ctl .grow{flex:1}
+#cv-rate{font-size:15px;font-weight:700}
+.cv-end{display:flex;flex-direction:column;align-items:stretch;gap:10px;text-align:center;padding-top:6vh}
+.cv-end h2{margin:0}.cv-end p{margin:0;color:var(--mut)}
+.cv-big{font-size:54px;color:var(--acc)}
+.cv-alt{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:11px}
+@keyframes cvin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes cvblink{50%{opacity:.35}}
