@@ -25,10 +25,10 @@ import persona_voice as PV  # noqa: E402
 VOICES = {
     "grin": {
         "name": "G.R.I.N. (roster)",
-        "desc": "Original voice for a manic theatrical clown-villain, a man speaking French with a native French accent. A high, reedy, nasal tenor that leaps into falsetto and plunges back down: huge, wild, melodic pitch swings on every phrase. Fast showman patter like a carnival barker, crisp exaggerated articulation, sing-song rhythm, mock politeness, delighted malice. Frequent long, high-pitched cackling laughter that rises and spirals for several seconds, sudden shrieks, then an abrupt drop to a quiet sly whisper. Not an impression of any existing actor. Clean studio recording.",
+        "desc": "Original voice for a menacing theatrical clown-villain, a man speaking French with a native French accent. A DEEP, gravelly, raspy baritone with a wet, throaty texture, slow drawling delivery that stretches vowels, lip smacks, purring menace, sudden playful lilts upward then back down into the low register. Dark mocking humour. His laugh starts as a low guttural chuckle in the chest and builds into long, wild, maniacal laughter, then stops dead into a low whisper. Not an impression of any existing actor. Clean studio recording.",
         "sample": ("[gleeful] Ooh, un petit nouveau ! Assieds-toi. Ce soir, c'est moi qui offre. [whispers] Tiens. Prends ma tour. Allez, sers-toi ! "
                    "[explodes into wheezing, unhinged laughter] Ha ha ha ha ! Il l'a pris ! Il l'a vraiment pris ! [laughter cuts off dead] [flat, quiet] Pardon. Non, j'suis pas désolé."),
-        "settings": {"stability": 0.25, "similarity_boost": 0.8, "style": 0.7, "use_speaker_boost": True},
+        "settings": {"stability": 0.3, "similarity_boost": 0.8, "style": 0.65, "use_speaker_boost": True},
         "fx": None,
     },
     "titan": {
