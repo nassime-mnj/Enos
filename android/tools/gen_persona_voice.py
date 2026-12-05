@@ -25,10 +25,7 @@ import persona_voice as PV  # noqa: E402
 VOICES = {
     "grin": {
         "name": "G.R.I.N. (roster)",
-        "desc": ("Original character voice for a deranged theatrical clown-villain, a man in his late thirties speaking French with a native French accent. "
-                 "Raspy, slightly wet, nasal voice that slides up and down in pitch, stretches and drawls words, sing-song mockery, lip smacks, sudden shifts "
-                 "from giddy excitement to a quiet menacing whisper. Signature: explosive, wheezing, high-pitched unhinged laughter that breaks into giggles "
-                 "and then cuts off dead into silence and flat calm. Unpredictable, playful and dangerous. Not an impression of any existing actor. Clean studio recording."),
+        "desc": "Original voice for a manic theatrical clown-villain, a man speaking French with a native French accent. A high, reedy, nasal tenor that leaps into falsetto and plunges back down: huge, wild, melodic pitch swings on every phrase. Fast showman patter like a carnival barker, crisp exaggerated articulation, sing-song rhythm, mock politeness, delighted malice. Frequent long, high-pitched cackling laughter that rises and spirals for several seconds, sudden shrieks, then an abrupt drop to a quiet sly whisper. Not an impression of any existing actor. Clean studio recording.",
         "sample": ("[gleeful] Ooh, un petit nouveau ! Assieds-toi. Ce soir, c'est moi qui offre. [whispers] Tiens. Prends ma tour. Allez, sers-toi ! "
                    "[explodes into wheezing, unhinged laughter] Ha ha ha ha ! Il l'a pris ! Il l'a vraiment pris ! [laughter cuts off dead] [flat, quiet] Pardon. Non, j'suis pas désolé."),
         "settings": {"stability": 0.25, "similarity_boost": 0.8, "style": 0.7, "use_speaker_boost": True},
