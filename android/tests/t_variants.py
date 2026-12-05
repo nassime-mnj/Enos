@@ -6,6 +6,11 @@ with sync_playwright() as pw:
     b, ctx = launch(pw)
     pg = open_app(ctx, errs)
     ev = pg.evaluate
+    # A.P.E.X. et O.M.N.I. sont suspendus : invisibles hors laboratoire (réglage « bots.lab », Espace CEO)
+    open_tool(pg, "variants")
+    o0 = pg.evaluate("[...document.querySelectorAll('#va-opp option')].map((o) => o.value)")
+    check("6" not in o0 and "7" not in o0 and "5" in o0, "hors laboratoire : ni A.P.E.X. ni O.M.N.I. (%s)" % o0)
+    pg.evaluate("ENOS.settings.set('bots.lab', true)"); pg.reload(); pg.wait_for_selector("#tabbar")
     open_tool(pg, "variants")
     A = "document.querySelector('#tool-variants .suite-body')._api"
     check(pg.locator("#va-modes button").count() == 6, "6 variantes proposées")

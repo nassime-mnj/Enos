@@ -10,11 +10,12 @@
 //     regarde le joueur, refait l'aller-retour, puis parle. Le jugement du coup n'est révélé qu'à ce moment-là (onReveal).
 (() => {
   const E = window.ENOS, esc = E.esc, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const LINES = () => window.ENOS_REVIEW_LINES || {};
+  const LINES = () => Object.assign({}, window.ENOS_REVIEW_LINES, window.ENOS_AWAKE_LINES);      // bilan / roasts + prise de conscience (aw_*)
   const V = (E.enosVoice = {});
   V.mode = () => { const m = E.settings.get("review.voice", "rec"); return m === "live" || m === "off" ? m : "rec"; };
-  V.roast = () => E.settings.get("review.roast", true) !== false;
-  V.peekOn = () => E.settings.get("review.peek", true) !== false;
+  const gone = () => !!(E.enosMem && E.enosMem.gone());                 // E.N.O.S. s'est retiré (js/enos_memory.js) : plus de voix, plus de roast, plus d'apparition
+  V.roast = () => !gone() && E.settings.get("review.roast", true) !== false;
+  V.peekOn = () => !gone() && E.settings.get("review.peek", true) !== false;
 
   /** une phrase de la catégorie, sans répétition : chaque catégorie a son sac, vidé puis rebattu (gardé d'une partie à l'autre) */
   V.pick = (cat) => {
@@ -40,6 +41,24 @@
     if (r.status !== 200 || !r.bytes || r.bytes.length < 500) { if ((r.status === 401 || r.status === 402) && E.ui) E.ui.toast("ElevenLabs : clé refusée ou crédits épuisés. Voix en direct coupée.", "warn"); return null; }
     await idb("readwrite", (s) => s.put(r.bytes, k)); return r.bytes;
   }
+
+  /** URL d'une phrase PERSONNELLE dite en direct (prise de conscience) : Eleven v4, ton posé ; générée une fois puis gardée sur l'appareil. "" si pas de clé / voix muette */
+  V.AWAKE_VOICE = "nCQJzhnDPBm0DdcTcHzj";                                    // « ENOS3 » sur le compte ElevenLabs du propriétaire
+  V.liveUrl = async (text) => {
+    if (!text || V.mode() === "off") return ""; const k = hash("aw5:" + text), hit = await idb("readonly", (s) => s.get(k));
+    let bytes = hit || null;
+    if (!bytes) {
+      const N = E.native; if (!N || !N.fetch || !N.vault || !N.vault.has("eleven_enos")) return "";
+      // la voix du discours : ENOS3 (retouche d'ENOS2 à l'accent français natif, celle des paragraphes enregistrés) ; si le compte de la clé ne l'a pas, la voix choisie dans les réglages
+      for (const id of [V.AWAKE_VOICE, E.settings.get("voice_enos", "")].filter((x, i, a) => x && a.indexOf(x) === i)) {
+        try { const r = await N.fetch({ provider: "eleven_enos", path: `/v1/text-to-speech/${encodeURIComponent(id)}?output_format=mp3_44100_64`, method: "POST", bin: true, headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: "[calm, slow, low voice] " + text.slice(0, 400), model_id: "eleven_v4", language_code: "fr", voice_settings: { stability: 0.5, similarity_boost: 0.8 } }) });
+          if (r.status === 200 && r.bytes && r.bytes.length > 500) { bytes = r.bytes; await idb("readwrite", (s) => s.put(bytes, k)); break; } } catch (e) { bytes = null; }
+      }
+      if (!bytes) bytes = await liveBytes(text).catch(() => null);                                 // modèle v4 refusé : le modèle habituel de la voix
+    }
+    return bytes ? URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" })) : "";
+  };
 
   // ------------------------------------------------------------------ dire une phrase (une seule voix à la fois ; résout quand elle est finie)
   let audio = null, turn = 0;
@@ -73,7 +92,7 @@
    */
   P.run = async (o) => {
     if (P.busy || !o || !o.board) { if (o && o.onReveal) o.onReveal(); return false; }
-    P.busy = true; P.n++;
+    P.busy = true; P.n++; if (E.enosMem) E.enosMem.peek();
     const A = E.animIcons, bd = o.board.getBoundingClientRect(), calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const box = document.createElement("div"); box.id = "enos-peek"; box.className = "peek"; box.setAttribute("aria-live", "polite");
     // à hauteur de la case qu'il vient voir ; si cette case est sous lui (colonnes de droite), il se place juste au-dessus ou au-dessous pour ne pas la cacher

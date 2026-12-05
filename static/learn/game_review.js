@@ -129,9 +129,10 @@
     ov = document.createElement("div"); ov.className = "gr-ov"; ov.id = "gr-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Bilan de la partie");
     document.body.appendChild(ov); document.documentElement.classList.add("inreview"); requestAnimationFrame(() => ov && ov.classList.add("on"));
     const $ = (s) => ov.querySelector(s), state = S;
-    const av = (cls) => (A ? A.canvas("enos", "gr-av " + (cls || "")) : `<img class="gr-av ${cls || ""}" src="img/bots/enos.png" alt="">`);
+    const av = (cls) => (absent() ? `<span class="gr-av gone ${cls || ""}"></span>` : A ? A.canvas("enos", "gr-av " + (cls || "")) : `<img class="gr-av ${cls || ""}" src="img/bots/enos.png" alt="">`);
     const badge = (k) => (k && B && B.badgeImg ? B.badgeImg(k, "gr-bd") : "");
     const mood = (m, ms) => { const c = ov && ov.querySelector(".gr-av"); if (c && A && A.mood) A.mood(c, m, ms || 1800); };
+    const absent = () => !!(E.enosMem && E.enosMem.gone());                                          // E.N.O.S. s'est retiré : le bilan reste, lui n'y est pas (ni portrait, ni voix, ni mot)
     const roastOn = () => !!V && V.roast() && !!R.me;
 
     // ---------------------------------------------------------------- 1. résumé
@@ -180,7 +181,7 @@
     /** E.N.O.S. dit son récapitulatif, phrase après phrase (texte dans la bulle, voix si elle est activée) */
     async function recap() {
       if (state.recapDone) { $("#gr-bub").innerHTML = state.recapDone; return; }
-      const lines = roastOn() ? G.recapLines(R) : NEUTRAL(R), bub = $("#gr-bub"); let html = "";
+      const lines = absent() ? [] : roastOn() ? G.recapLines(R) : NEUTRAL(R), bub = $("#gr-bub"); let html = ""; if (absent()) { bub.classList.add("gone"); bub.innerHTML = ""; }
       for (const l of lines) {
         if (!state.alive || state.view !== "sum" || !ov) return;
         html += `<p>${esc(l)}</p>`; bub.innerHTML = html; bub.scrollTop = bub.scrollHeight; mood("talk", 1600);
@@ -242,7 +243,7 @@
         const tmp = document.createElement("div"); tmp.innerHTML = G.explain(R, k - 1, f); V.say(tmp.textContent.replace(/\s+/g, " ").trim(), { live: true });
       }
     }
-    function end() { const line = roastOn() ? V.pick("review_end") : "Fin du bilan."; state.recapDone = (state.recapDone || "") + `<p>${esc(line)}</p>`; summary(); if (roastOn()) V.say(line); }
+    function end() { const line = absent() ? "" : roastOn() ? V.pick("review_end") : "Fin du bilan."; if (line) state.recapDone = (state.recapDone || "") + `<p>${esc(line)}</p>`; summary(); if (line && roastOn()) V.say(line); }
 
     summary(); hunt();
     return ov;

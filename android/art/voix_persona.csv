@@ -1,0 +1,132 @@
+identifiant (= nom du fichier .mp3);bot;événement;texte;enregistrable
+grin.start.first.1;grin;start.first;Enchanté. G.R.I.N. Surveille tes pièces. Et surtout les miennes.;oui
+grin.start.first.2;grin;start.first;Première partie. Je te préviens : je donne beaucoup. Rien n'est gratuit.;oui
+grin.start.first.3;grin;start.first;Tu vas voir des coups bizarres. Ils sont tous calculés.;oui
+grin.start.rematch.1;grin;start.rematch;Partie numéro {n}. On reprend.;non : nombre calculé, reste en texte
+grin.start.rematch.2;grin;start.rematch;Encore toi. Bien. J'ai d'autres idées.;oui
+grin.start.rematch.3;grin;start.rematch;On recommence. Autres coups, mêmes pièges.;oui
+grin.start.revenge.1;grin;start.revenge;La dernière, tu l'as gagnée. Je n'ai pas trouvé ça drôle.;oui
+grin.start.revenge.2;grin;start.revenge;Tu m'as battu la dernière fois. On efface ça.;oui
+grin.sac.1;grin;sac;Prends {piece}. Je t'en prie.;non : nombre calculé, reste en texte
+grin.sac.2;grin;sac;Oui. {Piece} est en prise. Exprès.;non : nombre calculé, reste en texte
+grin.sac.3;grin;sac;Je l'ai vérifié deux fois. Ce sacrifice tient.;oui
+grin.sac.4;grin;sac;Cadeau. Regarde bien ce qu'il y a derrière.;oui
+grin.mate.1;grin;mate;Mat en {n}. Vérifié.;non : nombre calculé, reste en texte
+grin.mate.2;grin;mate;Il te reste {n} coups. Après, plus rien.;non : nombre calculé, reste en texte
+grin.mate.3;grin;mate;Mat en {n}. Tu peux jouer, ça ne change rien.;non : nombre calculé, reste en texte
+grin.trap_hit.1;grin;trap_hit;Tu l'as pris. Évidemment.;oui
+grin.trap_hit.2;grin;trap_hit;C'était un appât. Tu as mordu.;oui
+grin.trap_hit.3;grin;trap_hit;Merci. C'est exactement ce coup-là que j'attendais.;oui
+grin.trap_dodged.1;grin;trap_dodged;Tu n'as pas pris. Bien vu.;oui
+grin.trap_dodged.2;grin;trap_dodged;Prudent. Dommage.;oui
+grin.brilliant_me.1;grin;brilliant_me;Joli, celui-là. Même moi, j'ai souri.;oui
+grin.brilliant_me.2;grin;brilliant_me;Tu as vu ce coup ? Moi, oui.;oui
+grin.brilliant_you.1;grin;brilliant_you;Bien vu. Je ne rigole plus.;oui
+grin.brilliant_you.2;grin;brilliant_you;Pas mal du tout. Je note.;oui
+grin.blunder_you.1;grin;blunder_you;Ha. Ha ha. Pardon. Non, pas pardon.;oui
+grin.blunder_you.2;grin;blunder_you;Tu viens de me faire un cadeau.;oui
+grin.blunder_you.3;grin;blunder_you;Celle-là, je vais la garder longtemps.;oui
+grin.blunder_me.1;grin;blunder_me;… Ce n'était pas prévu.;oui
+grin.blunder_me.2;grin;blunder_me;Je me suis trompé. Ça ne m'amuse pas.;oui
+grin.reversal_up.1;grin;reversal_up;Tu étais devant. Tu ne l'es plus.;oui
+grin.reversal_up.2;grin;reversal_up;La partie vient de changer de camp.;oui
+grin.reversal_down.1;grin;reversal_down;Tu reprends l'avantage. Intéressant.;oui
+grin.reversal_down.2;grin;reversal_down;Tu es devant. Profite, ça peut tourner vite.;oui
+grin.promo_me.1;grin;promo_me;Une dame de plus. Pourquoi pas.;oui
+grin.under_me.1;grin;under_me;Pas une dame. Un {promo}. Regarde pourquoi.;non : nombre calculé, reste en texte
+grin.promo_you.1;grin;promo_you;Une nouvelle dame. Garde-la bien.;oui
+grin.under_you.1;grin;under_you;Sous-promotion. Tu commences à me plaire.;oui
+grin.endgame.1;grin;endgame;Moins de pièces. Plus de place pour les erreurs.;oui
+grin.endgame.2;grin;endgame;La finale. Ici, chaque pion compte.;oui
+grin.sig.hang.1;grin;sig.hang;Oui, elle est en prise. Non, ce n'est pas une bonne idée de la prendre.;oui
+grin.sig.hang.2;grin;sig.hang;Ce coup a l'air faux. Il ne l'est pas.;oui
+grin.sig.retreat.1;grin;sig.retreat;Je recule. Regarde pourquoi.;oui
+grin.sig.retreat.2;grin;sig.retreat;Un pas en arrière. Ça a l'air timide, hein ?;oui
+grin.end.win.1;grin;end.win;C'est fini. J'ai bien ri.;oui
+grin.end.win.2;grin;end.win;Gagné. Tu reviens quand tu veux.;oui
+grin.end.win_combo.1;grin;end.win_combo;Gagné. Tu veux revoir la combinaison ? Moi, oui.;oui
+grin.end.win_combo.2;grin;end.win_combo;Fini. La combinaison est à revoir, elle en vaut la peine.;oui
+grin.end.loss.1;grin;end.loss;Tu as gagné. Je ne ris plus.;oui
+grin.end.loss.2;grin;end.loss;Bien joué. Vraiment.;oui
+grin.end.draw.1;grin;end.draw;Nulle. Personne ne rit.;oui
+grin.end.draw.2;grin;end.draw;Partage. Pas très drôle.;oui
+grin.reply.1;grin;reply;Joue. On parlera après.;oui
+grin.reply.2;grin;reply;Concentre-toi sur mes pièces, pas sur moi.;oui
+grin.reply_gg.1;grin;reply_gg;Bonne partie. Ha.;oui
+grin.reply_insult.1;grin;reply_insult;Dis-le sur l'échiquier.;oui
+grin.reply_q.1;grin;reply_q;Regarde le plateau. La réponse y est.;oui
+titan.start.first.1;titan;start.first;T.I.T.A.N. On commence.;oui
+titan.start.first.2;titan;start.first;Je prends de la place. Toute la place.;oui
+titan.start.rematch.1;titan;start.rematch;Partie {n}. Même méthode.;non : nombre calculé, reste en texte
+titan.start.rematch.2;titan;start.rematch;Encore. D'accord.;oui
+titan.start.revenge.1;titan;start.revenge;Tu as gagné la dernière. Pas celle-ci.;oui
+titan.squeeze.1;titan;squeeze;Tu avais {a} coups possibles. Il t'en reste {b}.;non : nombre calculé, reste en texte
+titan.squeeze.2;titan;squeeze;{b} coups légaux. Ça baisse.;non : nombre calculé, reste en texte
+titan.squeeze.3;titan;squeeze;Ton jeu rétrécit : {b} coups.;non : nombre calculé, reste en texte
+titan.lock.1;titan;lock;Les pions sont bloqués. Plus de passage.;oui
+titan.lock.2;titan;lock;Position fermée. Elle me va.;oui
+titan.mate.1;titan;mate;Mat en {n}.;non : nombre calculé, reste en texte
+titan.mate.2;titan;mate;Mat en {n}. Fini.;non : nombre calculé, reste en texte
+titan.brilliant_you.1;titan;brilliant_you;Bon coup. Ça ne suffira pas.;oui
+titan.brilliant_you.2;titan;brilliant_you;Bien.;oui
+titan.blunder_you.1;titan;blunder_you;Erreur.;oui
+titan.blunder_you.2;titan;blunder_you;Je prends.;oui
+titan.blunder_me.1;titan;blunder_me;Erreur de ma part. Une seule.;oui
+titan.reversal_up.1;titan;reversal_up;La position est à moi.;oui
+titan.reversal_down.1;titan;reversal_down;Tu es devant. Je resserre.;oui
+titan.promo_me.1;titan;promo_me;Dame.;oui
+titan.promo_you.1;titan;promo_you;Une dame de plus. Noté.;oui
+titan.under_you.1;titan;under_you;Sous-promotion. Noté.;oui
+titan.under_me.1;titan;under_me;Un {promo}. Suffisant.;non : nombre calculé, reste en texte
+titan.endgame.1;titan;endgame;Finale. Je connais.;oui
+titan.endgame.2;titan;endgame;Peu de pièces. Assez pour moi.;oui
+titan.end.win.1;titan;end.win;Terminé.;oui
+titan.end.win.2;titan;end.win;C'est fini.;oui
+titan.end.loss.1;titan;end.loss;Tu as gagné. Bien joué.;oui
+titan.end.loss.2;titan;end.loss;Défaite. Je retiens.;oui
+titan.end.draw.1;titan;end.draw;Nulle.;oui
+titan.reply.1;titan;reply;Joue.;oui
+titan.reply_gg.1;titan;reply_gg;Bonne partie.;oui
+titan.reply_insult.1;titan;reply_insult;Inutile.;oui
+titan.reply_q.1;titan;reply_q;Regarde la position.;oui
+echo.start.nodata.1;echo;start.nodata;Je n'ai encore aucune de tes parties. Je commence à prendre des notes.;oui
+echo.start.nodata.2;echo;start.nodata;Aucune partie enregistrée. Je vais apprendre pendant celle-ci.;oui
+echo.start.reset.1;echo;start.reset;Mémoire effacée. Je repars de zéro.;oui
+echo.start.data.1;echo;start.data;J'ai lu tes {games} parties enregistrées. On peut commencer.;non : nombre calculé, reste en texte
+echo.start.fav.1;echo;start.fav;Avec les Blancs, tu ouvres avec {san} dans {pct} % de tes parties. Je l'ai noté.;non : nombre calculé, reste en texte
+echo.start.weak_end.1;echo;start.weak_end;Tes finales te coûtent plus que le reste : {avg} centipions par coup en moyenne. On va essayer d'en jouer une.;non : nombre calculé, reste en texte
+echo.start.weak_mid.1;echo;start.weak_mid;C'est au milieu de partie que tu perds le plus : {avg} centipions par coup. Je vais compliquer.;non : nombre calculé, reste en texte
+echo.start.weak_open.1;echo;start.weak_open;Tes ouvertures te coûtent plus que le reste : {avg} centipions par coup. Je vais aller vite.;non : nombre calculé, reste en texte
+echo.start.greedy.1;echo;start.greedy;Sur tes {bl} dernières gaffes, {cap} étaient des prises. Regarde bien ce que tu prends.;non : nombre calculé, reste en texte
+echo.start.rematch.1;echo;start.rematch;Partie {n} contre moi. Toi {w}, moi {l}, {d} nulle(s).;non : nombre calculé, reste en texte
+echo.level.1;echo;level;Je joue autour de {elo} Elo : ton niveau estimé, plus cent.;non : nombre calculé, reste en texte
+echo.opening.1;echo;opening;Ton ouverture. Je la joue contre toi.;oui
+echo.opening.2;echo;opening;Tu reconnais ce coup ? C'est le tien.;oui
+echo.trap_hit.1;echo;trap_hit;Tu as pris. Comme dans tes parties enregistrées.;oui
+echo.trap_hit.2;echo;trap_hit;L'appât a marché.;oui
+echo.trap_dodged.1;echo;trap_dodged;Tu n'as pas pris. Je mets ton profil à jour.;oui
+echo.endgame.1;echo;endgame;La finale.;oui
+echo.endgame.2;echo;endgame;Nous y sommes.;oui
+echo.endgame_weak.1;echo;endgame_weak;La finale. Dans tes parties, tu y perds en moyenne {avg} centipions par coup.;non : nombre calculé, reste en texte
+echo.brilliant_you.1;echo;brilliant_you;Joli. Je le note.;oui
+echo.brilliant_you.2;echo;brilliant_you;Ça, c'est nouveau.;oui
+echo.brilliant_me.1;echo;brilliant_me;Coup brillant. Pour une fois, c'est moi.;oui
+echo.blunder_you.1;echo;blunder_you;Noté.;oui
+echo.blunder_you.2;echo;blunder_you;Celle-là sera dans ton profil.;oui
+echo.blunder_me.1;echo;blunder_me;Erreur de ma part.;oui
+echo.reversal_up.1;echo;reversal_up;Ça tourne pour moi.;oui
+echo.reversal_down.1;echo;reversal_down;Tu reprends la main.;oui
+echo.promo_me.1;echo;promo_me;Promotion.;oui
+echo.promo_you.1;echo;promo_you;Promotion. Noté.;oui
+echo.under_me.1;echo;under_me;Un {promo}, pas une dame. C'est le meilleur coup ici.;non : nombre calculé, reste en texte
+echo.under_you.1;echo;under_you;Sous-promotion. Je note.;oui
+echo.mate.1;echo;mate;Mat en {n}.;non : nombre calculé, reste en texte
+echo.end.win.1;echo;end.win;Partie enregistrée. Je m'adapte encore.;oui
+echo.end.win.2;echo;end.win;Terminé. Elle rejoint ton profil.;oui
+echo.end.loss.1;echo;end.loss;Tu as gagné. Ton profil sera mis à jour.;oui
+echo.end.loss.2;echo;end.loss;Bien joué. Je recalcule.;oui
+echo.end.draw.1;echo;end.draw;Nulle. Enregistrée.;oui
+echo.reply.1;echo;reply;Je t'écoute. Mais je regarde surtout tes coups.;oui
+echo.reply_gg.1;echo;reply_gg;Bonne partie. Elle est enregistrée.;oui
+echo.reply_insult.1;echo;reply_insult;Noté aussi.;oui
+echo.reply_q.1;echo;reply_q;Je ne réponds qu'avec des chiffres que j'ai.;oui

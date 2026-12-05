@@ -35,7 +35,7 @@
   // TITRES façon Chess.com (badge rouge) selon l'Elo : GM ≥ 2800 · IM ≥ 2500 · FM ≥ 2300 · CM ≥ 2200 ; `special` impose un titre (Naskurieux est GM à 1 Elo)
   const titleOf = (elo, special) => (special !== undefined && special !== null ? special : elo >= 2800 ? "GM" : elo >= 2500 ? "IM" : elo >= 2300 ? "FM" : elo >= 2200 ? "CM" : "");
   const badge = (t) => (t ? `<span class="ttl ttl-${t}" title="${{ GM: "Grand Maître", IM: "Maître International", FM: "Maître FIDE", CM: "Candidat Maître" }[t] || t}">${t}</span>` : "");
-  const avatar = (id, cls) => { const c = CH[id]; if (c.anim && E.animIcons) return E.animIcons.canvas(c.anim, cls || ""); return c.img ? `<img class="bot-av ${cls || ""}" src="${c.img}" alt="${esc(c.name)}">` : `<div class="bot-av ph ${cls || ""}" style="--c:${c.ph[1]}">${esc(c.ph[0])}</div>`; };
+  const avatar = (id, cls) => { const c = CH[id]; if (c.persona && E.personaTalk) return E.personaTalk.avatar(id, cls); if (c.anim && E.animIcons) return E.animIcons.canvas(c.anim, cls || ""); return c.img ? `<img class="bot-av ${cls || ""}" src="${c.img}" alt="${esc(c.name)}">` : `<div class="bot-av ph ${cls || ""}" style="--c:${c.ph[1]}">${esc(c.ph[0])}</div>`; };
 
   /**
    * Montre un personnage dans `host`. opts : {opp: () => nom de l'adversaire, ctx: () => ({summary}), log: historique + champ de saisie (face à un seul bot), shared: transcript partagé (combats)}.
@@ -125,6 +125,7 @@
   function fire(I, kind, d, force) {
     if (!I || !I.alive) return false;
     if (CH[I.id].duo) return !!(E.duo && E.duo.event(I, kind, d, force));          // Vinymo & Nasko : scènes à deux voix (js/duo.js)
+    if (CH[I.id].persona) return !!(E.personaPlay && E.personaPlay.generic(I, kind));   // roster principal : dialogues décidés par événement (js/persona_play.js, js/persona_talk.js), jamais au hasard
     const strong = force || STRONG.has(kind), p = force ? 1 : PROB[kind] == null ? 0.2 : PROB[kind];
     if (!strong && I.gap <= MIN_GAP) return false;
     if (!strong && lastSpoke === ply) return false;                   // un seul bavard par demi-coup, sauf moment fort

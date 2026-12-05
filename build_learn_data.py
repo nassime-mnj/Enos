@@ -94,7 +94,7 @@ def sync_pc():
     files += [("js/coach_engine.js", "coach_engine.js"), ("js/m_coach.js", "m_coach.js"), ("css/coach.css", "coach.css")]   # ETO Coach
     files += [("js/m_gamble.js", "m_gamble.js"), ("css/gamble.css", "gamble.css"), ("audio/gamble/luxury.mp3", "audio/gamble/luxury.mp3")]   # GAMBLING (casino) + musique LUXURY (usage perso)
     # BOT « VINYMO & NASKO » : répertoire, index et morceaux de voix (deux voix clonées), moteur, couleurs des orateurs
-    files += [("js/duo_lines.js", "duo_lines.js"), ("js/duo_voice.js", "duo_voice.js"), ("js/duo.js", "duo.js"), ("css/duo.css", "duo.css"), ("js/house_bots.js", "house_bots.js")]
+    files += [("js/duo_lines.js", "duo_lines.js"), ("js/duo_voice.js", "duo_voice.js"), ("js/duo.js", "duo.js"), ("css/duo.css", "duo.css"), ("js/house_bots.js", "house_bots.js"), ("js/persona_engine.js", "persona_engine.js"), ("js/persona_bots.js", "persona_bots.js"), ("js/persona_voice_index.js", "persona_voice_index.js"), ("js/persona_voice.js", "persona_voice.js"), ("js/persona_talk.js", "persona_talk.js"), ("js/persona_play.js", "persona_play.js"), ("css/persona.css", "persona.css")]
     files += [("audio/voice/duo/" + n, "audio/voice/duo/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "duo")) if n.endswith(".js")]
     # BILAN DE LA PARTIE + voix et roasts d'E.N.O.S. + E.N.O.S. vient voir les gaffes (mêmes fichiers que le téléphone)
     files += [("js/game_review.js", "game_review.js"), ("js/enos_peek.js", "enos_peek.js"), ("js/review_lines.js", "review_lines.js"), ("js/voice_review_index.js", "voice_review_index.js"), ("css/review.css", "review.css")]
@@ -103,6 +103,10 @@ def sync_pc():
     files += [("js/voice_eto_index.js", "voice_eto_index.js")]
     if os.path.isdir(os.path.join(MOBILE, "audio", "voice", "eto")):
         files += [("audio/voice/eto/" + n, "audio/voice/eto/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "eto")) if n.endswith(".js")]
+    # voix préenregistrées du roster principal (android/tools/persona_voice.py import) : audio/voice/persona/<bot>/<identifiant>.js
+    PV = os.path.join(MOBILE, "audio", "voice", "persona")
+    if os.path.isdir(PV):
+        files += [("audio/voice/persona/%s/%s" % (b, n), "audio/voice/persona/%s/%s" % (b, n)) for b in os.listdir(PV) for n in os.listdir(os.path.join(PV, b)) if n.endswith(".js")]
     files += [("img/bots/" + n, "img/bots/" + n) for n in os.listdir(os.path.join(MOBILE, "img", "bots")) if n.endswith(".png")]
     files += [("img/roster/" + n, "img/roster/" + n) for n in os.listdir(os.path.join(MOBILE, "img", "roster")) if n.endswith(".png")]
     # THÈME « OBSIDIAN CRIMSON » partagé téléphone / PC : icônes duotone, polices Inter + Rajdhani, illustrations du kit

@@ -4,7 +4,8 @@
 (() => {
   const E = window.ENOS, esc = E.esc, V = E.variants;
   const LV = {}; Object.keys(V.LEVELS).forEach((k) => { LV[k] = V.LEVELS[k].name; });          // 1 Débutant · 2 Moyen · 3 Fort · 4 E.N.O.S. · 5 ETO · 6 A.P.E.X. · 7 O.M.N.I.
-  const CHAMP = (lv) => V.isChampion(lv);                                                          // les champions ont un NOM (affiché à la place de « Bot … »)
+  const CHAMP = (lv) => V.isChampion(lv);
+  const LAB = () => !!E.settings.get("bots.lab", false);                                          // A.P.E.X. et O.M.N.I. : introduction SUSPENDUE (décision du propriétaire) — visibles seulement dans le laboratoire (Espace CEO)                                                          // les champions ont un NOM (affiché à la place de « Bot … »)
   const CHAMPDESC = { 4: "🔴 <b>E.N.O.S.</b> : il calcule plusieurs coups d'avance et ne laisse rien traîner.", 5: "🔷 <b>ETO</b> : le professeur. Il se souvient des positions déjà vues et calcule plus loin qu'E.N.O.S.", 6: "⚡ <b>A.P.E.X.</b> : le champion des variantes. Il pose ses pièces en calculant ta réponse, voit le « pose puis prends » et les Méga Chevaliers qui écrasent.", 7: "👑 <b>O.M.N.I.</b> : le boss absolu. Tout ce que sait A.P.E.X., deux fois plus de temps pour calculer. Bonne chance." };
   const SPEEDS = { slow: 1500, normal: 800, fast: 300, turbo: 0 };
   const stat = () => E.settings.get("variants.stats", {});
@@ -44,7 +45,7 @@
             <div class="va-modes" id="va-modes">${Object.values(V.MODES).map((m) => `<button data-m="${m.id}"><span class="va-ic">${ICON[m.id]}</span><b>${esc(m.name)}</b><small>${esc(m.tag)}</small></button>`).join("")}</div>
             <ul class="va-rules" id="va-rules"></ul></div>
           <div class="card va-opts">
-            <label>Adversaire<select id="va-opp"><option value="1">Bot débutant</option><option value="2">Bot moyen</option><option value="3">Bot fort</option><optgroup label="Champions des variantes"><option value="4">🔴 E.N.O.S.</option><option value="5">🔷 ETO</option><option value="6">⚡ A.P.E.X. · champion</option><option value="7">👑 O.M.N.I. · le boss</option></optgroup><option value="0">Joueurs humains (même téléphone)</option><option value="-1">👁 Spectateur : bots contre bots</option></select></label>
+            <label>Adversaire<select id="va-opp"><option value="1">Bot débutant</option><option value="2">Bot moyen</option><option value="3">Bot fort</option><optgroup label="Champions des variantes"><option value="4">🔴 E.N.O.S.</option><option value="5">🔷 ETO</option>${LAB() ? '<option value="6">⚡ A.P.E.X. · champion</option><option value="7">👑 O.M.N.I. · le boss</option>' : ""}</optgroup><option value="0">Joueurs humains (même téléphone)</option><option value="-1">👁 Spectateur : bots contre bots</option></select></label>
             <p class="muted va-champ" id="va-champ" hidden></p>
             <label id="va-sidef">Ma couleur<select id="va-side"><option value="w">Blancs</option><option value="b">Noirs</option><option value="r">Au hasard</option></select></label>
             <label>Analyse en direct<input type="checkbox" id="va-ana"></label></div>
@@ -75,7 +76,8 @@
 
       const save = () => E.settings.set("variants.cfg", cfg);
       const fillSel = (id, opts) => { $(id).innerHTML = opts.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join(""); };
-      const lvOpts = Object.keys(LV).map((k) => [k, (CHAMP(+k) ? "★ " : "") + LV[k]]);
+      const lvOpts = Object.keys(LV).filter((k) => LAB() || +k <= 5).map((k) => [k, (CHAMP(+k) ? "★ " : "") + LV[k]]);
+      if (!LAB()) { if (cfg.opp > 5) cfg.opp = 5; if (cfg.lvW > 5) cfg.lvW = 5; if (cfg.lvB > 5) cfg.lvB = 5; }                   // A.P.E.X. / O.M.N.I. suspendus : un réglage ancien retombe sur ETO
       fillSel("#va-lvW", lvOpts); fillSel("#va-lvB", lvOpts);
       const stOpts = [["auto", "🎲 Auto (adaptative)"]].concat(STRAT_IDS.map((k) => [k, V.STRATS[k].icon + " " + V.STRATS[k].name]));
       fillSel("#va-stW", stOpts); fillSel("#va-stB", stOpts);

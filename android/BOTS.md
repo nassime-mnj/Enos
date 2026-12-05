@@ -1,0 +1,96 @@
+# Refonte des bots d'échecs — audit, architecture, mesures
+
+Direction du propriétaire (« REFONTE DES CHESS BOTS ») : un roster de personnages au niveau de finition d'E.N.O.S. et d'ETO, qui jouent aux **échecs normaux**
+et se distinguent par leur **façon de choisir** parmi de bons coups, pas par des règles modifiées. Cette version (1.147) livre l'architecture commune et
+**trois prototypes** : G.R.I.N., T.I.T.A.N., E.C.H.O. Ils sont rangés au **laboratoire** (réglage `bots.lab`, coupé par défaut ; interrupteur dans l'espace CEO) :
+**rien n'est visible dans un build public tant que le développeur ne l'a pas validé.**
+
+## 1. Audit technique du moteur existant (avant la refonte)
+
+| Élément | Où | Constat |
+|---|---|---|
+| Moteur | `js/chess_local.js` | Stockfish 19 « lite single » en WASM dans un Worker (blob) ; sur téléphone, Stockfish 19 complet natif (`E.nativeEngine`) s'il répond, sinon repli WASM ; ultime repli Stockfish 10 asm.js. File d'attente sérialisée : une seule recherche à la fois. |
+| API | `E.chessLocal.analyse(fen, {multipv, depth, movetime, searchmoves, skill})` | Rend `{best, lines:[{uci, pv, cp | mate, depth}]}`, score du point de vue du camp au trait. `go depth D movetime T` : la profondeur est un plafond, le temps aussi. |
+| Choix des bots | `L.choose / L.decide / L.pick / L.think` | Force réglée par « Skill Level » de Stockfish (erreurs aléatoires internes au moteur) + règles maison (pas de nulle, sacrifice « brillant » via `sacrificeOf`). Les bots se distinguaient surtout par l'Elo affiché et des répliques. |
+| Qualité des coups | `E.brain` (`js/brain.js`) | `judge` / `evaluate` (≈ 420 ms) : perte en centipions, classement des coups (brillant, gaffe…). Sert au bilan, aux réactions, à ETO. |
+| Dialogues | `js/bot_chat.js` | `fire()` avec probabilités (`PROB`), écart minimal (`MIN_GAP`) : bavardage en partie fortement aléatoire, pas de hiérarchie d'événements. |
+| Anciens bots maison | `js/house_bots.js`, `m_defis.js` | V.O.I.D. (pièces invisibles), T.I.K. (10 s par coup), M.I.R.A. (miroir), A.X.E.L. (+100 Elo par coup), K.A.R.M.A. (joue comme toi) : tous fondés sur des **règles modifiées**. |
+| Elo affiché | `game_review.js` | Estimation 3100·exp(−0,01·ACPL) : indicatif, jamais mesuré contre une référence. |
+
+Conséquences pour la refonte : un seul moteur (pas neuf clones), recherche à **profondeur fixe** pour les personnages (résultat reproductible, indépendant de la vitesse du
+téléphone autant que possible), plusieurs coups candidats, et une **pondération propre au personnage** dans une **limite de perte** explicite.
+
+## 2. Décisions sur l'ancien roster
+
+| Bot | Décision appliquée |
+|---|---|
+| E.N.O.S., ETO | Intacts (identités, fonctionnalités, voix, thèmes). Aucun fichier de leur logique n'est modifié par la refonte. |
+| V.O.I.D., T.I.K. | Retirés du roster principal, gardés au laboratoire en attendant d'être déplacés dans les Variantes. |
+| A.X.E.L. | Supprimé (code, répliques, portrait). |
+| M.I.R.A., K.A.R.M.A. | Supprimés, remplacés par E.C.H.O. |
+| A.P.E.X., O.M.N.I. (niveaux 6 et 7 des Variantes) | Introduction suspendue : visibles seulement avec le laboratoire. Une configuration enregistrée sur 6/7 retombe sur 5. |
+
+Sauvegardes : `defi.hist` (parties), statistiques et réglages existants ne sont ni effacés ni réécrits. Les nouvelles données ont leurs propres clés
+(`persona.stats`, `persona.bags`, `persona.combo.<bot>`, `persona.echo.reset`, `persona.talk`, `persona.voice`, `persona.vol`).
+
+## 3. Architecture commune
+
+```
+js/persona_engine.js   E.persona       logique pure (aucun DOM) : caractéristiques d'une position, styles, choix du coup, profil d'E.C.H.O.
+js/persona_bots.js     E.personaBots   identités, fiches, répliques (identifiants stables), inscription dans le chat des bots
+js/persona_talk.js     E.personaTalk   gestionnaire d'événements de dialogue, humeurs du portrait, sons propres
+js/persona_voice.js    E.personaVoice  lecture des voix préenregistrées (index : js/persona_voice_index.js)
+js/persona_play.js     E.personaPlay   branchement dans les Défis : coup du bot, détection des événements, fin de partie, fiche, combinaison rejouée
+css/persona.css                        portraits animés propres à chaque personnage, fiche, combinaison
+android/tools/persona_lab.js           laboratoire Node : distinction des styles, séries de calibration contre Stockfish
+android/tools/persona_voice.py         export de la liste à enregistrer, import des mp3 fournis (aucun appel ElevenLabs)
+```
+
+### Choix du coup (`E.persona.choose`)
+1. **Ouverture** : répertoire du personnage (`book`) tant que la position y figure (E.C.H.O. : le répertoire du joueur, tiré de ses parties).
+2. **Candidats** : une recherche MultiPV (5 à 8 lignes) à profondeur fixe propre au personnage.
+3. **Limite de perte** : seuls les candidats à moins de `maxLoss[phase] × lossScale` centipions du meilleur (et sous `hardCap`) sont admissibles.
+   Phase = ouverture / milieu / finale (`P.phaseOf`). C'est l'unique limitation de force, explicite et réglable ; le style ne crée **jamais** de gaffe en dehors d'elle.
+4. **Caractéristiques** (`P.features`) calculées sur la position après le coup : mobilité adverse et propre, contrôle territorial, sécurité des rois, attaque du roi,
+   menaces, structure de pions, pions passés, coups forcés, prises, échanges, recul, pièce laissée en prise (appât), pions bloqués, prophylaxie…
+   Normalisées entre candidats (min–max) puis pondérées par le style (`w`), plus le score du moteur (`eval`).
+5. **Vérifications renforcées** : un sacrifice (matériel rendu ≥ 2 pions sans reprise immédiate) n'est joué que s'il tient à la profondeur `verifyDepth` (recherche
+   dédiée avec `searchmoves`), sinon il est écarté ; un mat n'est **annoncé** que s'il est confirmé à `verifyDepth`.
+6. Tirage à « température » faible entre les meilleurs totaux (`temp`) pour éviter la répétition mécanique.
+
+### Événements de dialogue (`E.personaTalk`)
+Hiérarchie (priorité) : fin de partie 100 · début 95 · mat forcé vérifié 90 · sacrifice vérifié 85 · piège réussi 80 · prédiction (réservée à N.E.X.U.S.) 75 ·
+coup brillant 71-72 · piège déjoué 68 · gaffe 65-66 · renversement d'évaluation 61-62 · sous-promotion 57 · promotion 55 · entrée en finale 50 · ouverture 45 ·
+niveau 44 · étranglement (T.I.T.A.N.) 42 · coups paradoxaux 41 · verrou 40.
+Événements majeurs (≥ 60) : parlent presque toujours (probabilité propre au personnage pour quelques-uns). Les autres : une intervention au plus tous les 4 à 8 demi-coups, avec une probabilité propre au personnage
+(T.I.T.A.N. se tait souvent). Une seule réplique par flux d'événements (la plus prioritaire), sacs sans remise (aucune répétition avant épuisement), répliques
+« une fois par partie » (début, entrée en finale…). Les nombres ({n}, {pct}, {a}, {b}…) sont **calculés** ; une réplique dont un nombre manque n'est pas dite.
+Réglages : dialogues (mode silencieux), voix, volume, dans la fiche de chaque bot.
+
+Critère du « coup brillant » : sacrifice vérifié (ci-dessus) qui reste le meilleur ou à moins de `sacLoss` du meilleur à `verifyDepth`.
+Piège réussi : le joueur prend l'appât et sa prise lui coûte ≥ 150 cp. Renversement : l'évaluation passe d'un camp à l'autre avec un écart ≥ 150 cp.
+
+### Voix
+Fichiers **préenregistrés**, un par identifiant stable (`grin.sac.2`) : `python android/tools/persona_voice.py export` produit `android/art/voix_persona.csv`
+(106 répliques enregistrables, 3 214 caractères ; les 25 répliques à nombre calculé restent en texte). `import DOSSIER [--dry]` convertit les mp3 fournis.
+L'index garde l'empreinte du texte enregistré : une réplique réécrite ensuite n'est plus jouée avec l'ancienne voix. **Aucun appel ElevenLabs pendant une partie.**
+
+## 4. Les trois prototypes
+
+| | G.R.I.N. | T.I.T.A.N. | E.C.H.O. |
+|---|---|---|---|
+| Idée | paradoxes tactiques, sacrifices spectaculaires | restriction, blocus | s'adapte au joueur |
+| Profondeur / MultiPV | 3 / 7 (vérification 13) | 5 / 6 (vérification 14) | selon le niveau (tableau §5) |
+| Perte admise (ouv./milieu/finale) | 30 / 70 / 35 cp | 25 / 45 / 20 cp | 30 / 50 / 30 × échelle du niveau |
+| Poids marquants | sacrifice .95, paradoxe .55, initiative .45, tactique .4, attaque du roi .35 ; positions fermées −.25 | restriction .7, prophylaxie .45, territoire .45, fermeture .35, sécurité du roi .35 ; sacrifice −.6 | renforcés là où le joueur perd le plus (finales → simplifier ; gaffes en prenant → appâts ; ouverture → initiative tôt) |
+| Ouverture | 1.e4, gambits | 1.d4 / 1.c4, Caro-Kann / Française | les premiers coups du joueur (le plus fréquent) |
+| Portrait | rire saccadé puis **immobilité totale, coupure nette** ; œil LED rouge | visière orange qui respire, impact lourd sur un verrou | yeux cyan / rouge qui alternent ; reflet en miroir quand il apprend |
+| Spécial | revoir sa combinaison signature après la partie | compte les coups légaux qu'il t'a retirés | profil visible et effaçable dans sa fiche |
+
+E.C.H.O. ne lit **que** les parties enregistrées des Défis (`defi.hist`), depuis sa dernière réinitialisation. Il ne cite que des nombres comptés (parties lues,
+fréquence d'un premier coup, perte moyenne par phase, gaffes en prenant). Sans parties : il le dit et joue à 1800. Son niveau = Elo estimé du joueur (médiane
+des 10 dernières parties d'au moins 10 coups, 3 au minimum) + 100, borné 1300–2900.
+
+## 5. Mesures
+
+<!-- MESURES -->

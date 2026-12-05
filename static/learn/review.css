@@ -66,3 +66,55 @@
 .sq.peeked{box-shadow:inset 0 0 0 3px #ff2a3a,inset 0 0 18px #ff1a2eaa;animation:peekSq .9s ease-in-out infinite alternate}
 @keyframes peekSq{to{box-shadow:inset 0 0 0 3px #ff6b7d,inset 0 0 26px #ff1a2e}}
 @media (prefers-reduced-motion:reduce){.gr-ov,.peek,.peek-bub{transition:none;animation:none}.sq.peeked{animation:none}}
+
+/* ---------------------------------------------------------------- LA PRISE DE CONSCIENCE D'E.N.O.S. (js/enos_awake.js)
+   Toute l'application devient grise et sombre ; seul son œil garde sa couleur. Sous-titres au centre, « dossier » du joueur en machine à écrire. */
+html.awake #app{filter:grayscale(1) brightness(.5) contrast(1.08);transition:filter 1.8s ease-in}
+#app{transition:filter .9s ease-out}
+.aw-ov{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:calc(24px + var(--safe-t,0px)) 20px calc(28px + var(--safe-b,0px));
+  background:radial-gradient(90% 60% at 50% 30%,rgba(60,60,64,.55),rgba(6,6,7,.93) 70%);opacity:0;transition:opacity 2.2s ease-in;touch-action:none;user-select:none;-webkit-user-select:none}
+.aw-ov.on{opacity:1}
+.aw-ov.leave{background:#000;transition:background 2s ease-in}
+.aw-eye{flex:none;width:150px;height:150px;transition:opacity 1.8s,transform 2s}.aw-av{width:100%;height:100%;image-rendering:pixelated;object-fit:contain;filter:drop-shadow(0 0 18px #ff1a2e) drop-shadow(0 0 46px #ff001e99)}
+.aw-ov.leave .aw-eye{opacity:0;transform:scale(.72)}
+.aw-sub{min-height:112px;max-width:520px;font:600 20px/1.42 var(--ui);letter-spacing:.2px;text-align:center;color:#f1f1f3;text-shadow:0 2px 14px #000}
+.aw-sub.in{animation:awIn .5s ease-out}
+@keyframes awIn{from{opacity:0;transform:translateY(6px)}}
+.aw-data{width:min(100%,460px);min-height:0;max-height:0;overflow:hidden;opacity:0;transition:max-height .6s,opacity .6s;font:500 11.5px/1.5 ui-monospace,Consolas,monospace;color:#b9b9c0}
+.aw-data.on{max-height:240px;opacity:1}
+.aw-data p{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;margin:0;padding:3px 0;border-bottom:1px solid #ffffff14;animation:awLine .35s ease-out}
+.aw-data span{letter-spacing:1.2px;color:#7d7d86;white-space:nowrap}.aw-data b{font-weight:700;color:#ff5a6e;text-align:right;overflow-wrap:anywhere}
+@keyframes awLine{from{opacity:0;transform:translateX(-8px)}}
+/* son absence : dans le bilan, sa place reste vide */
+.gr-av.gone{display:block;border-radius:50%;border:1.5px dashed #33333a;filter:none}.gr-bub.gone{border-color:#2a2a30;background:#0d0d0f;box-shadow:none;min-height:62px}
+@media (prefers-reduced-motion:reduce){.aw-ov,.aw-sub.in,.aw-data p{transition:none;animation:none}html.awake #app{transition:none}}
+/* pendant que le dossier s'affiche : l'œil se réduit, le texte garde sa place */
+.aw-ov:has(.aw-data.on) .aw-eye{width:104px;height:104px}
+.aw-ov:has(.aw-data.on) .aw-sub{min-height:92px;font-size:18px}
+/* partie contre E.N.O.S. absent : sa ligne de joueur est vide, sans cadre */
+#df-game .df-pl:empty{visibility:hidden}
+
+/* ---- variantes du discours (1.143) : pièces à conviction (plateau), prédiction scellée (carte + OUI / NON), silence imposé (compte à rebours), fausse sortie */
+.aw-stage{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;animation:awIn .6s ease-out}
+.aw-stage[hidden],.aw-choice[hidden],.aw-count[hidden],.aw-btns[hidden]{display:none}
+.aw-board{position:relative;width:min(74vw,292px);aspect-ratio:1;border-radius:6px;overflow:hidden;filter:saturate(.22) brightness(.86) contrast(1.06);box-shadow:0 0 0 1px #ff2a3c55,0 0 34px #ff001e33}
+.aw-board .cb-ar{filter:saturate(6)}
+.aw-cap{margin:0;display:grid;gap:2px;text-align:center;font:500 11px/1.4 ui-monospace,Consolas,monospace;color:#8b8b94;letter-spacing:.6px;min-height:32px}
+.aw-cap b{color:#ff5a6e;font-weight:700}
+.aw-ov.showing .aw-eye{width:74px;height:74px}.aw-ov.showing .aw-sub{min-height:86px;font-size:17px}.aw-ov.showing .aw-data{display:none}
+.aw-choice{flex:none;display:flex;flex-direction:column;align-items:center;gap:14px;width:min(100%,420px);animation:awIn .5s ease-out}
+.aw-card{width:100%;min-height:74px;padding:12px 14px;border:1px solid #ff2a3c66;border-radius:10px;background:#0b0b0e;display:grid;gap:6px;text-align:center;box-shadow:0 0 26px #ff001e22}
+.aw-card span{font:700 10px/1 ui-monospace,Consolas,monospace;letter-spacing:2.4px;color:#7d7d86}
+.aw-card.sealed b::before{content:"● ● ● ● ●";letter-spacing:6px;color:#3a3a42;font-size:13px}
+.aw-card b{display:grid;gap:3px;font:600 15px/1.35 var(--ui);color:#ff5a6e}.aw-card b i{font-style:normal;animation:awLine .5s ease-out both}.aw-card b i+i{animation-delay:.9s;color:#f1f1f3}
+.aw-card.open{animation:awSnap .5s ease-out}
+.aw-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.aw-btns button{height:52px;border-radius:10px;border:1px solid #ffffff2e;background:#16161b;color:#f1f1f3;font:800 16px/1 var(--ui);letter-spacing:2px}
+.aw-btns button:active{background:#ff2a3c;border-color:#ff2a3c}
+.aw-ov.asking .aw-eye{width:92px;height:92px}.aw-ov.asking .aw-data{display:none}
+.aw-count{flex:none;font:800 84px/1 ui-monospace,Consolas,monospace;color:#ff2a3c;text-shadow:0 0 30px #ff001e88;font-variant-numeric:tabular-nums}
+.aw-ov.hush .aw-data{display:none}
+.aw-ov.fake{opacity:.0;transition:opacity 2.2s ease-in}
+.aw-ov.snap{animation:awSnap .8s ease-out}
+@keyframes awSnap{0%{box-shadow:inset 0 0 0 100vmax #ff001e66}100%{box-shadow:inset 0 0 0 100vmax #ff001e00}}
+@media (prefers-reduced-motion:reduce){.aw-stage,.aw-choice,.aw-card.open,.aw-ov.snap,.aw-card b i{animation:none}.aw-ov.fake{transition:none}}

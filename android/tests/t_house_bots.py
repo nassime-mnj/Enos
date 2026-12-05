@@ -1,11 +1,11 @@
-"""Bots maison des Défis (js/house_bots.js + règles dans js/m_defis.js) : V.O.I.D. (pièces invisibles), M.I.R.A. (miroir),
-T.I.K. (10 s par coup), A.X.E.L. (+100 Elo par coup), K.A.R.M.A. (joue aussi bien que toi). Tuiles, répliques, vraies parties."""
+"""Anciens bots maison des Défis (js/house_bots.js + règles dans js/m_defis.js) : V.O.I.D. (pièces invisibles) et T.I.K. (10 s par coup),
+mis de côté au laboratoire (réglage bots.lab, coupé par défaut) depuis la refonte du roster. A.X.E.L., M.I.R.A., K.A.R.M.A. ont été supprimés."""
 import os
 from mobile_common import *
 
 SH = (os.environ.get("SHOTS") or "/tmp") + "/"
 API = "document.querySelector('#tool-defis .suite-body')._api"
-IDS = ["void", "mira", "tik", "axel", "karma"]
+IDS = ["void", "tik"]
 KINDS = ["greet", "chat", "good", "super", "check", "check_received", "bot_brilliant", "bot_blunder", "h_brilliant", "h_blunder", "mate_win", "mate_lose", "draw", "reply"]
 errs = []
 
@@ -39,16 +39,15 @@ with sync_playwright() as pw:
     # ---- répliques : chaque bot a toutes les familles de base, ses spéciales, et il est inscrit dans le chat des bots
     miss = ev("""([ids, kinds]) => { const L = window.ENOS_BOT_LINES, B = ENOS.botChat.bots, out = [];
       ids.forEach((id) => { if (!B[id]) out.push(id + ' absent du chat'); kinds.forEach((k) => { if (!(L[id] && L[id][k] && L[id][k].length)) out.push(id + '.' + k); }); });
-      [['mira', 'mira_copy'], ['mira', 'mira_break'], ['tik', 'tik_hurry'], ['tik', 'tik_timeout'], ['axel', 'axel_up'], ['karma', 'karma_blunder'], ['karma', 'karma_best']]
-        .forEach(([id, k]) => { if (!(L[id][k] && L[id][k].length)) out.push(id + '.' + k); });
-      if (L.axel.axel_up.length !== 4) out.push('axel_up != 4');
+      if (B.mira || B.axel || B.karma || L.mira || L.axel || L.karma) out.push('anciens bots encore présents');
       return out; }""", [IDS, KINDS])
-    check(not miss, "répliques complètes des 5 bots maison : %s" % miss[:5])
+    check(not miss, "répliques complètes de V.O.I.D. et T.I.K., anciens bots supprimés : %s" % miss[:5])
     open_tool(pg, "defis")
     tiles = [pg.locator('.df-mode[data-m="%s"]' % i).count() for i in IDS]
-    check(tiles == [1] * 5, "5 tuiles dans les Défis : %s" % tiles)
-    fam = ev("""(() => { const t = [...document.querySelectorAll('#df-home .df-mode')].map((x) => x.dataset.m); const e = t.indexOf('enos'); return t.slice(e + 1, e + 6); })()""")
-    check(fam == IDS, "rangés juste après E.N.O.S. : %s" % fam)
+    check(tiles == [0, 0], "laboratoire coupé : pas de tuile V.O.I.D. / T.I.K. : %s" % tiles)
+    ev("ENOS.settings.set('bots.lab', true); ENOS.defisHome()")
+    tiles = [pg.locator('.df-mode[data-m="%s"]' % i).count() for i in IDS]
+    check(tiles == [1, 1], "laboratoire allumé : 2 tuiles : %s" % tiles)
     imgs = ev("""(ids) => Promise.all(ids.map((i) => new Promise((r) => { const im = new Image(); im.onload = () => r(im.naturalWidth); im.onerror = () => r(0); im.src = 'img/bots/' + i + '.png'; })))""", IDS)
     check(all(w >= 256 for w in imgs), "icônes présentes : %s" % imgs)
     pg.screenshot(path=SH + "house_0_tuiles.png")
@@ -67,17 +66,6 @@ with sync_playwright() as pw:
     check(ev("%s.g.pl.b.elo" % API) == 2000, "V.O.I.D. 2000 Elo")
     pg.screenshot(path=SH + "house_1_void.png")
 
-    # ---- M.I.R.A. : e2e4 -> e7e5 (le reflet est un bon coup)
-    start(pg, "mira")
-    play(pg, "e2e4")
-    check(wait_reply(pg, 2), "M.I.R.A. répond")
-    u = ev("%s.g.moves[1].uci" % API)
-    check(u == "e7e5", "M.I.R.A. joue le reflet de e2e4 : %s" % u)
-    my_turn(pg); play(pg, "g1f3"); wait_reply(pg, 4)
-    u = ev("%s.g.moves[3].uci" % API)
-    check(u == "g8f6", "puis le reflet de Cf3 : %s" % u)
-    pg.screenshot(path=SH + "house_2_mira.png")
-
     # ---- T.I.K. : sans coup en 10 s, il joue à ta place (un coup légal au hasard)
     start(pg, "tik")
     my_turn(pg)
@@ -89,30 +77,6 @@ with sync_playwright() as pw:
     check(ev("%s.g.moves[0].color" % API) == "w", "le temps écoulé : un coup a été joué pour toi (%s)" % ev("%s.g.moves[0].san" % API))
     check(wait_reply(pg, 2), "puis T.I.K. répond")
 
-    # ---- A.X.E.L. : 400 Elo, +100 par coup
-    start(pg, "axel")
-    check(ev("%s.g.pl.b.elo" % API) == 400, "A.X.E.L. commence à 400 Elo")
-    for i, u in enumerate(["e2e4", "d2d4", "g1f3"]):
-        my_turn(pg)
-        if ev(API + ".g.over"): break
-        u = ev("([w]) => { const ms = %s.g.ch.moves({verbose: true}); const m = ms.find((x) => x.from + x.to === w) || ms[0]; return m.from + m.to; }" % API, [u])
-        play(pg, u); wait_reply(pg, 2 * i + 2)
-    e = ev("%s.g.pl.b.elo" % API)
-    check(e == 700, "après 3 coups : 700 Elo (%s)" % e)
-    pg.screenshot(path=SH + "house_4_axel.png")
-
-    # ---- K.A.R.M.A. : bon coup -> il joue juste ; grosse gaffe -> il en fait une de même taille
-    start(pg, "karma")
-    play(pg, "e2e4")
-    check(wait_reply(pg, 2), "K.A.R.M.A. répond à un bon coup")
-    l1 = ev("%s.g.moves[1].loss || 0" % API)
-    check(l1 <= 60, "réponse juste à un bon coup (perte %s cp)" % l1)
-    my_turn(pg)
-    play(pg, "d1h5"); wait_reply(pg, 4)
-    my_turn(pg)
-    gave = ev("(() => { const g = %s.g; return g.moves.length; })()" % API)
-    check(gave >= 4, "K.A.R.M.A. continue la partie")
-    pg.screenshot(path=SH + "house_5_karma.png")
     check(not errs, "aucune erreur JS : %s" % errs[:3])
     b.close()
 print("\n%d échec(s)" % len(BAD))

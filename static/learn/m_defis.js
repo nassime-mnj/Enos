@@ -22,10 +22,10 @@
     { id: "penoire", t: "🎭 Nasko (pénoire)", s: "2500 Elo · chasseur de brillants !!", human: true },
     { id: "vinasko", t: "🎙 Vinymo & Nasko", s: "3320 Elo · ils réfléchissent à voix haute", human: true },
     { id: "void", t: "🌑 V.O.I.D.", s: "2000 Elo · ses pièces sont invisibles", human: true },
-    { id: "mira", t: "🪞 M.I.R.A.", s: "2200 Elo · copie tes coups en miroir", human: true },
     { id: "tik", t: "⏱ T.I.K.", s: "1900 Elo · 10 s par coup, sinon il joue pour toi", human: true },
-    { id: "axel", t: "🚀 A.X.E.L.", s: "400 Elo… +100 à chaque coup", human: true },
-    { id: "karma", t: "☯ K.A.R.M.A.", s: "joue aussi bien que toi, coup par coup", human: true },
+    { id: "grin", t: "G.R.I.N.", s: "2300 Elo visés · paradoxes tactiques et sacrifices vérifiés", human: true },
+    { id: "titan", t: "T.I.T.A.N.", s: "2600 Elo visés · restriction et blocus", human: true },
+    { id: "echo", t: "E.C.H.O.", s: "adaptatif · il apprend tes habitudes", human: true },
     { id: "naskurieux", t: "🕶 Naskurieux", s: "GM à 1 Elo · +200 Elo par erreur adverse ou meilleur coup", human: true },
     ...(E.aiBots ? E.aiBots.ids.map((id) => ({ id, t: (E.aiBots.def[id].player ? "♟ " : "🤖 ") + E.aiBots.def[id].name, s: E.aiBots.def[id].elo + " Elo · " + E.aiBots.def[id].tag, human: true, style: true, ai: true })) : []),
     { id: "roster", t: "🎭 Bots (" + (E.botRoster ? E.botRoster.list.length : 0) + ")", s: "De 1 Elo à Magnus Carlsen · par catégorie", human: true },
@@ -77,10 +77,10 @@
         stockfish: () => ({ kind: "sf", elo: 3650, power: 100, pure: true, name: "Stockfish 19" }),
         naskurieux: () => ({ kind: "sf", elo: 1, name: "Naskurieux", talk: "naskurieux", title: "GM", gain: true }),       // GM à 1 Elo : +200 à chaque inexactitude / erreur / gaffe de l'adversaire
         void: () => ({ kind: "sf", elo: 2000, name: "V.O.I.D.", talk: "void", title: "MI", fog: true }),                 // BOTS MAISON (js/house_bots.js) : brouillard de guerre
-        mira: () => ({ kind: "mira", elo: 2200, name: "M.I.R.A.", talk: "mira", title: "MI" }),                            // miroir
         tik: () => ({ kind: "sf", elo: 1900, name: "T.I.K.", talk: "tik", tik: 10 }),                                      // 10 s par coup pour l'adversaire
-        axel: () => ({ kind: "sf", elo: 400, name: "A.X.E.L.", talk: "axel", axel: true }),                                // +100 Elo par coup joué (jusqu'à 3600)
-        karma: () => ({ kind: "karma", elo: 1500, name: "K.A.R.M.A.", talk: "karma" }),                                    // perd autant que ton dernier coup t'a fait perdre
+        grin: () => ({ kind: "persona", persona: "grin", elo: 2300, name: "G.R.I.N.", talk: "grin" }),                   // ROSTER PRINCIPAL (js/persona_engine.js, js/persona_bots.js, js/persona_talk.js) — en test (laboratoire)
+        titan: () => ({ kind: "persona", persona: "titan", elo: 2600, name: "T.I.T.A.N.", talk: "titan" }),
+        echo: () => ({ kind: "persona", persona: "echo", elo: 1800, name: "E.C.H.O.", talk: "echo" }),                   // Elo réel calculé au lancement (profil du joueur)
         vinasko: () => ({ kind: "vn", elo: 3320, name: "Vinymo & Nasko", talk: "vinasko", title: "GM" }),                // deux voix qui discutent chaque coup à voix haute (js/duo.js)
         naskolit: () => ({ kind: "sf", elo: 3200, name: "Naskolit", talk: "naskolit", title: "GM", lose: true }),             // GM à 3200 Elo : -100 à chaque imprécision (ou pire) de sa part et à chaque meilleur coup de l'adversaire ; il ne parle pas
         jester: () => ({ kind: "sf", elo: 1600, name: "Le Jester", talk: "jester", wheel: true }),
@@ -90,36 +90,35 @@
       (E.aiBots ? E.aiBots.ids : []).forEach((id) => { FIGHT[id] = () => ({ kind: "style", style: id, elo: eloOf(id), name: E.aiBots.def[id].name, talk: id }); });
       const RB = E.botRoster ? E.botRoster.list.filter((b) => !b.link) : [];                // échelle des 85 bots (les adaptatifs prennent ton niveau à chaque partie)
       RB.forEach((b) => { FIGHT[b.id] = () => { const e = b.adapt ? E.botRoster.adaptElo() : b.real || b.elo; return { kind: b.witty ? "witty" : "style", style: b.id, elo: e, name: b.name, talk: b.id, roster: b.id, ...(b.adapt ? { skill: E.botRoster.skillOf(e) } : {}) }; }; });
-      const FIGHT_HUMAN = ["nasko", "lelex", "penoire", "vinasko", "void", "mira", "tik", "axel", "karma", "naskurieux", "ghorghor", "naskolit", "jester", "raph", ...(E.aiBots ? E.aiBots.ids : []), ...RB.map((b) => b.id)];
+      const FIGHT_HUMAN = ["nasko", "lelex", "penoire", "vinasko", "void", "tik", "grin", "titan", "echo", "naskurieux", "ghorghor", "naskolit", "jester", "raph", ...(E.aiBots ? E.aiBots.ids : []), ...RB.map((b) => b.id)];
       const tt = (p) => (E.botChat && p && p.elo ? E.botChat.titleOf(p.elo, p.title) : "");
       const tbadge = (p) => (E.botChat ? E.botChat.badge(tt(p)) : "");
-      const FIGHT_NAMES = { ...Object.fromEntries((E.aiBots ? E.aiBots.ids : []).map((id) => [id, E.aiBots.def[id].name])), ...Object.fromEntries(RB.map((b) => [b.id, b.name])), nasko: "Nasko", penoire: "Nasko (pénoire)", vinasko: "Vinymo & Nasko", void: "V.O.I.D.", mira: "M.I.R.A.", tik: "T.I.K.", axel: "A.X.E.L.", karma: "K.A.R.M.A.", lelex: "Lelex", ghorghor: "GhorGhor", naskurieux: "Naskurieux", naskolit: "Naskolit", jester: "Le Jester", eto: "ETO", enos: "E.N.O.S.", stockfish: "Stockfish" };
+      const FIGHT_NAMES = { ...Object.fromEntries((E.aiBots ? E.aiBots.ids : []).map((id) => [id, E.aiBots.def[id].name])), ...Object.fromEntries(RB.map((b) => [b.id, b.name])), nasko: "Nasko", penoire: "Nasko (pénoire)", vinasko: "Vinymo & Nasko", lelex: "Lelex", ghorghor: "GhorGhor", naskurieux: "Naskurieux", naskolit: "Naskolit", jester: "Le Jester", eto: "ETO", enos: "E.N.O.S.", stockfish: "Stockfish" };
       const PRESETS = [["nasko", "penoire", "Nasko vs Pénoire"], ["lelex", "eto", "Lelex vs ETO"], ["penoire", "eto", "Pénoire vs ETO"], ["lelex", "penoire", "Lelex vs Pénoire"], ["nasko", "lelex", "Nasko vs Lelex"],
         ["penoire", "enos", "Pénoire vs E.N.O.S."], ["naskurieux", "penoire", "Naskurieux vs Pénoire"], ["naskolit", "penoire", "Naskolit vs Pénoire"], ["jester", "eto", "Le Jester vs ETO"], ["jester", "naskolit", "Le Jester vs Naskolit"], ["ghorghor", "eto", "GhorGhor vs ETO"], ["ghorghor", "nasko", "GhorGhor vs Nasko"], ["nasko", "nasko", "Nasko vs Nasko"], ["penoire", "penoire", "Pénoire vs Pénoire"], ["eto", "stockfish", "ETO vs Stockfish 19"]];
 
       // ---- accueil : sections, icônes + noms (les détails de chaque défi sont dans sa feuille de réglage)
       const AIIDS = E.aiBots ? E.aiBots.ids : [], botImg = (id) => (E.botChat && E.botChat.bots[id] && E.botChat.bots[id].img) || "";
-      const DFN = { raph: ["Raph", "img/bots/raph.png"], brillant: ["ETO", "img/bots/eto.png"], enos: ["E.N.O.S.", "img/bots/enos.png"], coach: ["Cours avec ETO", "cc:knight_w"], boss: ["Stockfish 19", "img/bots/stockfish.png"], teams: ["Équipes", "cc:users"], speedrun: ["Speedrun", "cc:blitz"], titans: ["Choc des Titans", "cc:fork"], combat: ["Combat de bots", "cc:handshake"], ebe: ["Brillant vs E.N.O.S.", "cc:sword"], ebs: ["Brillant vs Stockfish", "cc:pin"], ebd: ["Duo vs Stockfish 19", "cc:skewer"], x4a: ["Arène ×4", "cc:fourway"], x4b: ["Arène 2v2", "cc:fourway"], nasko: ["Nasko"], vinasko: ["Vinymo & Nasko", "img/bots/vinasko.png"], void: ["V.O.I.D.", "img/bots/void.png"], mira: ["M.I.R.A.", "img/bots/mira.png"], tik: ["T.I.K.", "img/bots/tik.png"], axel: ["A.X.E.L.", "img/bots/axel.png"], karma: ["K.A.R.M.A.", "img/bots/karma.png"], lelex: ["Lelex"], penoire: ["Pénoire"], naskurieux: ["Naskurieux"], ghorghor: ["GhorGhor"], naskolit: ["Naskolit"], jester: ["Le Jester"] };
+      const DFN = { raph: ["Raph", "img/bots/raph.png"], brillant: ["ETO", "img/bots/eto.png"], enos: ["E.N.O.S.", "img/bots/enos.png"], coach: ["Cours avec ETO", "cc:knight_w"], boss: ["Stockfish 19", "img/bots/stockfish.png"], teams: ["Équipes", "cc:users"], speedrun: ["Speedrun", "cc:blitz"], titans: ["Choc des Titans", "cc:fork"], combat: ["Combat de bots", "cc:handshake"], ebe: ["Brillant vs E.N.O.S.", "cc:sword"], ebs: ["Brillant vs Stockfish", "cc:pin"], ebd: ["Duo vs Stockfish 19", "cc:skewer"], x4a: ["Arène ×4", "cc:fourway"], x4b: ["Arène 2v2", "cc:fourway"], nasko: ["Nasko"], vinasko: ["Vinymo & Nasko", "img/bots/vinasko.png"], void: ["V.O.I.D.", "img/bots/void.png"], tik: ["T.I.K.", "img/bots/tik.png"], grin: ["G.R.I.N.", "img/bots/grin.png"], titan: ["T.I.T.A.N.", "img/bots/titan.png"], echo: ["E.C.H.O.", "img/bots/echo.png"], lelex: ["Lelex"], penoire: ["Pénoire"], naskurieux: ["Naskurieux"], ghorghor: ["GhorGhor"], naskolit: ["Naskolit"], jester: ["Le Jester"] };
       // TOUT est un bot : on range par FAMILLES (pas une catégorie « Bots ») — les bots inventés pour E.N.O.S., les LÉGENDES (ordis surpuissants), puis les autres
       const RBI = (c) => (E.botRoster ? E.botRoster.list.filter((b) => b.cat === c).map((b) => b.id) : []), LEG_R = ["r_mittens", "r_pal_9000", "r_skyweb", "r_chessgpt"];
-      // règles des bots maison, affichées dans leur fiche (js/house_bots.js)
+      // anciens bots maison (js/house_bots.js) : V.O.I.D. et T.I.K. ne sont plus dans le roster principal ; visibles seulement dans le LABORATOIRE en attendant leur passage dans les variantes
       const HOUSE = {
         void: "<b style=\"color:#a58cff\">V.O.I.D.</b> joue dans le <b>brouillard</b> : ses pièces sont <b>invisibles</b>. Tu ne vois que son roi, la dernière pièce qu'il a bougée, celles qui te mettent en échec… et celles que <b>tes pièces peuvent prendre</b>. Ses coups sont masqués jusqu'à la fin. 2000 Elo.",
-        mira: "<b style=\"color:#d9e4ff\">M.I.R.A.</b> est un <b>miroir</b> : elle rejoue <b>ton coup en symétrie</b> (e4 → e5, Cf3 → Cf6…) tant que le reflet ne lui coûte pas plus de 0,8 pion. Sinon, elle <b>casse le miroir</b> et joue pour gagner. 2200 Elo.",
         tik: "<b style=\"color:#ffb020\">T.I.K.</b> ne te laisse que <b>10 secondes par coup</b>. Si ton temps tombe, <b>c'est lui qui joue ton coup</b>… au hasard. 1900 Elo.",
-        axel: "<b style=\"color:#ff6378\">A.X.E.L.</b> commence à <b>400 Elo</b> et gagne <b>+100 Elo à chaque coup</b> qu'il joue, jusqu'à 3600. Gagne vite, ou il devient injouable.",
-        karma: "<b style=\"color:#3ddc97\">K.A.R.M.A.</b> joue <b>exactement aussi bien que toi</b> : après chacun de tes coups, il joue un coup qui lui coûte autant que le tien t'a coûté. Gaffe pour gaffe, brillant pour brillant.",
       };
-      const DFG = [["Bots E.N.O.S.", ["brillant", "enos", "void", "mira", "tik", "axel", "karma", "vinasko", "raph", "nasko", "lelex", "penoire", "naskurieux", "ghorghor", "naskolit", "jester"]],
+      // LABORATOIRE : bots en test (roster principal en cours de validation, anciens bots à déplacer) — invisibles tant que le réglage « bots.lab » est coupé (Espace CEO)
+      const LAB = "Laboratoire · bots en test", labOn = () => !!E.settings.get("bots.lab", false);
+      const DFG = [["Bots E.N.O.S.", ["brillant", "enos", "vinasko", "raph", "nasko", "lelex", "penoire", "naskurieux", "ghorghor", "naskolit", "jester"]],
         ["Légendes", ["boss", "drawfish", "obsidian", "plenty", "caissa", "viridithas", "lc0", "berserk", "ethereal", "koivisto", ...LEG_R]],
         ["Joueurs pro", RBI("pro")], ["Streamers", RBI("str")], ["Célébrités", RBI("cel")], ["IA", ["claude", "gpt", "gemini", "deepseek", "maia1100", "maia1500", "maia1900"]],
         ["Débutants", RBI("deb")], ["Intermédiaires", RBI("int")], ["Avancés", RBI("adv")], ["Maîtres", RBI("mai")],
         ["Chats & spéciaux", RBI("spe").filter((id) => !LEG_R.includes(id))], ["Coachs", ["coach", ...RBI("coa")]], ["Adaptatifs", RBI("ada")], ["Odyssée", RBI("ody")],
-        ["En équipe", ["teams"]], ["Spectacle", ["speedrun", "titans", "combat", "ebe", "ebs", "ebd", "x4a", "x4b"]]];
+        ["En équipe", ["teams"]], ["Spectacle", ["speedrun", "titans", "combat", "ebe", "ebs", "ebd", "x4a", "x4b"]], [LAB, ["grin", "titan", "echo", "void", "tik"]]];
       function dfHome() {
         let n = 0;
         const BIG = ["Bots E.N.O.S.", "Légendes", "En équipe", "Spectacle"];                // les familles de bots nombreuses : grille serrée (4 par ligne, Elo sous le nom)
-        return DFG.map(([title, ids]) => `<section class="hub-sec"><h4><span>${title}</span><small class="df-cnt">${ids.filter((id) => MODES.some((x) => x.id === id)).length}</small></h4><div class="hub-grid${BIG.includes(title) ? "" : " dense"}">${ids.filter((id) => MODES.some((x) => x.id === id)).map((id) => {
+        return DFG.filter(([title]) => title !== LAB || labOn()).map(([title, ids]) => `<section class="hub-sec"><h4><span>${title}</span><small class="df-cnt">${ids.filter((id) => MODES.some((x) => x.id === id)).length}</small></h4><div class="hub-grid${BIG.includes(title) ? "" : " dense"}">${ids.filter((id) => MODES.some((x) => x.id === id)).map((id) => {
           const m = MODES.find((x) => x.id === id), d = DFN[id] || [m.t.replace(/^[^\p{L}\p{N}]+/u, "")], src = d[1] || botImg(id), name = d[0], ic = src && src.startsWith("cc:") ? `<img class="hub-cc" src="img/menu/cc_${src.slice(3)}.png" alt="">` : src ? `<img class="hub-cc hub-av" src="${src}" alt="" loading="lazy">` : `<span class="hub-ini">${esc(name.slice(0, 2).toUpperCase())}</span>`;
           const rb = E.botRoster && E.botRoster.byId[id], ad = E.aiBots && E.aiBots.def[id], elo = rb ? (rb.adapt ? "ton niveau" : (rb.title ? rb.title + " " : "") + rb.elo) : ad ? ad.elo : "";
           return `<button class="df-mode hub-tile" data-m="${id}" style="--i:${Math.min(n++, 24)}"><span class="hub-ic">${ic}</span><b>${esc(name)}</b>${elo !== "" ? `<small class="df-elo">${elo}</small>` : ""}</button>`;
@@ -127,7 +126,7 @@
       }
       el.innerHTML = `
         <div id="df-home">
-          ${dfHome()}
+          <div id="df-secs">${dfHome()}</div>
           <div class="card" id="df-dcard" hidden><h3>Parties en différé en cours</h3><div id="df-daily" class="list"></div></div>
           <div class="card"><h3>Parties récentes<span class="sp" id="df-hn"></span></h3><div id="df-hist" class="list"></div></div>
         </div>
@@ -168,7 +167,9 @@
         const ed = e.target.closest("[data-edit]"); if (ed && E.chessEdit) return E.chessEdit.open(hist()[+ed.dataset.edit]);
         const b = e.target.closest("[data-pgn]"); if (b) A.copy(hist()[+b.dataset.pgn].pgn || "");
       };
-      el.querySelectorAll(".df-mode").forEach((b) => (b.onclick = () => { const m = MODES.find((x) => x.id === b.dataset.m); if (m && m.x4 !== undefined && E.royale) return E.royale.open(m.x4); setup(b.dataset.m); }));
+      const wireTiles = () => el.querySelectorAll(".df-mode").forEach((b) => (b.onclick = () => { const m = MODES.find((x) => x.id === b.dataset.m); if (m && m.x4 !== undefined && E.royale) return E.royale.open(m.x4); setup(b.dataset.m); }));
+      wireTiles();
+      E.defisHome = () => { const x = el.querySelector("#df-secs"); if (x) { x.innerHTML = dfHome(); wireTiles(); } };          // laboratoire allumé / coupé (Espace CEO)
 
       /** ÉCHELLE DES BOTS : catégories, avatars, Elo -> la fiche du bot choisi */
       function rosterPicker() {
@@ -189,6 +190,7 @@
         else if (id === "speedrun") body = `<label class="fld">Niveau du bot</label><select id="su-elo" class="sel">${ELOS.map((e) => `<option value="${e}" ${e === elo ? "selected" : ""}>Bot ${e} Elo</option>`).join("")}</select>`;
         else if (id === "titans") body = `<p class="muted" style="line-height:1.5">E.N.O.S. contre ETO, commenté en direct.</p>`;
         else if (id === "penoire") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">La version <b>pénoire</b> de Nasko : <b>2500 Elo</b>, il <b style="color:#1acfd6">cherche chaque sacrifice brillant !!</b> comme ETO, ne répète jamais et ne t'épargne pas… Il a toujours un mot pour toi à la fin.</p>` + colorSeg;
+        else if (E.personaPlay && E.personaPlay.has(id)) body = E.personaPlay.sheet(id) + colorSeg;
         else if (HOUSE[id]) body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">${HOUSE[id]}</p>` + colorSeg;
         else if (id === "vinasko") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5"><b style="color:#5aa8ff">Vinymo</b> et <b style="color:#ff6378">Nasko</b> jouent <b>à deux</b>, à <b>3320 Elo</b>, et <b>réfléchissent à voix haute</b> : l'un propose un coup, l'autre le démonte (« bah non, regarde… ») et trouve mieux. Tu entends tout. Leurs voix se coupent dans Réglages → « Voix des bots aux échecs ».</p>` + colorSeg;
         else if (id === "naskurieux") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">L'agent <b>Naskurieux</b> est <b>Grand Maître</b>… mais il démarre à <b>1 Elo</b>. À chaque <b>imprécision, erreur ou gaffe</b> de ton adversaire il gagne <b style="color:#1acfd6">+200 Elo</b>, et autant <b>chaque fois qu'il joue lui-même le meilleur coup</b>. Il joue de mieux en mieux : ne lui fais aucun cadeau.</p>` + colorSeg;
@@ -242,6 +244,7 @@
           launch(id, { color: c, elo, pow, boss, cw, cb, t1, t2, tc });
         } }, { label: "ANNULER" }] });
         if (teamWire) teamWire(s);
+        if (E.personaPlay && E.personaPlay.has(id)) E.personaPlay.wire(s, id);
         const seg = s.querySelector("#su-col");
         if (seg) seg.querySelectorAll("button").forEach((b) => (b.onclick = () => { color = b.dataset.c; seg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); }));
         s.querySelectorAll(".df-presets button").forEach((b) => (b.onclick = () => { const p = PRESETS[+b.dataset.p]; s.querySelector("#su-cw").value = p[0]; s.querySelector("#su-cb").value = p[1]; E.vibrate(8); }));
@@ -312,6 +315,7 @@
         // et aucun coup ne répond à celui du joueur.
         g.void = ""; if (E.enosMem && E.enosMem.gone() && !g.teams) for (const c of ["w", "b"]) { const p = g.pl[c]; if (p && !p.human && (p.talk === "enos" || /^E\.N\.O\.S\.?$/.test(p.name || ""))) { p.talk = ""; p.void = true; g.void = c; } }
         if (E.enosMem && g.mode.human && g.me) E.enosMem.begin(g.pl[g.me === "w" ? "b" : "w"].void ? "" : sideName(g.me === "w" ? "b" : "w"));
+        if (E.personaPlay) E.personaPlay.begin(g);                              // roster principal (G.R.I.N., T.I.T.A.N., E.C.H.O.) : état, statistiques, profil d'E.C.H.O. (son Elo suit le tien)
         chatSetup();
         buttons(); paint();
         if (enosOpp()) enosMode(true); else if (etoOpp()) etoMode(true);
@@ -473,10 +477,6 @@
         } catch (e) { g.busy = false; return status("✕ " + e.message); }
         if (tok !== g.token) return;
         if (etoThinks) { try { await E.etoMind.decide(fen0, mv.uci); } catch (e) { /* animation facultative */ } if (tok !== g.token) return; }
-        if (p.axel && p.elo < 3600) {                                                    // A.X.E.L. : +100 Elo par coup joué ; il le dit aux paliers
-          p.elo = Math.min(3600, p.elo + 100); const at = [1000, 2000, 3000, 3600].indexOf(p.elo), I = g.talk && g.talk[turn], up = (window.ENOS_BOT_LINES.axel || {}).axel_up;
-          if (at >= 0 && I && up && up[at]) I.tell(up[at]);
-        }
         await commit(mv.uci, mv, tok);
       }
       function overText() {
@@ -498,8 +498,7 @@
         const ch = new Chess(fen);
         if (p.kind === "style" && prof(p.style) && prof(p.style).draw) return drawMove(fen);       // Drawfish : la nulle est son but, la règle « pas de nulle par répétition » ne s'applique pas à lui
         if (p.kind === "style") { const r = await styleMove(fen, p); return { ...r, uci: await nodraw(fen, r.uci) }; }
-        if (p.kind === "mira") return miraMove(fen, p);
-        if (p.kind === "karma") return karmaMove(fen, p);
+        if (p.kind === "persona" && E.personaPlay) { const r = await E.personaPlay.move(fen, p, { g, tcMs: g.tcMs ? g.tcMs(ch.turn()) : 0 }); const u = await nodraw(fen, r.uci); return u === r.uci ? r : { uci: u, persona: { dodged: true } }; }
         if (p.kind === "penoire") {                                          // 2500 Elo, mais cherche le sacrifice brillant comme ETO
           const m = await K.etoMove(fen, { topMs: 500, sacMs: 800 });
           if (m.brilliant) { const u = await nodraw(fen, m.uci); return u === m.uci ? { uci: m.uci, brilliant: m.brilliant } : { uci: u }; }
@@ -529,38 +528,6 @@
 
       // ---- BOTS MAISON (js/house_bots.js)
       const houseSay = (col, kind, prob) => { const I = g && g.talk && g.talk[col]; if (I && Math.random() < (prob == null ? 1 : prob)) I.say(kind, {}, true); };
-      const scoreOf = (l) => (l.mate != null ? (l.mate > 0 ? 10000 - l.mate : -10000 - l.mate) : l.cp || 0);
-      /** M.I.R.A. : rejoue le dernier coup adverse en symétrie (rangée r -> 9-r) si c'est légal et que le reflet ne coûte pas plus de 80 cp ; sinon « casse le miroir » */
-      async function miraMove(fen, p) {
-        const ch = new Chess(fen), col = ch.turn(), last = g.moves[g.moves.length - 1], tcf = g.tcMs ? Math.min(1, g.tcMs(col) / 1000) : 1;
-        const top = await L.analyse(fen, { multipv: 1, movetime: Math.max(200, 800 * tcf) }), best = top.lines[0];
-        if (!best) throw new Error("Le moteur n'a pas répondu.");
-        let mu = null;
-        if (last && last.uci && last.color !== col) { const u = last.uci; mu = u[0] + (9 - +u[1]) + u[2] + (9 - +u[3]) + (u[4] || ""); if (!ch.moves({ verbose: true }).some((m) => m.from + m.to + (m.promotion || "") === mu)) mu = null; }
-        if (mu && mu !== best.uci) {
-          const r = await L.analyse(fen, { multipv: 1, movetime: Math.max(150, 500 * tcf), searchmoves: [mu] }).catch(() => null), l = r && r.lines[0];
-          if (!l || scoreOf(best) - scoreOf(l) > 80) mu = null;
-        }
-        if (mu) { const u = await nodraw(fen, mu); if (u === mu) { p.mirror = (p.mirror || 0) + 1; houseSay(col, "mira_copy", 0.3); return { uci: mu }; } }
-        if (last && p.mirror) houseSay(col, "mira_break", 0.8);
-        p.mirror = 0;
-        return { uci: await nodraw(fen, best.uci) };
-      }
-      /** K.A.R.M.A. : vise la même perte que le dernier coup de l'adversaire (en cp), en notant TOUS ses coups ; brillant pour brillant */
-      async function karmaMove(fen, p) {
-        const ch = new Chess(fen), col = ch.turn(), last = g.moves[g.moves.length - 1], tcf = g.tcMs ? Math.min(1, g.tcMs(col) / 1000) : 1;
-        const his = last && last.color !== col ? last : null, target = his ? Math.max(0, Math.min(900, his.loss || 0)) : 0;
-        if (his && his.q && his.q.key === "brilliant") { const m = await K.etoMove(fen, { topMs: 600, sacMs: 900 }); const u = await nodraw(fen, m.uci); return u === m.uci ? { uci: m.uci, brilliant: m.brilliant } : { uci: u }; }
-        if (target <= 15) { const r = await L.analyse(fen, { multipv: 1, movetime: Math.max(200, 700 * tcf) }); if (!r.lines[0]) throw new Error("Le moteur n'a pas répondu."); if (his && target <= 8) houseSay(col, "karma_best", 0.25); return { uci: await nodraw(fen, r.lines[0].uci) }; }
-        const all = ch.moves({ verbose: true }).filter((m) => !m.promotion || m.promotion === "q" || m.promotion === "n").map((m) => m.from + m.to + (m.promotion || "")), sc = {}, packs = Math.ceil(all.length / 10);
-        for (let k = 0; k < packs; k++) { const part = all.slice(k * 10, k * 10 + 10); try { const r = await L.analyse(fen, { multipv: part.length, movetime: Math.max(140, Math.round(900 * tcf / packs)), searchmoves: part }); (r.lines || []).forEach((l) => { sc[l.uci] = Math.max(-2000, Math.min(2000, scoreOf(l))); }); } catch (e) { /* paquet suivant */ } }
-        const ks = Object.keys(sc); if (!ks.length) throw new Error("Le moteur n'a pas répondu.");
-        const best = Math.max(...ks.map((u) => sc[u]));
-        let pick = null;
-        for (const u of ks) { const d = Math.abs(best - sc[u] - target) + Math.random() * 10; if (!pick || d < pick.d) pick = { u, d }; }
-        if (target >= 200) houseSay(col, "karma_blunder", 0.6);
-        return { uci: await nodraw(fen, pick.u) };
-      }
       /** T.I.K. : l'adversaire humain a `p.tik` secondes par coup ; sinon T.I.K. joue un coup au hasard à sa place */
       function startTik(tok, col, secs) {
         clearInterval(g.tikI);
@@ -756,6 +723,7 @@
         if (say) { const box2 = $("#df-say"); box2.hidden = false; box2.textContent = say; box2.onclick = () => E.ai && E.ai.speak && E.ai.speak(g.pl[mv.color].kind === "eto" ? "eto" : "enos", say); }
         if (humanMove || g.mode.duel) llm(mv, humanMove);
         chatEvents(mv);
+        if (g.persona && E.personaPlay) E.personaPlay.onMove(g, mv, meta);                     // dialogues contextuels du roster principal (js/persona_talk.js)
       }
       // la chat box réagit à chaque coup : ouverture (annonce, sortie de livre, refus), coups forts, brillants, gaffes, échecs, menaces de mat, frustration
       function chatEvents(mv) {
@@ -961,8 +929,8 @@
         for (let i = 0; i < n && g.snaps.length; i++) { s = g.snaps.pop(); g.ch.undo(); }
         if (!s) return;
         if (s.clk) g.clk = s.clk;
-        g.fen = s.fen; g.evalW = s.evalW; g.bestUci = s.bestUci; g.moves.length = s.n; g.last = s.last; g.brill = s.brill; g.inBook = s.inBook; g.seen = s.seen || L.startSeen(s.fen); if (s.lostMinor) g.lostMinor = s.lostMinor; if (s.elos) { for (const c of ["w", "b"]) { const pp = g.pl[c]; if (pp.gain || pp.lose || pp.wheel || pp.axel) pp.elo = s.elos[c]; } } g.sel = ""; g.hint = null; g.over = ""; g.busy = false;
-        $("#df-judge").hidden = true; $("#df-say").hidden = true;
+        g.fen = s.fen; g.evalW = s.evalW; g.bestUci = s.bestUci; g.moves.length = s.n; g.last = s.last; g.brill = s.brill; g.inBook = s.inBook; g.seen = s.seen || L.startSeen(s.fen); if (s.lostMinor) g.lostMinor = s.lostMinor; if (s.elos) { for (const c of ["w", "b"]) { const pp = g.pl[c]; if (pp.gain || pp.lose || pp.wheel) pp.elo = s.elos[c]; } } g.sel = ""; g.hint = null; g.over = ""; g.busy = false;
+        $("#df-judge").hidden = true; $("#df-say").hidden = true; if (g.persona && E.personaPlay) E.personaPlay.rewind(g);
         paint(); status("Coup annulé"); next(g.token);
       }
       function undo() {
@@ -1002,6 +970,10 @@
             if (g.talk[lose] && !resign) g.talk[lose].say("mate_lose");
             E.botChat.result(g.talk[win] || null);
           }
+        }
+        if (g.persona && E.personaPlay) {                                                         // statistiques de confrontation, dernier mot, combinaison de G.R.I.N. à revoir
+          const cb = E.personaPlay.end(g, result, stopped);
+          if (cb) { const box = $("#df-say"), nm = (E.personaBots.BOTS[cb.bot] || {}).name || ""; box.hidden = false; box.textContent = "▶ Revoir la combinaison de " + nm; box.onclick = () => E.personaPlay.replayCombo(cb); }
         }
         if (E.enosMem && g.mode.human && g.me) E.enosMem.end({ res: result });            // il retient la partie ; trop de gaffes voulues : il a compris (prise de conscience à la prochaine partie contre lui)
         const rev = K.buildReview(g.moves, g.me || "w");
