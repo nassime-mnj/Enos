@@ -56,7 +56,12 @@
       [[0, "ETO. Le professeur. Tu vas expliquer ta défaite à qui, cette fois ?"], [1, "À toi, si tu veux. On commencera par le coup où tu as cru que calculer suffisait."], [0, "Calculer suffit. Regarde bien."]],
       [[0, "Encore toi. Tu enseignes, moi je gagne."], [1, "Je constate surtout que tu joues vite pour ne pas avoir à expliquer. On va vérifier ça."], [0, "Vérifie. Je t'attends au mat."]],
     ],
-    "enos|grin": [[[0, "Le clown. Tes sacrifices, je les compte avant que tu les joues."], [1, "Oh, parfait ! Alors tu sais déjà combien il m'en reste dans la manche."], [0, "Assez pour perdre. Joue."]]],
+    "enos|grin": [
+      [[0, "Le clown. Tes sacrifices, je les compte avant que tu les joues."], [1, "Oh, parfait ! Alors tu sais déjà combien il m'en reste dans la manche."], [0, "Assez pour perdre. Joue."]],
+      // rivalité (1.159, satire voulue par le propriétaire ; échanges en cours de partie : js/bot_rivals.js)
+      [[0, "Le clown. Il y a plus de logique dans une machine à pop-corn."], [1, "Ha ! Et plus de fantaisie dans une facture d'électricité que chez toi."], [0, "Ma facture gagne. Comme moi."]],
+      [[1, "E.N.O.S. ! L'IA qui ne pardonne rien ! Même pas un petit sourire pour ton public ?"], [0, "Mon public, c'est l'évaluation. Elle ne rit pas non plus."], [1, "Formidable. Un spectacle pour personne."]],
+    ],
     "enos|titan": [[[0, "T.I.T.A.N. Un mur. Les murs finissent par tomber."], [1, "Pas celui-là."], [0, "On comptera tes coups légaux à la fin."]]],
     "enos|echo": [[[0, "E.C.H.O. Tu étudies les autres. Moi, je n'ai pas besoin de t'étudier."], [1, "Je n'ai aucune partie de toi. Après celle-ci, j'en aurai une."], [0, "Garde-la bien. Ce sera une défaite."]]],
     "enos|raph": [[[0, "Maître. Vous voulez vraiment jouer contre moi ?"], [1, "Détends-toi, c'est amical. Enfin, pour moi."], [0, "Pour moi, une partie ne l'est jamais."]]],

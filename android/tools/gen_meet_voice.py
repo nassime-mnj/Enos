@@ -2,6 +2,7 @@
 Bots concernés (VOICED) : E.N.O.S. (voix ENOS3), ETO (voix ETO), G.R.I.N., T.I.T.A.N., E.C.H.O., Mittens (voix originales du roster, mêmes effets),
 Vinymo & Nasko (leurs deux voix du bot duo : chaque « Nasko : … — Vinymo : … » est découpé, chacun dit son morceau).
 Seules les répliques FIXES sont enregistrées : paires écrites (PAIRS) entre deux bots de VOICED et rencontres d'un bot avec lui-même (REG mirror / r_mirror).
+Depuis la 1.159 : aussi les échanges de RIVALITÉ (js/bot_rivals.js), dits en cours de combat (même index « bot|texte »).
 
 COÛTE DES CARACTÈRES ELEVENLABS : rien sans l'accord du propriétaire, toujours --dry d'abord.
   python android/tools/gen_meet_voice.py --dry            liste et caractères à générer (les morceaux déjà enregistrés sont recyclés)
@@ -69,7 +70,9 @@ def utterances():
           "for(const[k,vs]of Object.entries(M.PAIRS)){const[a,b]=k.split('|');if(!V.includes(a)||!V.includes(b))continue;"
           "vs.forEach((v,i)=>v.forEach(([s,t],j)=>o.push([s?b:a,t,k+'#'+i+'.'+j])));}"
           "for(const b of V){const G=M.REG[R[b]];for(const f of['mirror','r_mirror'])for(const t of G[f]||[])o.push([b,t,b+'|'+b+'.'+f]);}"
-          "process.stdout.write(JSON.stringify(o));") % (json.dumps(os.path.join(MOBILE, "js", "bot_meet.js")), json.dumps(VOICED), json.dumps(REG_OF))
+          "require(%s);const RV=window.ENOS.botRivals.RIVALS;for(const[k,evs]of Object.entries(RV))for(const[ev,vs]of Object.entries(evs))"
+          "vs.forEach((v,i)=>v.forEach(([b,t],j)=>o.push([b,t,'rival:'+k+'.'+ev+'#'+i+'.'+j])));"
+          "process.stdout.write(JSON.stringify(o));") % (json.dumps(os.path.join(MOBILE, "js", "bot_meet.js")), json.dumps(VOICED), json.dumps(REG_OF), json.dumps(os.path.join(MOBILE, "js", "bot_rivals.js")))
     return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
 
 

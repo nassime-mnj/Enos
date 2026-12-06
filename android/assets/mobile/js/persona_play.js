@@ -78,6 +78,27 @@
 
   // ------------------------------------------------------------------ événements après chaque coup (appelé par judge() dans m_defis.js)
   const blockedPairs = (fen) => { const a = P._arr64(new Chess(fen)); let n = 0; for (let i = 0; i < 56; i++) { const x = a[i], y = a[i + 8]; if (x && y && x.type === "p" && y.type === "p" && x.color === "w" && y.color === "b") n++; } return n; };
+  // RIVALITÉS (js/bot_rivals.js) : en combat contre son rival (G.R.I.N. contre E.N.O.S.…), un fait qui a son échange écrit le joue À LA PLACE de la réplique ordinaire ;
+  // un seul échange par demi-coup (le plus prioritaire), au moins 6 demi-coups entre deux (sauf la fin), et quelques « temps morts » (3 au plus par partie).
+  const rivalOf = (g, st) => { if (!st.combat || !E.botRivals) return ""; const o = g.pl[st.col === "w" ? "b" : "w"], id = o && o.talk; return id && E.botRivals.has(st.id, id) ? id : ""; };
+  const rivalHas = (g, st, ev) => { const o = rivalOf(g, st); return !!(o && ((E.botRivals.RIVALS[st.id + "|" + E.botRivals.key(o)] || {})[ev] || []).length); };
+  const ONCE = new Set(["endgame", "mate", "lock"]);                                      // faits dits une seule fois par partie (comme dans js/persona_talk.js)
+  function emit(g, st, ev, data) {
+    if (ONCE.has(ev) && st.said[ev]) return;
+    if (rivalHas(g, st, ev) && !g.rivalBusy && (ev.startsWith("end.") || st.ply - (st.rivalLast == null ? -99 : st.rivalLast) >= 6)) { (st.rivalBuf = st.rivalBuf || []).push(ev); return; }
+    if (g.rivalBusy && !ev.startsWith("end.")) return;                                     // un échange est en cours : rien ne le coupe
+    PT.emit(st, ev, data);
+  }
+  function rivalFlush(g, st) {
+    const buf = st.rivalBuf || []; st.rivalBuf = [];
+    if (!buf.length) return false;
+    const ev = buf.sort((a, b) => (PT.PRIO[b.split(".")[0]] || 30) - (PT.PRIO[a.split(".")[0]] || 30))[0], c2 = st.col === "w" ? "b" : "w", opp = g.pl[c2].talk;
+    if (!E.botRivals.play(g, st.id, opp, ev, { [st.id]: st.I, [E.botRivals.key(opp)]: g.talk && g.talk[c2] })) return false;
+    if (ONCE.has(ev)) st.said[ev] = 1;
+    st.rivalLast = st.ply; st.last = st.ply; st.lastT = Date.now(); clearTimeout(st.timer); st.timer = 0; st.buf = [];   // l'échange remplace toute autre réplique de ce demi-coup
+    PT.mood(st, ev);
+    return true;
+  }
   PP.onMove = (g, mv, meta) => {
     if (!g || !g.persona) return;
     for (const c of ["w", "b"]) {
@@ -89,48 +110,52 @@
       const mine = mv.color === c, pov = (mv.ew == null ? 0 : mv.ew) * (c === "w" ? 1 : -1), k = mv.q && mv.q.key, pr = (String(mv.san).match(/=([QRBN])/) || [])[1];
       if (mine) {
         const r = meta && meta.persona, t = (r && r.tags) || {}, f = r && r.feat;
-        if (st.favWait) { const w = st.favWait; st.favWait = null; st.favDone = true; if (mv.uci === w.uci) PT.emit(st, "start.fav", { san: w.san, pct: w.pct }); else start(st); }
-        if (t.mate) PT.emit(st, "mate", { n: t.mate.n });
+        if (st.favWait) { const w = st.favWait; st.favWait = null; st.favDone = true; if (mv.uci === w.uci) emit(g, st, "start.fav", { san: w.san, pct: w.pct }); else start(st); }
+        if (t.mate) emit(g, st, "mate", { n: t.mate.n });
         if (t.sac) {
-          PT.emit(st, "sac", { piece: POSS[t.sac.piece] || "ma pièce" });
+          emit(g, st, "sac", { piece: POSS[t.sac.piece] || "ma pièce" });
           if (st.id === "grin" && !(st.combo && st.combo.ok)) { const snap = g.snaps[g.snaps.length - 1]; st.combo = { i: g.moves.length - 1, fen: snap ? snap.fen : "", ok: false, done: false }; }
-        } else if (k === "brilliant") PT.emit(st, "brilliant_me");
-        if (st.id === "grin" && t.paradox && t.paradox.hang >= 2) PT.emit(st, "sig.hang");
-        else if (st.id === "grin" && f && f.retreat && f.quietWhenCaptures) PT.emit(st, "sig.retreat");
+        } else if (k === "brilliant") emit(g, st, "brilliant_me");
+        if (st.id === "grin" && t.paradox && t.paradox.hang >= 2) emit(g, st, "sig.hang");
+        else if (st.id === "grin" && f && f.retreat && f.quietWhenCaptures) emit(g, st, "sig.retreat");
         st.trap = t.bait && (st.id === "grin" || st.id === "echo") ? { uci: t.bait.uci } : null;
-        if (st.id === "echo" && st.human && t.book && st.prof && st.prof.games) PT.emit(st, "opening");     // TON répertoire : seulement face à toi
+        if (st.id === "echo" && st.human && t.book && st.prof && st.prof.games) emit(g, st, "opening");     // TON répertoire : seulement face à toi
         // « cent points au-dessus de toi » : seulement si le niveau MESURÉ choisi est vraiment à +100 (± 30) de ton Elo estimé
-        if (st.id === "echo" && st.human && st.prof && st.prof.elo && st.level && Math.abs(st.level.elo - (st.prof.elo + 100)) <= 30) PT.emit(st, "level", { elo: st.level.elo });
-        if (k === "blunder") PT.emit(st, "blunder_me");
-        if (pr) PT.emit(st, pr === "Q" ? "promo_me" : "under_me", { promo: PROMO[pr] });
+        if (st.id === "echo" && st.human && st.prof && st.prof.elo && st.level && Math.abs(st.level.elo - (st.prof.elo + 100)) <= 30) emit(g, st, "level", { elo: st.level.elo });
+        if (k === "blunder") emit(g, st, "blunder_me");
+        if (pr) emit(g, st, pr === "Q" ? "promo_me" : "under_me", { promo: PROMO[pr] });
         if (st.id === "titan") {                                                              // T.I.T.A.N. : combien de coups il te reste (comptés, pas estimés)
           const m = new Chess(g.fen).moves().length;
           st.mobPeak = Math.max(st.mobPeak, m); if (!st.mobRef) st.mobRef = m;
-          if (g.moves.length >= 14 && m <= st.mobRef - 8 && m <= Math.round(st.mobPeak * 0.7)) { PT.emit(st, "squeeze", { a: st.mobRef, b: m }); st.mobRef = m; }
-          if (blockedPairs(g.fen) >= 4) PT.emit(st, "lock");
+          if (g.moves.length >= 14 && m <= st.mobRef - 8 && m <= Math.round(st.mobPeak * 0.7)) { emit(g, st, "squeeze", { a: st.mobRef, b: m }); st.mobRef = m; }
+          if (blockedPairs(g.fen) >= 4) emit(g, st, "lock");
         }
       } else {
         if (st.trap) {
-          if (mv.uci === st.trap.uci) { if ((mv.q.loss || 0) >= 150) PT.emit(st, "trap_hit"); }     // il a pris l'appât ET ça lui coûte : le piège a marché
-          else PT.emit(st, "trap_dodged");
+          if (mv.uci === st.trap.uci) { if ((mv.q.loss || 0) >= 150) emit(g, st, "trap_hit"); }     // il a pris l'appât ET ça lui coûte : le piège a marché
+          else emit(g, st, "trap_dodged");
           st.trap = null;
         }
-        if (k === "brilliant") PT.emit(st, "brilliant_you");
-        if (k === "blunder" && !(st.id === "grin" && g.sceneN === g.moves.length)) PT.emit(st, "blunder_you");   // scène du fou rire avec E.N.O.S. : déjà dit
-        if (pr) PT.emit(st, pr === "Q" ? "promo_you" : "under_you");
+        if (k === "brilliant") emit(g, st, "brilliant_you");
+        if (k === "blunder" && !(st.id === "grin" && g.sceneN === g.moves.length)) emit(g, st, "blunder_you");   // scène du fou rire avec E.N.O.S. : déjà dit
+        if (pr) emit(g, st, pr === "Q" ? "promo_you" : "under_you");
       }
-      if (st.lastPov <= -150 && pov >= 150) PT.emit(st, "reversal_up");
-      else if (st.lastPov >= 150 && pov <= -150) PT.emit(st, "reversal_down");
+      if (st.lastPov <= -150 && pov >= 150) emit(g, st, "reversal_up");
+      else if (st.lastPov >= 150 && pov <= -150) emit(g, st, "reversal_down");
       st.lastPov = pov;
       if (!st.said.endgame && !st.said.endgame_weak && P.phaseOf(g.fen) === "end") {
-        if (st.id === "echo" && st.human && st.prof && st.prof.weak === "end") PT.emit(st, "endgame_weak", { avg: st.prof.ph.end.avg });
-        else PT.emit(st, "endgame");
+        if (st.id === "echo" && st.human && st.prof && st.prof.weak === "end") emit(g, st, "endgame_weak", { avg: st.prof.ph.end.avg });
+        else emit(g, st, "endgame");
       }
       // combinaison de G.R.I.N. : scellée 7 demi-coups après le sacrifice (ou au mat) si elle a rapporté (+2 pions au moins, ou mat)
       if (st.combo && !st.combo.done && (g.moves.length - st.combo.i >= 7 || g.ch.game_over())) {
         st.combo.done = true; st.combo.ok = pov >= 200 || (g.ch.in_checkmate() && g.ch.turn() !== c);
         st.combo.moves = g.moves.slice(st.combo.i, st.combo.i + 9).map((m) => [m.uci, m.san]);
         if (!st.combo.ok) st.combo = null;
+      }
+      if (rivalOf(g, st)) {
+        if (!(st.rivalBuf || []).length && !st.buf.length && (g.rivalIdle || 0) < 3 && st.ply - Math.max(st.last, st.rivalLast == null ? -99 : st.rivalLast) >= 12 && Math.random() < 0.3) { g.rivalIdle = (g.rivalIdle || 0) + 1; emit(g, st, "idle"); }
+        rivalFlush(g, st);
       }
     }
   };
@@ -145,8 +170,8 @@
       if (stopped || (!st.human && !st.combat)) return;
       const res = !win ? "d" : win === st.col ? "l" : "w";
       if (st.combat) {                                                                         // combat de bots : son dernier mot, mais ni tes statistiques ni « sa combinaison » (elle n'est pas contre toi)
-        if (!(st.id === "echo" && res === "l")) PT.emit(st, res === "d" ? "end.draw" : res === "l" ? "end.win" : "end.loss");   // E.C.H.O. vainqueur promet de revenir mieux informé : faux contre un bot
-        PT.flush(st); return;
+        if (!(st.id === "echo" && res === "l")) emit(g, st, res === "d" ? "end.draw" : res === "l" ? "end.win" : "end.loss");   // E.C.H.O. vainqueur promet de revenir mieux informé : faux contre un bot
+        if (!rivalFlush(g, st)) PT.flush(st); return;
       }
       const all = allStats(), x = { w: 0, d: 0, l: 0, n: 0, ...(all[st.id] || {}) };
       x[res]++; x.n++; x.last = res; E.settings.set("persona.stats", { ...all, [st.id]: x });

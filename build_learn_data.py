@@ -108,7 +108,7 @@ def sync_pc():
     if os.path.isdir(os.path.join(MOBILE, "audio", "voice", "eto")):
         files += [("audio/voice/eto/" + n, "audio/voice/eto/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "eto")) if n.endswith(".js")]
     # rencontres entre bots dites à l'oral (android/tools/gen_meet_voice.py) : lecteur, index et morceaux
-    files += [("js/meet_voice.js", "meet_voice.js"), ("js/meet_voice_index.js", "meet_voice_index.js")]
+    files += [("js/meet_voice.js", "meet_voice.js"), ("js/meet_voice_index.js", "meet_voice_index.js"), ("js/bot_rivals.js", "bot_rivals.js")]   # + rivalités entre bots
     if os.path.isdir(os.path.join(MOBILE, "audio", "voice", "meet")):
         files += [("audio/voice/meet/" + n, "audio/voice/meet/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "meet")) if n.endswith(".js")]
     # voix préenregistrées du roster principal (android/tools/persona_voice.py import) : audio/voice/persona/<bot>/<identifiant>.js

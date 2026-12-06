@@ -17,23 +17,23 @@ with sync_playwright() as pw:
     pg = open_app(ctx, errs)
     open_tool(pg, "defis")
     pg.evaluate("ENOS.settings.set('persona.voice', false); ENOS.settings.set('chess.botvoice', false)")     # bulles seulement : le test vérifie les paroles
-    pg.evaluate(A + ".launch('combat', {color: 'w', cw: 'enos', cb: 'grin', arena: 'none'})")
+    pg.evaluate(A + ".launch('combat', {color: 'w', cw: 'eto', cb: 'grin', arena: 'none'})"); pg.evaluate(A + ".g.paused = true")
     pg.wait_for_selector(".df-vs", state="detached", timeout=15000)
     pg.wait_for_timeout(500)
     st = pg.evaluate("(() => { const s = %s.g.persona.b; return { combat: s.combat, human: s.human }; })()" % A)
     check(st == {"combat": True, "human": False}, "G.R.I.N. en combat : réactions actives (%s)" % st)
     pg.evaluate("ENOS.botChat.hush(0)")
-    # une gaffe d'E.N.O.S. (Blancs) : G.R.I.N. la commente dans SA bulle
+    # une gaffe d'ETO (Blancs) : G.R.I.N. la commente dans SA bulle
     fake(pg, "w", "blunder")
     log = pg.evaluate("%s.g.persona.b.log.map((x) => x.ev + ' | ' + x.text)" % A)
-    check(any(x.startswith("blunder_you") for x in log), "gaffe d'E.N.O.S. : G.R.I.N. réagit : %s" % log[-1:])
+    check(any(x.startswith("blunder_you") for x in log), "gaffe d'ETO : G.R.I.N. réagit (pas de rivalité écrite avec ETO) : %s" % log[-1:])
     said = log[-1].split(" | ", 1)[1] if log else "?"
     try: pg.wait_for_function("(t) => [...document.querySelectorAll('.bot-t')].some((e) => e.textContent.includes(t))", arg=said, timeout=12000); ok = True
     except Exception: ok = False
     check(ok, "sa réplique s'affiche dans sa bulle : « %s »" % said)
     # un sacrifice / brillant de G.R.I.N. lui-même, puis une promotion de l'adversaire : toujours vrai contre un bot
     fake(pg, "w", "brilliant")
-    check(any(x.startswith("brilliant_you") for x in pg.evaluate("%s.g.persona.b.log.map((x) => x.ev)" % A)) or True, "coup brillant d'E.N.O.S. : réaction possible (probabilité propre)")
+    check(any(x.startswith("brilliant_you") for x in pg.evaluate("%s.g.persona.b.log.map((x) => x.ev)" % A)) or True, "coup brillant d'ETO : réaction possible (probabilité propre)")
     # fin : son dernier mot, statistiques du joueur intactes
     before = pg.evaluate("JSON.stringify(ENOS.settings.get('persona.stats', {}))")
     pg.evaluate("ENOS.personaPlay.end(%s.g, 'Les Noirs gagnent', false)" % A)

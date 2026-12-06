@@ -1076,6 +1076,15 @@ Direction du propriétaire (« REFONTE DES CHESS BOTS ») : abandonner les bots 
 - Le laboratoire (`bots.lab`) ne garde que V.O.I.D. et T.I.K. (et A.P.E.X. / O.M.N.I. dans les Variantes).
 - Vérifié : `t_persona` (section Roster publique, 154 tuiles, laboratoire = V.O.I.D. / T.I.K.), `t_house_bots`, `t_hub`, `t_defis`, `t_cours`.
 
+## 1.159 — Rivalité G.R.I.N. / E.N.O.S. : ils se chambrent en combat
+
+- Demande du propriétaire : des répliques UNIQUES entre deux bots, qui se « rage-bait » l'un l'autre (satire de leur façon de parler), en commençant par G.R.I.N. et E.N.O.S. (« fais-toi plaisir »).
+- **`js/bot_rivals.js`** (`E.botRivals`) : échanges écrits pour un duo, par fait de la partie, vus du bot du roster : sacrifice, piège réussi / déjoué, gaffe de l'un ou de l'autre, coup brillant de l'un ou de l'autre, renversement, finale, fin (victoire, défaite, nulle) et « temps morts » (piques sur leurs personnages, 3 au plus par partie). 31 échanges, tirés sans remise (`rivals.bags`). Chaque échange reste vrai pour le fait ; aucun chiffre non mesuré, aucune référence religieuse ou occulte (vérifié par le test).
+- **Branchement** (`js/persona_play.js`) : en combat contre son rival, un fait qui a son échange le joue À LA PLACE de la réplique ordinaire ; un seul par demi-coup (le plus prioritaire), au moins 6 demi-coups entre deux (sauf la fin), rien ne coupe un échange en cours, finale / mat / blocus une seule fois par partie. Chacun parle dans sa bulle, le bavardage ordinaire se tait pendant l'échange.
+- **Rencontre d'ouverture** : 2 nouvelles variantes E.N.O.S. / G.R.I.N. dans `PAIRS` (`js/bot_meet.js`).
+- **Voix** : rien d'enregistré pour l'instant (le propriétaire attend le renouvellement ElevenLabs du 25 décembre 2026 à 13 h 23 UTC ; 11 968 caractères restants) : les nouveaux échanges et les 2 nouvelles rencontres sont en TEXTE ; les rencontres déjà enregistrées restent dites. `gen_meet_voice.py` inclut maintenant les rivalités : `--dry` = 69 morceaux, ≈ 4 780 caractères envoyés (la dernière fois, environ la moitié a été décomptée).
+- Vérifié en vraie partie (E.N.O.S. contre G.R.I.N., 50 coups : temps morts, finale, répliques ordinaires d'E.N.O.S. entre les deux). Test `t_rivals.py` ; `t_combat_talk` passe sur ETO contre G.R.I.N. (répliques ordinaires) ; `t_meet_voice` accepte les variantes pas encore enregistrées ; `t_persona`, `t_arena`, `t_defis`, `t_house_bots`, `t_botchat` (seul l'échec ancien connu), tests node.
+
 ## 1.158 — En combat, G.R.I.N. (et le roster) parle après la rencontre
 
 - Signalé par le propriétaire : E.N.O.S. contre G.R.I.N., après l'introduction, seul E.N.O.S. parlait. Cause : les dialogues du roster (G.R.I.N., T.I.T.A.N., E.C.H.O.) n'étaient branchés que face à un joueur (`st.human` dans `js/persona_play.js`) ; en combat de bots, tout était coupé après la rencontre.
