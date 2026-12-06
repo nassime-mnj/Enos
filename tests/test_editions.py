@@ -33,9 +33,10 @@ class Isolation(unittest.TestCase):
                 src = open(os.path.join(s, mod + ".py"), encoding="utf-8").read()
                 self.assertIn(E.MARK, src)
                 self.assertLess(len(src), 1500, mod)                       # coquille, pas le vrai code
-        for gone in ("static/cleaner.js", "static/env.js", "static/f6.js", "static/sync.js", "static/apimon.js", "static/tabs.js", "static/compress.js", "godot_chess", "openings"):
+        for gone in ("static/cleaner.js", "static/env.js", "static/f6.js", "static/sync.js", "static/apimon.js", "static/tabs.js", "static/compress.js"):
             self.assertFalse(os.path.exists(os.path.join(s, gone)), gone)
-        for kept in ("static/agenda.js", "static/pdfed.js", "static/studio.js", "static/quick.js", "static/syllabus.js", "static/roles.js", "nasko_agenda.py", "nasko_pdf.py", "nasko_studio.py"):
+        for kept in ("static/agenda.js", "static/pdfed.js", "static/studio.js", "static/quick.js", "static/syllabus.js", "static/roles.js", "nasko_agenda.py", "nasko_pdf.py", "nasko_studio.py",
+                     "godot_chess", "openings", "nasko_chess.py", "nasko_tilt.py"):                     # échecs et jeux : livrés aux amis
             self.assertTrue(os.path.exists(os.path.join(s, kept)), kept)
         html = open(os.path.join(s, "static", "index.html"), encoding="utf-8").read()
         for gone in ("cleaner.js", "env.js", "f6.js", "apimon.js", "youtube.js"):
@@ -98,9 +99,8 @@ class Isolation(unittest.TestCase):
     def test_verify_detects_a_leak(self):
         s = stage_for("friends")
         shutil.copy(os.path.join(ROOT, "nasko_env.py"), os.path.join(s, "nasko_env.py"))
-        os.makedirs(os.path.join(s, "godot_chess"), exist_ok=True)
         bad = E.verify(s, "friends")
-        self.assertTrue(any("nasko_env" in b for b in bad) and any("godot_chess" in b for b in bad), bad)
+        self.assertTrue(any("nasko_env" in b for b in bad), bad)
 
     def test_friends_build_still_imports_and_keeps_working_modules(self):
         """Tous les modules importables sur ce système doivent l'être aussi dans le build Friends (les coquilles ne cassent aucun import)."""

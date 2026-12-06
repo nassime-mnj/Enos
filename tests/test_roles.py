@@ -45,13 +45,14 @@ class Matrix(Base):
                        "/api/pdf/job/ocr", "/api/studio/upload", "/api/chat", "/api/history", "/api/stt/start", "/api/voice/x", "/api/tts/abc", "/api/settings/language", "/api/settings/persona",
                        "/api/settings/welcome/preview", "/api/status", "/api/edition", "/api/role", "/api/role/select", "/api/security/ticket", "/api/update", "/api/ota/check", "/api/shutdown",
                        "/", "/static/pdfed.js", "/dl/abc/file.pdf", "/login", "/api/onboarding/agenda", "/api/notify/poll",
-                       "/api/depot/state", "/api/depot/git/status", "/api/depot/workspace", "/api/depot/inject_clang_format", "/api/depot/format_c", "/api/depot/terminal/reset", "/ws/depot-term", "/api/dev/repos", "/api/dev/status"]
+                       "/api/depot/state", "/api/depot/git/status", "/api/depot/workspace", "/api/depot/inject_clang_format", "/api/depot/format_c", "/api/depot/terminal/reset", "/ws/depot-term", "/api/dev/repos", "/api/dev/status",
+                       "/api/mobile/chess/play", "/api/chess/state", "/api/study/x", "/api/pet/start", "/api/chill/tracks", "/ws/chess", "/ws/pet"]      # jeux et échecs : ouverts à Friends
     DENIED_FRIENDS = ["/api/sys/history", "/api/cleaner/scan", "/api/org/list", "/api/power/request", "/api/tabs", "/ext/poll", "/api/git/sync", "/api/dev/uninstall-launcher", "/api/godot/run", "/api/godotsync/accept",
                       "/api/projects", "/api/files", "/api/env/launch", "/api/tasks/env", "/api/warehouse/list", "/api/team/devices", "/api/devchat/send", "/api/channel/open", "/api/apimon/state",
-                      "/api/receipts/analyze", "/api/mobile/pc", "/api/mobile/chess/play", "/api/security/status", "/api/security/config", "/api/network", "/api/devices", "/api/pair/start",
-                      "/api/sync/upload", "/api/compress/state", "/api/youtube/upload", "/api/chess/state", "/api/study/x", "/api/pet/start", "/api/chill/tracks", "/api/discord/start",
+                      "/api/receipts/analyze", "/api/mobile/pc", "/api/security/status", "/api/security/config", "/api/network", "/api/devices", "/api/pair/start",
+                      "/api/sync/upload", "/api/compress/state", "/api/youtube/upload", "/api/discord/start",
                       "/api/settings/profile", "/api/settings/pick", "/api/imgproc/state", "/api/anim/list", "/api/audio/list", "/api/screen/frame", "/api/site/start", "/api/assistant/call",
-                      "/api/narration/godot", "/api/f6/state", "/api/pack/x", "/api/colis", "/ws/chess", "/ws/pet", "/ws/chat", "/api/inconnu", "/ws/inconnu", "/ext/inconnu", "/api/pdfx/state",
+                      "/api/narration/godot", "/api/f6/state", "/api/pack/x", "/api/colis", "/ws/chat", "/api/inconnu", "/ws/inconnu", "/ext/inconnu", "/api/pdfx/state",
                       "/api//pdf/state", "/api/pdf/../sys/history"]
 
     def test_friends_whitelist(self):
@@ -98,6 +99,14 @@ class Matrix(Base):
             self.assertEqual(R.capability_for(p), "academy", p)
             self.assertTrue(R.allowed("friends", p)[0], p)
         self.assertFalse(R.allowed("friends", "/api/academyx")[0])
+
+    def test_friends_can_play(self):
+        """Tout ce qui touche aux jeux est ouvert au profil Friends (souhait du propriétaire) : échecs, Coach ETO, Chess Edit, jeux, outils gaming."""
+        for p in ("/api/chess/state", "/ws/chess", "/api/study/x", "/api/train/x", "/api/mobile/chess/x", "/api/mobile/train/x", "/api/jeux/x", "/api/chessedit/status",
+                  "/api/gamecoach/status", "/api/lol/status", "/api/clipper/x", "/api/afk/x", "/api/tilt/x", "/api/brb/x", "/api/voicemod/state"):
+            self.assertTrue(R.allowed("friends", p)[0], p)
+        for p in ("/api/mobile/pair", "/api/receipts/job", "/api/subs/list", "/api/sys/history"):
+            self.assertFalse(R.allowed("friends", p)[0], p)
 
     def test_ceo_has_everything(self):
         for p in self.ALLOWED_FRIENDS + self.DENIED_FRIENDS + ["/api/receipts/job", "/api/apimon/state"]:
@@ -281,7 +290,7 @@ class Gate(Base):
         for p in ("/api/git/sync", "/api/cleaner/scan", "/api/receipts/job", "/api/apimon/state", "/api/unknown/x"):
             self.assertEqual(c.get(p).status_code, 403, p)
         with self.assertRaises(WebSocketDisconnect) as cm:
-            with c.websocket_connect("/ws/chess"):
+            with c.websocket_connect("/ws/chat"):
                 pass
         self.assertEqual(cm.exception.code, 1008)
         with self.assertRaises(WebSocketDisconnect):

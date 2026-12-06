@@ -1,6 +1,7 @@
 """Éditions d'E.N.O.S. : un build PAR PROFIL, physiquement isolé (utilisé par build_release.py --edition).
 
-  friends : utilitaires seulement (Agenda, PDF, Studio média, Outils rapides, IA, Syllabus) — ni Système/PC, ni Terna/Dev, ni Google, ni loisirs.
+  friends : utilitaires (Agenda, PDF, Studio média, Outils rapides, IA, Syllabus, Dépôt, Code Academy) + échecs et jeux (loisirs, gaming) — ni Système/PC,
+            ni Terna/Dev, ni Google, ni création avancée.
   dev     : tout sauf API Control Panel et Notes de frais.
   ceo     : tout.
 
@@ -20,7 +21,7 @@ CHANNEL = {"friends": "stable", "dev": "dev", "ceo": "ceo"}
 EXCLUDED_CAPS = {
     "ceo": set(),
     "dev": {"receipts", "apimon"},
-    "friends": {"receipts", "apimon", "system", "devtools", "leisure", "creator", "google", "mirror", "gaming"},
+    "friends": {"receipts", "apimon", "system", "devtools", "creator", "google", "mirror"},          # échecs et jeux livrés aussi aux amis (souhait du propriétaire)
 }
 PY_MODULES = {                                    # modules Python propres à une capacité (remplacés par une coquille dans les éditions qui l'excluent)
     "receipts": ["nasko_receipts"],
