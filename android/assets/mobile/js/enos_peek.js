@@ -75,7 +75,8 @@
     } catch (e) { url = ""; }
     if (!url || my !== turn) return false;
     return new Promise((res) => {
-      const a = (audio = new Audio(url)); let done = false; const end = (ok) => { if (done) return; done = true; if (tmp) setTimeout(() => URL.revokeObjectURL(url), 500); if (audio === a) audio = null; res(ok); };
+      const a = (audio = new Audio(url)); let done = false; const end = (ok) => { if (done) return; done = true; if (tmp) setTimeout(() => URL.revokeObjectURL(url), 500); if (audio === a) audio = null; if (E.musicDuck && !audio) E.musicDuck(false); res(ok); };
+      if (E.musicDuck) E.musicDuck(true);                                                     // la musique de la partie s'efface sous sa voix
       a.onended = () => end(true); a.onerror = () => end(false); a.volume = 1;
       const guard = setTimeout(() => end(true), 900 + text.length * 95); a.addEventListener("ended", () => clearTimeout(guard));
       const pr = a.play(); if (pr && pr.catch) pr.catch(() => { clearTimeout(guard); end(false); });

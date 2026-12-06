@@ -1075,3 +1075,10 @@ Direction du propriétaire (« REFONTE DES CHESS BOTS ») : abandonner les bots 
 - À la demande du propriétaire, les trois bots du roster sont **publics** : nouvelle section **« Roster »** dans les Défis, juste après « Bots E.N.O.S. » (sans rien cocher dans l'Espace CEO), et proposés dans **Combat de bots** sans la mention « (labo) ». La fiche ne dit plus « Bot en test ». Aucun Elo affiché sur leurs tuiles (seul G.R.I.N. est mesuré, ≈ 2965).
 - Le laboratoire (`bots.lab`) ne garde que V.O.I.D. et T.I.K. (et A.P.E.X. / O.M.N.I. dans les Variantes).
 - Vérifié : `t_persona` (section Roster publique, 154 tuiles, laboratoire = V.O.I.D. / T.I.K.), `t_house_bots`, `t_hub`, `t_defis`, `t_cours`.
+
+## 1.155 — La musique de G.R.I.N. ne couvre plus sa voix
+
+- Cause : les voix du roster étaient enregistrées bien trop bas (G.R.I.N. et T.I.T.A.N. ≈ −32 LUFS, E.C.H.O. ≈ −26, Mittens ≈ −20) face à la musique de cirque (−14 LUFS, jouée à 50 %).
+- **Voix normalisées à −16 LUFS** (crête vraie −1,5 dB, loudnorm en deux passes, sans pompage) : G.R.I.N. 51, T.I.T.A.N. 23, E.C.H.O. 26, Mittens 79. Traitement local, **aucun appel ElevenLabs**. Outil : `python android/tools/gen_persona_voice.py --norm <bot>` ; toute nouvelle réplique est normalisée à l'enregistrement.
+- **Musique de G.R.I.N. à 22 %** (au lieu de 50 %) et **effacement automatique** (à 30 % de son niveau) pendant que G.R.I.N. ou E.N.O.S. parlent, puis retour en douceur (`E.musicDuck` dans `m_defis.js`, branché dans `persona_voice.js` et `enos_peek.js`). La coupure nette pendant sa colère est conservée.
+- Vérifié : `t_persona` (musique à 0,22, effacée à 0,07, revenue à 0,22 ; colère = 0), `t_house_bots`, `t_botchat` (seul l'échec ancien connu). Sonie mesurée après traitement : −16 à −17 LUFS.

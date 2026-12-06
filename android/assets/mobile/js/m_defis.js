@@ -877,11 +877,16 @@
         oppressSound(ms / 1000); void ov.offsetWidth; ov.classList.add("on"); document.documentElement.classList.add("enosmode");
         return sleep(ms).then(() => { ov.classList.add("out"); setTimeout(() => ov.remove(), 900); });
       }
-      function fish(on, src) {
+      function fish(on, src, vol) {
         try { if (!on) { const a = E._fish; E._fish = null; if (!a) return; let v = a.volume; const iv = setInterval(() => { v -= 0.05; if (v <= 0) { clearInterval(iv); a.pause(); } else a.volume = v; }, 60); return; }
-          if (E._fish || !E.settings.get("chess.sound", true)) return; const a = (E._fish = new Audio((E.assetBase || "") + (src || "audio/raph/fish.mp3"))); a.loop = true; a.volume = 0; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {});
-          let v = 0; const iv = setInterval(() => { v += 0.03; if (v >= 0.5 || E._fish !== a) { clearInterval(iv); if (E._fish === a) a.volume = 0.5; } else a.volume = v; }, 80); } catch (e) { /* audio indisponible */ }
+          if (E._fish || !E.settings.get("chess.sound", true)) return; const a = (E._fish = new Audio((E.assetBase || "") + (src || "audio/raph/fish.mp3"))); a.loop = true; a.volume = 0; a.base = vol || 0.5; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {});
+          let v = 0; const iv = setInterval(() => { v += 0.03; const top = a.base * (a.duck ? DUCK : 1); if (v >= top || E._fish !== a) { clearInterval(iv); if (E._fish === a) a.volume = top; } else a.volume = v; }, 80); } catch (e) { /* audio indisponible */ }
       }
+      // la musique s'efface quand un bot parle (voix du roster : js/persona_voice.js), puis revient
+      const DUCK = 0.3;
+      E.musicDuck = (on) => { const a = E._fish; if (!a) return; a.duck = !!on; if (a.rage) return;
+        clearInterval(a.dk); const to = a.base * (on ? DUCK : 1);
+        a.dk = setInterval(() => { const v = a.volume + (to > a.volume ? 0.03 : -0.06); if (E._fish !== a || Math.abs(to - a.volume) <= 0.06) { clearInterval(a.dk); if (E._fish === a) a.volume = to; } else a.volume = Math.max(0, Math.min(1, v)); }, 50); };
       E.raphFish = fish;
       // ---- THÈME E.N.O.S. : HUD rouge vif (css/enos_theme.css), son thème musical en boucle, et son regard qui passe d'une pièce à l'autre comme s'il calculait
       const enosOpp = () => !!(g && g.mode && g.mode.human && ["w", "b"].some((c) => g.pl[c] && g.pl[c].talk === "enos"));
@@ -918,9 +923,9 @@
       let grinT = 0;
       function grinMode(on) {
         const PT = E.personaTalk;
-        if (on) { fish(false); clearTimeout(musT); musT = setTimeout(() => fish(true, "audio/grin/ost.mp3"), 250);
+        if (on) { fish(false); clearTimeout(musT); musT = setTimeout(() => fish(true, "audio/grin/ost.mp3", 0.22), 250);           // très en dessous de sa voix (musique à −14 LUFS, voix à −16 LUFS)
           if (PT) PT.onMood = (id, m, ms) => { const a = E._fish; if (id !== "grin" || !a || !/grin\/ost/.test(a.src)) return;
-            if (m === "rage") { clearTimeout(grinT); a.volume = 0; grinT = setTimeout(() => { if (E._fish !== a) return; let v = 0; const iv = setInterval(() => { v += 0.04; if (v >= 0.5 || E._fish !== a) { clearInterval(iv); if (E._fish === a) a.volume = 0.5; } else a.volume = v; }, 80); }, ms + 600); } }; }
+            if (m === "rage") { clearTimeout(grinT); clearInterval(a.dk); a.rage = true; a.volume = 0; grinT = setTimeout(() => { if (E._fish !== a) return; a.rage = false; let v = 0; const iv = setInterval(() => { v += 0.02; const top = a.base * (a.duck ? DUCK : 1); if (v >= top || E._fish !== a) { clearInterval(iv); if (E._fish === a) a.volume = top; } else a.volume = v; }, 80); }, ms + 600); } }; }
         else { clearTimeout(grinT); if (PT) PT.onMood = null; }
       }
       E.grinModeOff = () => grinMode(false);

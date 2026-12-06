@@ -9,6 +9,7 @@ COÛTE DES CARACTÈRES ELEVENLABS : rien sans l'accord du propriétaire, toujour
   python android/tools/gen_persona_voice.py --gen grin [--only 'grin.sac.*'] [--force]
                                                                           répliques -> android/art/voix/grin/lignes/<id>.mp3, effet de voix, import dans l'appli
   python android/tools/gen_persona_voice.py --check grin                  relit les enregistrements par transcription (je ne peux pas écouter)
+  python android/tools/gen_persona_voice.py --norm grin                   remet les répliques au niveau commun (−16 LUFS), gratuit
 Les répliques à nombre calculé ({n}, {pct}…) et les réponses du chat restent en texte.
 """
 import argparse, base64, fnmatch, hashlib, json, os, re, subprocess, sys, unicodedata, urllib.request
@@ -291,6 +292,31 @@ def create(a):
     print("voix créée :", VOICES[a.bot]["name"], r.get("voice_id"))
 
 
+LUFS = -16.0      # niveau commun des voix (la musique de G.R.I.N. est à −14 LUFS, jouée bien plus bas) ; crête vraie −1,5 dB
+
+
+def norm_mp3(mp3):
+    """normalisation de sonie en deux passes (loudnorm linéaire : aucun effet de pompage sur une phrase courte)"""
+    m = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", "pipe:0", "-af", "loudnorm=I=%g:TP=-1.5:LRA=11:print_format=json" % LUFS, "-f", "null", "-"],
+                       input=mp3, capture_output=True, check=True).stderr.decode("utf-8", "ignore")
+    j = json.loads(m[m.rindex("{"):m.rindex("}") + 1])
+    af = ("loudnorm=I=%g:TP=-1.5:LRA=11:measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s:linear=true"
+          % (LUFS, j["input_i"], j["input_tp"], j["input_lra"], j["input_thresh"], j["target_offset"]))
+    return subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "pipe:0", "-af", af, "-ar", "44100", "-b:a", "128k", "-f", "mp3", "pipe:1"], input=mp3, capture_output=True, check=True).stdout
+
+
+def norm(a):
+    """remet au niveau commun les répliques déjà enregistrées (gratuit : aucun appel ElevenLabs), puis les réimporte"""
+    out = os.path.join(ART, a.norm, "lignes")
+    for n in sorted(os.listdir(out)):
+        if not n.endswith(".mp3"): continue
+        f = os.path.join(out, n); raw = open(f, "rb").read()            # lire AVANT d'ouvrir en écriture
+        if raw: new = norm_mp3(raw); open(f, "wb").write(new)
+    print("%s : répliques normalisées à %g LUFS" % (a.norm, LUFS))
+    if VOICES[a.norm].get("mind"): return import_mittens(out)
+    subprocess.run([sys.executable, os.path.join(HERE, "persona_voice.py"), "import", out], check=False)
+
+
 def gen(a):
     V, out = VOICES[a.bot], os.path.join(ART, a.bot, "lignes")
     os.makedirs(out, exist_ok=True)
@@ -305,6 +331,7 @@ def gen(a):
         if any(fnmatch.fnmatch(k, p) for p in V.get("rage", ())): fx = V["fx_rage"]
         if fx:
             mp3 = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "pipe:0", "-af", fx, "-b:a", "128k", "-f", "mp3", "pipe:1"], input=mp3, capture_output=True, check=True).stdout
+        mp3 = norm_mp3(mp3)
         open(f, "wb").write(mp3); spent += len(txt)
         print("%-26s %6d o  %s" % (k, len(mp3), txt))
     print("≈ %d caractères dépensés" % spent)
@@ -349,12 +376,13 @@ def check(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry", action="store_true"); ap.add_argument("--design"); ap.add_argument("--create"); ap.add_argument("--pick", type=int, default=1)
-    ap.add_argument("--gen"); ap.add_argument("--check"); ap.add_argument("--only"); ap.add_argument("--force", action="store_true"); ap.add_argument("--fort", action="store_true"); ap.add_argument("--bot")
+    ap.add_argument("--gen"); ap.add_argument("--check"); ap.add_argument("--only"); ap.add_argument("--force", action="store_true"); ap.add_argument("--fort", action="store_true"); ap.add_argument("--bot"); ap.add_argument("--norm")
     a = ap.parse_args()
     if a.design: a.bot = a.design; return design(a)
     if a.create: a.bot = a.create; return create(a)
     if a.gen: a.bot = a.gen; return gen(a)
     if a.check: a.bot = a.check; return check(a)
+    if a.norm: return norm(a)
     return dry(a)
 
 

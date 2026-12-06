@@ -105,6 +105,12 @@ with sync_playwright() as pw:
     t = bubble(pg)
     check(t in ev("Object.values(ENOS.personaBots.LINES.grin.blunder_you)"), "réplique de gaffe : « %s »" % t)
     pg.screenshot(path=SH + "persona_4_grin_immobile.png")
+    # la musique reste sous sa voix : 0,22 au repos, et elle s'efface pendant qu'il parle
+    pg.wait_for_function("ENOS._fish && /grin\\/ost/.test(ENOS._fish.src) && Math.abs(ENOS._fish.volume - ENOS._fish.base * (ENOS._fish.duck ? 0.3 : 1)) < 0.01", timeout=8000)
+    b0 = ev("ENOS._fish.base")
+    ev("ENOS.musicDuck(true)"); pg.wait_for_timeout(600); d1 = ev("ENOS._fish.volume")
+    ev("ENOS.musicDuck(false)"); pg.wait_for_timeout(600); d2 = ev("ENOS._fish.volume")
+    check(b0 <= 0.25 and d1 < 0.08 and abs(d2 - b0) < 0.01, "musique de G.R.I.N. sous sa voix (%.2f), effacée quand il parle (%.2f), puis revenue (%.2f)" % (b0, d1, d2))
     # contrarié / furieux : il sort de son personnage, l'œil rouge flambe (HDR) — sa voix de colère est plus grave (fx_rage, à l'enregistrement)
     ev("(() => { const st = %s.g.persona.b; const R = Math.random; Math.random = () => 0; ENOS.personaTalk.emit(st, 'blunder_me'); ENOS.personaTalk.flush(st); Math.random = R; })()" % API)
     pg.wait_for_timeout(200)
