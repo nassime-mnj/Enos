@@ -49,13 +49,15 @@ with sync_playwright() as pw:
       ENOS.settings.set('defi.hist', [mk('d4', 'w', 1), mk('d4', 'w', 2), mk('e4', 'w', 3), mk('d4', 'w', 4), mk('d4', 'w', 5)]);
       ENOS.settings.set('persona.stats', {}); ENOS.settings.set('persona.bags', {}); })()""")
     open_tool(pg, "defis")
-    # ---- laboratoire coupé : aucun bot en test, plus aucun ancien bot maison retiré
+    # ---- G.R.I.N., T.I.T.A.N., E.C.H.O. publics (section « Roster », 1.154) ; laboratoire coupé : V.O.I.D. / T.I.K. cachés
     ids = ev("[...document.querySelectorAll('#df-home .df-mode')].map((x) => x.dataset.m)")
-    check(not any(i in ids for i in ["grin", "titan", "echo", "void", "tik", "axel", "mira", "karma"]), "laboratoire coupé : aucun bot en test dans les Défis")
-    check(len(ids) == 151, "151 tuiles publiques (comme avant les bots maison) : %d" % len(ids))
+    ros = ev("""(() => { const s = [...document.querySelectorAll('#df-home .hub-sec')].find((x) => x.querySelector('h4 span').textContent === 'Roster'); return s ? [...s.querySelectorAll('.df-mode')].map((x) => x.dataset.m) : []; })()""")
+    check(ros == ["grin", "titan", "echo"], "section Roster publique : G.R.I.N., T.I.T.A.N., E.C.H.O. (%s)" % ros)
+    check(not any(i in ids for i in ["void", "tik", "axel", "mira", "karma"]), "laboratoire coupé : V.O.I.D. et T.I.K. cachés")
+    check(len(ids) == 154, "154 tuiles publiques : %d" % len(ids))
     ev("ENOS.settings.set('bots.lab', true); ENOS.defisHome()")
     lab = ev("""(() => { const s = [...document.querySelectorAll('#df-home .hub-sec')].find((x) => /Laboratoire/.test(x.textContent)); return s ? [...s.querySelectorAll('.df-mode')].map((x) => x.dataset.m) : []; })()""")
-    check(lab == ["grin", "titan", "echo", "void", "tik"], "laboratoire allumé : G.R.I.N., T.I.T.A.N., E.C.H.O., V.O.I.D., T.I.K. (%s)" % lab)
+    check(lab == ["void", "tik"], "laboratoire allumé : V.O.I.D., T.I.K. (%s)" % lab)
     check(ev("document.querySelectorAll('#df-home .df-mode').length") == 156, "156 tuiles avec le laboratoire")
     check(ev("!document.querySelector('.df-mode[data-m=axel],.df-mode[data-m=mira],.df-mode[data-m=karma]')"), "A.X.E.L., M.I.R.A., K.A.R.M.A. supprimés")
     pg.evaluate("document.querySelector('#df-home .hub-sec:last-of-type') && document.querySelector('.df-mode[data-m=grin]').scrollIntoView()")

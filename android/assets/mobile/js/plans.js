@@ -309,7 +309,7 @@
           <div class="card pl-pub"><h3>Offres publiques<span class="sp">aperçu</span></h3>${PUBLIC.map((p) => `<div class="pl-row" style="--c:${p.color}">${ic(p.icon)}<b>${esc(p.name)} ${esc(p.tier)}</b><span>${p.month ? eur(p.month) + " € / mois" : "Gratuit"}</span>${P.current() === p.id ? '<i class="pl-act sm"><i></i>Actif</i>' : ""}</div>`).join("")}</div>
           <div class="card" id="ceo-enos"></div>
           <div class="card" id="ceo-lab"><h3>Laboratoire des bots<span class="sp">${E.settings.get("bots.lab", false) ? "visible" : "caché"}</span></h3>
-            <p class="muted" style="font-size:13.5px;line-height:1.45;margin-bottom:10px">Bots en test, invisibles pour le public tant que ce réglage est coupé : roster principal en validation (G.R.I.N., T.I.T.A.N., E.C.H.O.), V.O.I.D. et T.I.K. (à déplacer dans les variantes), A.P.E.X. et O.M.N.I. (variantes, introduction suspendue).</p>
+            <p class="muted" style="font-size:13.5px;line-height:1.45;margin-bottom:10px">Bots en test, invisibles pour le public tant que ce réglage est coupé : V.O.I.D. et T.I.K. (à déplacer dans les variantes), A.P.E.X. et O.M.N.I. (variantes, introduction suspendue).</p>
             <label class="sw-row" style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="ceo-lab-on" ${E.settings.get("bots.lab", false) ? "checked" : ""}> Afficher les bots en test (Défis, Variantes)</label></div>
           <div id="ceo-cleaner"></div><div id="ceo-admin"></div>`;
         wire(el, () => paint());

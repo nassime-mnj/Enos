@@ -52,11 +52,11 @@ with sync_playwright() as pw:
     check(all(w >= 256 for w in imgs), "icônes présentes : %s" % imgs)
     pg.screenshot(path=SH + "house_0_tuiles.png")
     roster = [pg.locator('.df-mode[data-m="%s"]' % i).count() for i in ("grin", "titan", "echo")]
-    check(roster == [1, 1, 1], "laboratoire allumé : tuiles G.R.I.N., T.I.T.A.N., E.C.H.O. : %s" % roster)
+    check(roster == [1, 1, 1], "tuiles G.R.I.N., T.I.T.A.N., E.C.H.O. (publiques) : %s" % roster)
     pg.locator('.df-mode[data-m="combat"]').first.click()
     pg.wait_for_selector("#su-cw")
     opts = ev("[...document.querySelectorAll('#su-cw option')].map((o) => o.value)")
-    check(all(x in opts for x in ("grin", "titan", "echo", "void", "tik")), "Combat de bots : les bots du laboratoire sont proposés")
+    check(all(x in opts for x in ("grin", "titan", "echo", "void", "tik")), "Combat de bots : le roster et les bots du laboratoire sont proposés")
     ev("ENOS.ui.closeSheet(true)")
     pg.wait_for_timeout(300)
 

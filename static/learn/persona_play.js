@@ -1,7 +1,7 @@
 "use strict";
 // LE ROSTER PRINCIPAL DANS LES DÉFIS (js/m_defis.js) : coup du personnage (moteur commun js/persona_engine.js), événements de la partie -> dialogues (js/persona_talk.js),
 // statistiques de confrontation, fiche de présentation, profil d'E.C.H.O. (réinitialisable), combinaison signature de G.R.I.N. à revoir après la partie.
-// Les parties suivent intégralement les règles normales des échecs. Les bots du roster restent au LABORATOIRE (réglage bots.lab, Espace CEO) jusqu'à validation.
+// Les parties suivent intégralement les règles normales des échecs. G.R.I.N., T.I.T.A.N. et E.C.H.O. sont publics depuis la 1.154 (section « Roster » des Défis) ; les prochains passent d'abord par le LABORATOIRE (bots.lab).
 (() => {
   const E = window.ENOS, P = E.persona, PT = E.personaTalk, esc = (s) => (E.esc ? E.esc(s) : String(s));
   const BOTS = () => (E.personaBots ? E.personaBots.BOTS : {});
@@ -205,8 +205,7 @@
       <p class="muted" style="margin:10px 0 8px;line-height:1.5">${b.sheet}</p>
       <div class="pv-stats"><div><b>${s.w}</b><small>tes victoires</small></div><div><b>${s.d}</b><small>nulles</small></div><div><b>${s.l}</b><small>tes défaites</small></div><div><b>${s.n}</b><small>parties</small></div></div>
       ${extra}${combo ? `<button class="btn" id="pv-combo" type="button">REVOIR SA DERNIÈRE COMBINAISON</button>` : ""}
-      <div class="pv-set"><label><input type="checkbox" id="pv-talk" ${c.talk ? "checked" : ""}> Dialogues</label><label><input type="checkbox" id="pv-voice" ${c.voice ? "checked" : ""}> Voix</label><label class="pv-vol">Volume <input type="range" id="pv-vol" min="0" max="100" value="${Math.round(c.vol * 100)}"></label></div>
-      <p class="muted pv-lab">Bot en test (laboratoire) : force et dialogues en cours de validation.</p></div>`;
+      <div class="pv-set"><label><input type="checkbox" id="pv-talk" ${c.talk ? "checked" : ""}> Dialogues</label><label><input type="checkbox" id="pv-voice" ${c.voice ? "checked" : ""}> Voix</label><label class="pv-vol">Volume <input type="range" id="pv-vol" min="0" max="100" value="${Math.round(c.vol * 100)}"></label></div></div>`;
   };
   PP.wire = (s, id) => {
     const q = (x) => s.querySelector(x);

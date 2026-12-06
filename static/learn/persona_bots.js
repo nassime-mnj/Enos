@@ -1,6 +1,6 @@
 "use strict";
 // ROSTER PRINCIPAL — identités et répliques (moteur : js/persona_engine.js ; dialogues, animations, sons : js/persona_talk.js ; partie : js/persona_play.js).
-// Prototypes en test (laboratoire) : G.R.I.N., T.I.T.A.N., E.C.H.O. Les 6 autres portraits sont rangés dans android/art/roster/ en attendant leur personnage.
+// Publics depuis la 1.154 : G.R.I.N., T.I.T.A.N., E.C.H.O. Les 6 autres portraits sont rangés dans android/art/roster/ en attendant leur personnage.
 //
 // RÈGLES D'ÉCRITURE (direction du propriétaire, à respecter pour toute nouvelle réplique) :
 //  - chaque réplique répond à un ÉVÉNEMENT réel de la partie et reste VRAIE quand il est émis (aucune phrase au hasard sans rapport avec la position) ;

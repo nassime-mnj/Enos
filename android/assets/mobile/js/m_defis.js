@@ -117,14 +117,15 @@
       // LABORATOIRE : bots en test (roster principal en cours de validation, anciens bots à déplacer) — invisibles tant que le réglage « bots.lab » est coupé (Espace CEO)
       const LAB = "Laboratoire · bots en test", labOn = () => !!E.settings.get("bots.lab", false);
       const DFG = [["Bots E.N.O.S.", ["brillant", "enos", "vinasko", "raph", "nasko", "lelex", "penoire", "naskurieux", "ghorghor", "naskolit", "jester"]],
+        ["Roster", ["grin", "titan", "echo"]],                                                     // roster principal : sorti du laboratoire (1.154, validé par le propriétaire)
         ["Légendes", ["boss", "drawfish", "obsidian", "plenty", "caissa", "viridithas", "lc0", "berserk", "ethereal", "koivisto", ...LEG_R]],
         ["Joueurs pro", RBI("pro")], ["Streamers", RBI("str")], ["Célébrités", RBI("cel")], ["IA", ["claude", "gpt", "gemini", "deepseek", "maia1100", "maia1500", "maia1900"]],
         ["Débutants", RBI("deb")], ["Intermédiaires", RBI("int")], ["Avancés", RBI("adv")], ["Maîtres", RBI("mai")],
         ["Chats & spéciaux", RBI("spe").filter((id) => !LEG_R.includes(id))], ["Coachs", ["coach", ...RBI("coa")]], ["Adaptatifs", RBI("ada")], ["Odyssée", RBI("ody")],
-        ["En équipe", ["teams"]], ["Spectacle", ["speedrun", "titans", "combat", "ebe", "ebs", "ebd", "x4a", "x4b"]], [LAB, ["grin", "titan", "echo", "void", "tik"]]];
+        ["En équipe", ["teams"]], ["Spectacle", ["speedrun", "titans", "combat", "ebe", "ebs", "ebd", "x4a", "x4b"]], [LAB, ["void", "tik"]]];
       function dfHome() {
         let n = 0;
-        const BIG = ["Bots E.N.O.S.", "Légendes", "En équipe", "Spectacle"];                // les familles de bots nombreuses : grille serrée (4 par ligne, Elo sous le nom)
+        const BIG = ["Bots E.N.O.S.", "Roster", "Légendes", "En équipe", "Spectacle"];                // les familles de bots nombreuses : grille serrée (4 par ligne, Elo sous le nom)
         return DFG.filter(([title]) => title !== LAB || labOn()).map(([title, ids]) => `<section class="hub-sec"><h4><span>${title}</span><small class="df-cnt">${ids.filter((id) => MODES.some((x) => x.id === id)).length}</small></h4><div class="hub-grid${BIG.includes(title) ? "" : " dense"}">${ids.filter((id) => MODES.some((x) => x.id === id)).map((id) => {
           const m = MODES.find((x) => x.id === id), d = DFN[id] || [m.t.replace(/^[^\p{L}\p{N}]+/u, "")], src = d[1] || botImg(id), name = d[0], ic = src && src.startsWith("cc:") ? `<img class="hub-cc" src="img/menu/cc_${src.slice(3)}.png" alt="">` : src ? `<img class="hub-cc hub-av" src="${src}" alt="" loading="lazy">` : `<span class="hub-ini">${esc(name.slice(0, 2).toUpperCase())}</span>`;
           const rb = E.botRoster && E.botRoster.byId[id], ad = E.aiBots && E.aiBots.def[id], elo = rb ? (rb.adapt ? "ton niveau" : (rb.title ? rb.title + " " : "") + rb.elo) : ad ? ad.elo : "";
@@ -205,7 +206,7 @@
         else if (id === "jester") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">Le <b>Jester</b> lance une <b>roue</b> avant son premier coup puis tous les <b>10 coups</b> : elle lui attribue un Elo au hasard entre <b>1 et 3200</b>, et il joue à ce niveau jusqu'au prochain tour de roue.</p>` + colorSeg;
         else if (id === "ghorghor") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5"><b>GhorGhor</b> joue comme Lelex, niveau <b>1400</b>. Mais s'il perd <b>plus de 2 pièces mineures</b> (cavaliers, fous)… quelque chose se réveille. Face à un <b>gros morceau</b> (ETO, E.N.O.S., Stockfish), <b>une seule</b> suffit.</p>` + colorSeg;
         else if (id === "combat") {
-          const LABN = labOn() ? { grin: "G.R.I.N. (labo)", titan: "T.I.T.A.N. (labo)", echo: "E.C.H.O. (labo)", void: "V.O.I.D. (labo)", tik: "T.I.K. (labo)" } : {};   // bots en test : aussi en combat quand le laboratoire est allumé
+          const LABN = { grin: "G.R.I.N.", titan: "T.I.T.A.N.", echo: "E.C.H.O.", ...(labOn() ? { void: "V.O.I.D. (labo)", tik: "T.I.K. (labo)" } : {}) };   // bots en test : aussi en combat quand le laboratoire est allumé
           const opt = (v) => Object.entries({ ...FIGHT_NAMES, ...LABN }).map(([k, n]) => `<option value="${k}" ${k === v ? "selected" : ""}>${n}</option>`).join(""), last = E.settings.get("defi.combat", ["nasko", "penoire"]);
           body = `<p class="muted" style="margin-bottom:10px;line-height:1.5">Spectacle : choisis les deux combattants, ils se parlent pendant la partie (chat), s'affrontent à fond et la partie est <b>enregistrée</b> pour le replay.</p>
             <div class="df-presets">${PRESETS.map((p, i) => `<button data-p="${i}">${p[2]}</button>`).join("")}</div>

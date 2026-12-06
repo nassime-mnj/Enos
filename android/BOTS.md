@@ -2,7 +2,8 @@
 
 Direction du propriétaire (« REFONTE DES CHESS BOTS ») : un roster de personnages au niveau de finition d'E.N.O.S. et d'ETO, qui jouent aux **échecs normaux**
 et se distinguent par leur **façon de choisir** parmi de bons coups, pas par des règles modifiées. Cette version (1.147) livre l'architecture commune et
-**trois prototypes** : G.R.I.N., T.I.T.A.N., E.C.H.O. Ils sont rangés au **laboratoire** (réglage `bots.lab`, coupé par défaut ; interrupteur dans l'espace CEO) :
+**trois prototypes** : G.R.I.N., T.I.T.A.N., E.C.H.O. **Validés et publics depuis la 1.154** (section « Roster » des Défis, Combat de bots).
+Les prochains bots passent d'abord par le **laboratoire** (réglage `bots.lab`, coupé par défaut ; interrupteur dans l'espace CEO) :
 **rien n'est visible dans un build public tant que le développeur ne l'a pas validé.**
 
 ## 1. Audit technique du moteur existant (avant la refonte)
