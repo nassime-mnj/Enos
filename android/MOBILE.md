@@ -1076,6 +1076,15 @@ Direction du propriétaire (« REFONTE DES CHESS BOTS ») : abandonner les bots 
 - Le laboratoire (`bots.lab`) ne garde que V.O.I.D. et T.I.K. (et A.P.E.X. / O.M.N.I. dans les Variantes).
 - Vérifié : `t_persona` (section Roster publique, 154 tuiles, laboratoire = V.O.I.D. / T.I.K.), `t_house_bots`, `t_hub`, `t_defis`, `t_cours`.
 
+## 1.158 — En combat, G.R.I.N. (et le roster) parle après la rencontre
+
+- Signalé par le propriétaire : E.N.O.S. contre G.R.I.N., après l'introduction, seul E.N.O.S. parlait. Cause : les dialogues du roster (G.R.I.N., T.I.T.A.N., E.C.H.O.) n'étaient branchés que face à un joueur (`st.human` dans `js/persona_play.js`) ; en combat de bots, tout était coupé après la rencontre.
+- **Combat de bots** (`st.combat`) : ils réagissent aux coups de l'autre bot comme face à toi (« tu » = l'adversaire) : sacrifices, mats annoncés, pièges, gaffes, brillants, renversements, promotions, finale, signatures. Rien de ton historique : E.C.H.O. ne cite ni ton répertoire, ni son niveau calculé sur toi, ni ta finale faible. Fin : son dernier mot (E.C.H.O. vainqueur se tait : « je reviendrai mieux informé » serait faux contre un bot), **sans toucher à tes statistiques** ni enregistrer « sa combinaison ».
+- Sa bulle est rattachée dès le premier coup (en combat, la rencontre remplace l'accueil qui la rattachait).
+- **Deux voix ne se chevauchent plus** : une réplique du roster attend la fin de la voix de l'autre bot (E.N.O.S., ETO, Mittens… ou un autre bot du roster), et inversement (5 s au plus) : `E.botChat.voiceBusy`, `E.personaVoice.busy`.
+- « détectée, G.R.I.N.. » : un nom en sigle en fin de phrase garde un seul point (`fmt` de `js/bot_chat.js`).
+- Vérifié en vraie partie (E.N.O.S. contre G.R.I.N., 46 coups : signatures « pièce laissée en prise », « retraite », coup brillant d'E.N.O.S. commenté). Test `t_combat_talk.py` ; `t_persona`, `t_meet_voice`, `t_arena`, `t_defis`, `t_house_bots`, `t_duo`, `t_streamers`, `t_botchat` (seul l'échec ancien connu), tests node.
+
 ## 1.157 — Combat de bots : on choisit l'arène
 
 - Demande du propriétaire : quand deux bots qui ont chacun leur arène (E.N.O.S., ETO, G.R.I.N.) se battent, on ne savait pas laquelle prendre — en fait, aucun combat de bots n'avait d'arène (thème et musique n'existaient que face à un joueur).

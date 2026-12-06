@@ -45,6 +45,8 @@ window.ENOS_PERSONA_VOICE = window.ENOS_PERSONA_VOICE || {};
         } catch (e) { res(false); }
       });
     },
+    /** une réplique du roster est en train d'être dite */
+    busy: () => !!(cur && !cur.paused && !cur.ended),
     stop() { if (cur) { try { cur.pause(); } catch (e) { /* déjà arrêtée */ } cur = null; } },
   };
 })();

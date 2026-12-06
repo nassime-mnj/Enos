@@ -101,7 +101,8 @@
     }
   }
 
-  const fmt = (t, I, d) => t.replace(/\{(a|b|n|t|sec|avg|piece|ton|ce|sq|time|s1|s2|s3|games|losses|m|fav|k|h|all|allT|p1|p2)\}/g, (x, k) => (d && d[k] != null ? String(d[k]) : x)).replace(/(^|[.!?…] )(ton|ta|ce|cette) /g, (w, a, b) => a + b[0].toUpperCase() + b.slice(1) + " ").replace(/\{me\}/g, (I.opts.opp && I.opts.opp()) || (E.userName && E.userName()) || (E.ai && E.ai.name && E.ai.name()) || "toi").replace(/\{san\}/g, (d && d.san) || "ce coup").replace(/\{elo\}/g, (d && d.elo) || "").replace(/\{open\}/g, (d && d.open) || "cette ouverture");
+  const fmt0 = (t, I, d) => t.replace(/\{(a|b|n|t|sec|avg|piece|ton|ce|sq|time|s1|s2|s3|games|losses|m|fav|k|h|all|allT|p1|p2)\}/g, (x, k) => (d && d[k] != null ? String(d[k]) : x)).replace(/(^|[.!?…] )(ton|ta|ce|cette) /g, (w, a, b) => a + b[0].toUpperCase() + b.slice(1) + " ").replace(/\{me\}/g, (I.opts.opp && I.opts.opp()) || (E.userName && E.userName()) || (E.ai && E.ai.name && E.ai.name()) || "toi").replace(/\{san\}/g, (d && d.san) || "ce coup").replace(/\{elo\}/g, (d && d.elo) || "").replace(/\{open\}/g, (d && d.open) || "cette ouverture");
+  const fmt = (t, I, d) => fmt0(t, I, d).replace(/(?<!\.)\.\.(?!\.)/g, ".");                 // « G.R.I.N.. » : un nom en sigle à la fin d'une phrase garde un seul point
 
   /** Le personnage « tape » (3 points), puis la réplique apparaît dans la bulle et l'historique. */
   /** Les répliques d'un même personnage passent l'une après l'autre (chacune reste lisible au moins 1,4 s). */
@@ -154,8 +155,11 @@
     if (st && kind && MIND_DYN.test(kind) && Math.random() < 0.6) { const s = pick(st.filter((x) => V[x]).concat([])); if (s) return { text: text + " " + s, src: V[s] }; }
     return {};
   }
+  // deux bots qui parlent dans la même partie (combat) : une voix attend la fin de l'autre (5 s au plus), jamais deux voix l'une sur l'autre
+  const otherBusy = () => !!(E.personaVoice && E.personaVoice.busy && E.personaVoice.busy());
   async function playVoice(name, id) {
     if (!E.settings.get("chess.botvoice", true)) return;
+    for (let t = 0; t < 50 && otherBusy(); t++) await E.sleep(100);
     try { const url = await E.botVoice.url(name, id); if (audio) audio.pause(); audio = new Audio(url); audio.volume = 1; const pr = audio.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* audio indisponible */ }
   }
   // ---- DUO (Vinymo & Nasko) : une bulle, deux orateurs ; le nom de celui qui parle s'affiche (bleu Vinymo, rouge Nasko, css/duo.css), l'historique garde qui a dit quoi
@@ -207,5 +211,5 @@
   /** Fin de partie : le vainqueur brille, le perdant se grise. winner : "w" | "b" | "" ; colorOf : instance -> couleur. */
   function result(winnerInst) { ALL.forEach((I) => { const a = I.host.querySelector(".bot-av"); if (a) { a.classList.toggle("win", I === winnerInst); a.classList.toggle("lose", !!winnerInst && I !== winnerInst); } }); }
 
-  E.botChat = { hush: (ms) => { hushUntil = Date.now() + Math.max(0, ms || 0); }, replace, titleOf, badge, has: (id) => !!CH[id], duoLine, duoTyping, mount, mountTranscript, unmountAll, tick, result, avatar, bots: CH, count: () => ALL.length };
+  E.botChat = { voiceBusy: () => !!(audio && !audio.paused && !audio.ended), hush: (ms) => { hushUntil = Date.now() + Math.max(0, ms || 0); }, replace, titleOf, badge, has: (id) => !!CH[id], duoLine, duoTyping, mount, mountTranscript, unmountAll, tick, result, avatar, bots: CH, count: () => ALL.length };
 })();

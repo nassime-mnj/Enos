@@ -25,6 +25,7 @@
       if (!p || p.kind !== "persona" || !PP.has(p.persona)) return;
       const st = PT.state(p.persona, c);
       st.stats = PP.stats(p.persona); st.lastPov = 0; st.mobRef = 0; st.mobPeak = 0; st.human = !!g.mode.human && !g.teams;
+      st.combat = !g.mode.human && !g.teams;                                               // COMBAT DE BOTS : il réagit aux coups de l'autre bot (« tu » = son adversaire), sans rien de ton historique
       if (p.persona === "echo") { st.prof = PP.echoProfile(); const lv = P.echoLevel(st.prof.target); p.elo = lv.elo; st.level = lv; }
       g.persona = g.persona || {}; g.persona[c] = st;
     });
@@ -83,7 +84,8 @@
       const st = g.persona[c];
       if (!st) continue;
       PT.tick(st);
-      if (!st.human) continue;
+      if (!st.I && g.talk && g.talk[c]) st.I = g.talk[c];                                    // sa bulle (en combat, la rencontre remplace l'accueil qui la rattachait)
+      if (!st.human && !st.combat) continue;
       const mine = mv.color === c, pov = (mv.ew == null ? 0 : mv.ew) * (c === "w" ? 1 : -1), k = mv.q && mv.q.key, pr = (String(mv.san).match(/=([QRBN])/) || [])[1];
       if (mine) {
         const r = meta && meta.persona, t = (r && r.tags) || {}, f = r && r.feat;
@@ -96,9 +98,9 @@
         if (st.id === "grin" && t.paradox && t.paradox.hang >= 2) PT.emit(st, "sig.hang");
         else if (st.id === "grin" && f && f.retreat && f.quietWhenCaptures) PT.emit(st, "sig.retreat");
         st.trap = t.bait && (st.id === "grin" || st.id === "echo") ? { uci: t.bait.uci } : null;
-        if (st.id === "echo" && t.book && st.prof && st.prof.games) PT.emit(st, "opening");
+        if (st.id === "echo" && st.human && t.book && st.prof && st.prof.games) PT.emit(st, "opening");     // TON répertoire : seulement face à toi
         // « cent points au-dessus de toi » : seulement si le niveau MESURÉ choisi est vraiment à +100 (± 30) de ton Elo estimé
-        if (st.id === "echo" && st.prof && st.prof.elo && st.level && Math.abs(st.level.elo - (st.prof.elo + 100)) <= 30) PT.emit(st, "level", { elo: st.level.elo });
+        if (st.id === "echo" && st.human && st.prof && st.prof.elo && st.level && Math.abs(st.level.elo - (st.prof.elo + 100)) <= 30) PT.emit(st, "level", { elo: st.level.elo });
         if (k === "blunder") PT.emit(st, "blunder_me");
         if (pr) PT.emit(st, pr === "Q" ? "promo_me" : "under_me", { promo: PROMO[pr] });
         if (st.id === "titan") {                                                              // T.I.T.A.N. : combien de coups il te reste (comptés, pas estimés)
@@ -121,7 +123,7 @@
       else if (st.lastPov >= 150 && pov <= -150) PT.emit(st, "reversal_down");
       st.lastPov = pov;
       if (!st.said.endgame && !st.said.endgame_weak && P.phaseOf(g.fen) === "end") {
-        if (st.id === "echo" && st.prof && st.prof.weak === "end") PT.emit(st, "endgame_weak", { avg: st.prof.ph.end.avg });
+        if (st.id === "echo" && st.human && st.prof && st.prof.weak === "end") PT.emit(st, "endgame_weak", { avg: st.prof.ph.end.avg });
         else PT.emit(st, "endgame");
       }
       // combinaison de G.R.I.N. : scellée 7 demi-coups après le sacrifice (ou au mat) si elle a rapporté (+2 pions au moins, ou mat)
@@ -140,8 +142,13 @@
     const win = /Blancs gagnent/.test(result) ? "w" : /Noirs gagnent/.test(result) ? "b" : "";
     let combo = null;
     Object.values(g.persona).forEach((st) => {
-      if (stopped || !st.human) return;
-      const res = !win ? "d" : win === st.col ? "l" : "w", all = allStats(), x = { w: 0, d: 0, l: 0, n: 0, ...(all[st.id] || {}) };
+      if (stopped || (!st.human && !st.combat)) return;
+      const res = !win ? "d" : win === st.col ? "l" : "w";
+      if (st.combat) {                                                                         // combat de bots : son dernier mot, mais ni tes statistiques ni « sa combinaison » (elle n'est pas contre toi)
+        if (!(st.id === "echo" && res === "l")) PT.emit(st, res === "d" ? "end.draw" : res === "l" ? "end.win" : "end.loss");   // E.C.H.O. vainqueur promet de revenir mieux informé : faux contre un bot
+        PT.flush(st); return;
+      }
+      const all = allStats(), x = { w: 0, d: 0, l: 0, n: 0, ...(all[st.id] || {}) };
       x[res]++; x.n++; x.last = res; E.settings.set("persona.stats", { ...all, [st.id]: x });
       if (st.combo && st.combo.done && st.combo.ok) { combo = { bot: st.id, fen: st.combo.fen, moves: st.combo.moves, t: Date.now() }; E.settings.set("persona.combo." + st.id, combo); }
       PT.emit(st, res === "d" ? "end.draw" : res === "l" ? (combo ? "end.win_combo" : "end.win") : "end.loss");
