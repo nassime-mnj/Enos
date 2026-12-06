@@ -29,6 +29,20 @@ window.ENOS_PERSONA_VOICE = window.ENOS_PERSONA_VOICE || {};
       if (!src) return false;
       try { if (cur) cur.pause(); cur = new Audio(src); cur.volume = Math.max(0, Math.min(1, vol == null ? 0.8 : vol)); await cur.play(); return true; } catch (e) { return false; }
     },
+    /** comme play, mais résout À LA FIN de la voix (true) ; false si aucune voix n'a été jouée */
+    async sayWait(id, vol, text) {
+      if (!ok(id, text)) return false;
+      const src = await load(id);
+      if (!src) return false;
+      return new Promise((res) => {
+        try {
+          if (cur) cur.pause(); const a = (cur = new Audio(src)); a.volume = Math.max(0, Math.min(1, vol == null ? 0.8 : vol));
+          let done = false; const end = (v) => { if (!done) { done = true; clearTimeout(g); res(v); } }, g = setTimeout(() => end(true), 9000);
+          a.onended = () => end(true); a.onerror = () => end(false); a.onpause = () => end(true);
+          const p = a.play(); if (p && p.catch) p.catch(() => end(false));
+        } catch (e) { res(false); }
+      });
+    },
     stop() { if (cur) { try { cur.pause(); } catch (e) { /* déjà arrêtée */ } cur = null; } },
   };
 })();

@@ -146,6 +146,17 @@ window.ENOS_REVIEW_LINES = {
     "Une dame d'avance. Et nulle. Jette ton téléphone.",
     "Tu ne sais même pas gagner une partie gagnée. Arrête.",
   ],
+  // ---- gaffe contre G.R.I.N. : E.N.O.S. vient voir, le clown se tord de rire, E.N.O.S. enfonce le joueur (dit pendant que G.R.I.N. rit : toujours vrai)
+  roast_grin: [
+    "Même le clown n'en peut plus. T'es son spectacle.",
+    "Écoute-le. C'est ton coup qui le met dans cet état.",
+    "Tu as cassé un robot de rire. Respect. Dans le mauvais sens.",
+    "Il va griller un circuit. À cause de toi.",
+    "Un bouffon se moque de toi. Et il a raison.",
+    "Il rit. Moi, je classe ça dans tes archives de la honte.",
+    "Tu fais rire les machines. C'est tout ce que tu sais faire.",
+    "Laisse-le respirer. Ah non, il ne respire pas. Il rit de toi.",
+  ],
   // ---- il arrive sur le côté de l'écran
   peek_in: [
     "C'est quoi, cette horreur ?",

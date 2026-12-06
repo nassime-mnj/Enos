@@ -23,7 +23,7 @@
     { id: "vinasko", t: "🎙 Vinymo & Nasko", s: "3320 Elo · ils réfléchissent à voix haute", human: true },
     { id: "void", t: "🌑 V.O.I.D.", s: "2000 Elo · ses pièces sont invisibles", human: true },
     { id: "tik", t: "⏱ T.I.K.", s: "1900 Elo · 10 s par coup, sinon il joue pour toi", human: true },
-    { id: "grin", t: "G.R.I.N.", s: "2300 Elo visés · paradoxes tactiques et sacrifices vérifiés", human: true },
+    { id: "grin", t: "G.R.I.N.", s: "3000 Elo visés · paradoxes tactiques et sacrifices vérifiés", human: true },
     { id: "titan", t: "T.I.T.A.N.", s: "2600 Elo visés · restriction et blocus", human: true },
     { id: "echo", t: "E.C.H.O.", s: "adaptatif · il apprend tes habitudes", human: true },
     { id: "naskurieux", t: "🕶 Naskurieux", s: "GM à 1 Elo · +200 Elo par erreur adverse ou meilleur coup", human: true },
@@ -85,7 +85,7 @@
         naskurieux: () => ({ kind: "sf", elo: 1, name: "Naskurieux", talk: "naskurieux", title: "GM", gain: true }),       // GM à 1 Elo : +200 à chaque inexactitude / erreur / gaffe de l'adversaire
         void: () => ({ kind: "sf", elo: 2000, name: "V.O.I.D.", talk: "void", title: "MI", fog: true }),                 // BOTS MAISON (js/house_bots.js) : brouillard de guerre
         tik: () => ({ kind: "sf", elo: 1900, name: "T.I.K.", talk: "tik", tik: 10 }),                                      // 10 s par coup pour l'adversaire
-        grin: () => ({ kind: "persona", persona: "grin", elo: 2300, name: "G.R.I.N.", talk: "grin" }),                   // ROSTER PRINCIPAL (js/persona_engine.js, js/persona_bots.js, js/persona_talk.js) — en test (laboratoire)
+        grin: () => ({ kind: "persona", persona: "grin", elo: 3000, name: "G.R.I.N.", talk: "grin" }),                   // ROSTER PRINCIPAL (js/persona_engine.js, js/persona_bots.js, js/persona_talk.js) — en test (laboratoire)
         titan: () => ({ kind: "persona", persona: "titan", elo: 2600, name: "T.I.T.A.N.", talk: "titan" }),
         echo: () => ({ kind: "persona", persona: "echo", elo: 1800, name: "E.C.H.O.", talk: "echo" }),                   // Elo réel calculé au lancement (profil du joueur)
         vinasko: () => ({ kind: "vn", elo: 3320, name: "Vinymo & Nasko", talk: "vinasko", title: "GM" }),                // deux voix qui discutent chaque coup à voix haute (js/duo.js)
@@ -686,7 +686,11 @@
             else { const h = L2 && L2.hanging ? L2.hanging(g.ch, m.to) : null; if (h) { kind = "hang"; piece = h.piece; sq = h.sq; if (E.enosMem) E.enosMem.hung(h.piece, h.sq, m.san); detail = `${frS(m.san)} laisse ${UN[h.piece] || "une pièce"} en prise en ${h.sq}.`; } }
           } catch (e) { /* roast générique */ }
           let shown = false; const reveal = () => { if (shown) return; shown = true; judge(g.moves[g.moves.length - 1], meta); paint(); };
-          await E.enosPeek.run({ board: $("#df-board"), sq, kind, piece, detail, onReveal: reveal }); reveal();
+          // contre G.R.I.N. : la scène à deux (il se tord de rire pendant qu'E.N.O.S. regarde ; sa réplique de gaffe habituelle est remplacée par ce fou rire)
+          const gst = g.persona && g.persona[turn === "w" ? "b" : "w"], PT = E.personaTalk;
+          const duo = gst && gst.id === "grin" && PT && PT.hysteria ? { el: [...document.querySelectorAll(".pv-grin")].find((e) => e.getBoundingClientRect().width > 0), laugh: () => PT.hysteria(gst), done: () => PT.calm(gst) } : null;
+          if (duo) g.sceneN = g.moves.length;
+          await E.enosPeek.run({ board: $("#df-board"), sq, kind, piece, detail, onReveal: reveal, duo }); reveal();
           if (tok !== g.token) return;
         } else judge(g.moves[g.moves.length - 1], meta);
         g.busy = false;

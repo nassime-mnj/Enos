@@ -8,6 +8,7 @@
 //       « off »  muet (le texte reste).
 //   E.enosPeek.run : pendant une partie contre UN AUTRE bot, quand le joueur gaffe ou fait pat, E.N.O.S. glisse depuis le bord droit, regarde la case,
 //     regarde le joueur, refait l'aller-retour, puis parle. Le jugement du coup n'est révélé qu'à ce moment-là (onReveal).
+//     Contre G.R.I.N. (o.duo) : le clown part dans un fou rire, E.N.O.S. le regarde, puis roaste le joueur (roast_grin + roast de la gaffe).
 (() => {
   const E = window.ENOS, esc = E.esc, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const LINES = () => Object.assign({}, window.ENOS_REVIEW_LINES, window.ENOS_AWAKE_LINES);      // bilan / roasts + prise de conscience (aw_*)
@@ -111,8 +112,19 @@
       box.classList.add("in"); E.vibrate && E.vibrate(10); await sleep(calm ? 150 : 480);
       at(); await sleep(calm ? 300 : 900); you(); await sleep(calm ? 250 : 720); at(); await sleep(calm ? 200 : 470); you(); await sleep(calm ? 200 : 520);
       reveal();
+      // AVEC G.R.I.N. (o.duo) : E.N.O.S. tourne l'œil vers le clown, qui part dans un fou rire (sa bulle, sa voix) ; il le regarde encore, revient au joueur,
+      // et l'enfonce : une pique sur ce rire (roast_grin), puis le roast de la gaffe elle-même.
+      let jab = "";
+      if (o.duo && o.duo.laugh) {
+        const de = o.duo.el, dr = de && de.getBoundingClientRect && de.getBoundingClientRect();
+        const atDuo = () => { if (A && A.look && dr && dr.width) A.look(eye, dr.left + dr.width / 2, dr.top + dr.height / 2); };
+        atDuo(); await sleep(calm ? 120 : 380);
+        try { await o.duo.laugh(); } catch (e) { /* le rire est facultatif */ }
+        you(); await sleep(calm ? 120 : 420); atDuo(); await sleep(calm ? 120 : 520); you(); await sleep(calm ? 100 : 300);
+        jab = V.roast() ? V.pick("roast_grin") : "";
+      }
       const line = V.roast() ? V.pick(V.roastCat(o.kind, o.piece)) : "";
-      const intro = V.roast() && P.n > 1 && Math.random() < 0.25 ? V.pick("peek_in") : "";
+      const intro = jab || (V.roast() && P.n > 1 && Math.random() < 0.25 ? V.pick("peek_in") : "");
       bub.querySelector("b").textContent = intro || line || (o.kind === "stalemate" ? "Pat." : "Gaffe."); bub.querySelector("small").textContent = o.detail || ""; bub.hidden = false; box.classList.add("talk");
       if (A && A.mood) A.mood(eye, "talk", 2600);
       if (intro) { const ok = await V.say(intro); if (!ok) await sleep(1300); bub.querySelector("b").textContent = line; bub.classList.remove("pop"); void bub.offsetWidth; bub.classList.add("pop"); }
@@ -120,6 +132,7 @@
       await sleep(spoke ? 650 : Math.min(4200, 1500 + (line.length + (o.detail || "").length) * 38));
     } catch (e) { /* jamais bloquant */ }
     reveal();
+    if (o.duo && o.duo.done) try { o.duo.done(); } catch (e) { /* rien */ }
     if (sqEl) sqEl.classList.remove("peeked");
     box.classList.remove("in", "talk"); box.classList.add("out"); setTimeout(() => box.remove(), 520);
     P.busy = false; return true;

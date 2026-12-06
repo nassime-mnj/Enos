@@ -174,7 +174,7 @@
   // à moins de sacLoss cp du meilleur coup à la profondeur de vérification (et ne perd pas) ; temp : petit bruit pour varier les parties (jamais au-delà de la limite de perte).
   // Les profondeurs sont celles mesurées par persona_lab.js (voir android/BOTS.md) : changer un poids = refaire la mesure.
   P.STYLES = {
-    grin: { id: "grin", elo: 2300, depth: 3, multipv: 7, verifyDepth: 13, sacLoss: 45, maxLoss: { open: 30, mid: 70, end: 35 }, hardCap: 110, mateSlack: 2, temp: 0.08,
+    grin: { id: "grin", elo: 3000, depth: 8, multipv: 6, verifyDepth: 14, sacLoss: 35, maxLoss: { open: 20, mid: 40, end: 20 }, hardCap: 70, mateSlack: 2, temp: 0.08,
       w: { eval: 1, sacrifice: 0.95, paradox: 0.55, bait: 0.25, initiative: 0.45, tactical: 0.4, kingAttack: 0.35, mobility: 0.1, closed: -0.25, simplify: -0.2, opening: 0.4 },
       book: { "": ["e2e4"], "e2e4 e7e5": ["g1f3"], "e2e4 e7e5 g1f3 b8c6": ["f1c4"], "e2e4": ["e7e5", "c7c5"], "d2d4": ["g8f6"], "c2c4": ["e7e5"], "g1f3": ["c7c5"] } },
     titan: { id: "titan", elo: 2600, depth: 5, multipv: 6, verifyDepth: 14, sacLoss: 30, maxLoss: { open: 25, mid: 45, end: 20 }, hardCap: 80, mateSlack: 0, temp: 0.04,

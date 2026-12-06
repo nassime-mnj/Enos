@@ -79,6 +79,7 @@ TAGS = {
     "roast_mate_allowed": ["[icy, final]", "[menacing, cruel]"],
     "roast_hang_q": ["[flat, cruel]", "[scoffs] [contemptuous, harsh]"], "roast_hang_r": ["[flat, cruel]", "[contemptuous, harsh]"], "roast_hang_b": ["[flat, cruel]", "[contemptuous, harsh]"], "roast_hang_n": ["[flat, cruel]", "[contemptuous, harsh]"],
     "roast_stalemate": ["[disbelief, disgusted]", "[cold fury]"],
+    "roast_grin": ["[cold, amused contempt]", "[deadpan, cruel]", "[scoffs] [icy]", "[slow, condescending]"],   # pendant le fou rire de G.R.I.N.
     "peek_in": ["[suspicious, low voice]", "[disgusted]", "[low, menacing]"],
     "praise_brilliant": ["[reluctant, cold]", "[grudging, superior]"], "praise_good": ["[flat, reluctant]"],
     "opp_blunder": ["[amused, cruel]", "[dry laugh] [cold]"],

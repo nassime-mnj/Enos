@@ -77,7 +77,7 @@ with sync_playwright() as pw:
     # ---- partie contre G.R.I.N. (toi Blancs)
     start(pg, "grin", "w")
     pl = ev("[%s.g.pl.b.name, %s.g.pl.b.elo, %s.g.pl.b.kind]" % (API, API, API))
-    check(pl == ["G.R.I.N.", 2300, "persona"], "adversaire : %s" % pl)
+    check(pl == ["G.R.I.N.", 3000, "persona"], "adversaire : %s" % pl)
     check(pg.locator("#df-botchat .pv-grin img").count() == 1 and pg.locator("#df-botchat .pv-grin .pv-led").count() == 1, "portrait animé de G.R.I.N. (œil LED) dans la bannière")
     pg.wait_for_timeout(1800)
     first = bubble(pg)
@@ -103,6 +103,30 @@ with sync_playwright() as pw:
     t = bubble(pg)
     check(t in ev("Object.values(ENOS.personaBots.LINES.grin.blunder_you)"), "réplique de gaffe : « %s »" % t)
     pg.screenshot(path=SH + "persona_4_grin_immobile.png")
+    # contrarié / furieux : il sort de son personnage, l'œil rouge flambe (HDR) — sa voix de colère est plus grave (fx_rage, à l'enregistrement)
+    ev("(() => { const st = %s.g.persona.b; const R = Math.random; Math.random = () => 0; ENOS.personaTalk.emit(st, 'blunder_me'); ENOS.personaTalk.flush(st); Math.random = R; })()" % API)
+    pg.wait_for_timeout(200)
+    rg = ev("(() => { const el = document.querySelector('#df-botchat .pv-grin'), led = el.querySelector('.pv-led'); return [el.dataset.mood, getComputedStyle(led).filter, getComputedStyle(el, '::after').backgroundImage, getComputedStyle(el.querySelector('img')).filter]; })()")
+    check(rg[0] == "rage" and "brightness(2.6)" in rg[1] and "radial-gradient" in rg[2] and "brightness(0.62)" in rg[3], "G.R.I.N. furieux : œil rouge saturé + halo, visage assombri (%s)" % rg[0])
+    pg.screenshot(path=SH + "persona_4b_grin_colere.png")
+    # SCÈNE DE LA GAFFE : E.N.O.S. vient voir, G.R.I.N. se tord de rire, E.N.O.S. roaste le joueur
+    ev("""(() => { window.__sc = {}; const st = %s.g.persona.b, PT = ENOS.personaTalk;
+        window.__sc.p = ENOS.enosPeek.run({ board: document.querySelector('#df-board'), sq: 'e4', kind: 'hang', piece: 'n', detail: 'test',
+          duo: { el: document.querySelector('#df-botchat .pv-grin'), laugh: () => { window.__sc.laughing = 1; return PT.hysteria(st); }, done: () => PT.calm(st) } }).then(() => { window.__sc.done = 1; }); })()""" % API)
+    pg.wait_for_timeout(5200)
+    hy = ev("document.querySelector('#df-botchat .pv-grin').dataset.mood")
+    gl = bubble(pg)
+    pg.screenshot(path=SH + "persona_4c_scene_fou_rire.png")
+    check(ev("window.__sc.laughing") == 1 and hy == "hysteria", "scène : G.R.I.N. part dans un fou rire (portrait « %s »)" % hy)
+    check(gl in ev("Object.values(ENOS.personaBots.LINES.grin.hysteria)"), "scène : réplique de fou rire « %s »" % gl)
+    check(ev("ENOS.personaVoice.has('grin.hysteria.1', ENOS.personaBots.LINES.grin.hysteria[1])"), "fou rire enregistré (voix de G.R.I.N.)")
+    for _ in range(40):
+        if ev("window.__sc.done"): break
+        pg.wait_for_timeout(500)
+    said = ev("(ENOS.settings.get('review.bags', {})._last || {}).roast_grin")
+    check(ev("window.__sc.done") == 1 and said is not None, "scène : E.N.O.S. roaste le joueur sur ce rire (roast_grin n° %s) puis repart" % said)
+    pg.wait_for_timeout(3000)
+    check(ev("document.querySelector('#df-botchat .pv-grin').dataset.mood") == "", "scène finie : le rire retombe")
     # mode silencieux
     ev("ENOS.settings.set('persona.talk', false)")
     n0 = ev("document.querySelectorAll('#df-botchat .bot-msgs .bot-m.b').length")
@@ -142,7 +166,7 @@ with sync_playwright() as pw:
         check(play(pg, u, 2 * i + 2), "T.I.T.A.N. répond au coup %d" % (i + 1))
     check(ev("%s.g.moves[1].uci" % API) in ("c7c6", "e7e6"), "T.I.T.A.N. contre 1.e4 : son répertoire (c6 / e6) : %s" % ev("%s.g.moves[1].uci" % API))
     my_turn(pg)
-    ev("(() => { const st = %s.g.persona.b; for (let i = 0; i < 10; i++) ENOS.personaTalk.tick(st); const R = Math.random; Math.random = () => 0; ENOS.personaTalk.emit(st, 'squeeze', {a: 31, b: 19}); ENOS.personaTalk.flush(st); Math.random = R; })()" % API)
+    ev("(() => { const st = %s.g.persona.b; for (let i = 0; i < 10; i++) ENOS.personaTalk.tick(st); st.lastT = 0; const R = Math.random; Math.random = () => 0; ENOS.personaTalk.emit(st, 'squeeze', {a: 31, b: 19}); ENOS.personaTalk.flush(st); Math.random = R; })()" % API)
     pg.wait_for_timeout(1500)
     t = bubble(pg)
     check("19" in t, "T.I.T.A.N. compte tes coups : « %s »" % t)

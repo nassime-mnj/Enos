@@ -20,13 +20,18 @@
     grin: { trap_dodged: 0.45, brilliant_you: 0.8 }, echo: { blunder_you: 0.6, trap_dodged: 0.5, brilliant_me: 0.7 } };
   // réactions visuelles par personnage (data-mood sur le portrait, css/persona.css) : [humeur, durée ms, humeur suivante, durée]
   const MOOD = {
+    // G.R.I.N. CONTRARIÉ OU FURIEUX (« rage ») : il sort de son personnage — plus rien ne bouge, l'œil rouge flambe (HDR), voix plus grave (gen_persona_voice.py, fx_rage)
     grin: { sac: ["laugh", 1100, "still", 2600], trap_hit: ["laugh", 1300, "still", 3000], blunder_you: ["laugh", 1200, "still", 2600], mate: ["laugh", 900, "still", 3200], "end.win": ["laugh", 1300, "still", 4000],
-      "end.win_combo": ["laugh", 1300, "still", 4000], blunder_me: ["still", 3500], "end.loss": ["still", 6000], reversal_down: ["still", 3000], brilliant_you: ["still", 2400], "sig.hang": ["laugh", 700, "still", 1800] },
+      "end.win_combo": ["laugh", 1300, "still", 4000], blunder_me: ["rage", 3800], "end.loss": ["rage", 6500], "end.draw": ["rage", 3200], reversal_down: ["rage", 3400], brilliant_you: ["rage", 3000],
+      "start.revenge": ["rage", 4200], trap_dodged: ["rage", 2400], "sig.hang": ["laugh", 700, "still", 1800] },
     titan: { squeeze: ["lock", 1500], lock: ["lock", 1500], mate: ["lock", 1800], blunder_you: ["lock", 1200], "end.win": ["lock", 2000], start: ["lock", 1200] },
     echo: { start: ["learn", 1000], level: ["learn", 900], opening: ["learn", 1000], blunder_you: ["learn", 900], trap_hit: ["learn", 900], trap_dodged: ["learn", 900], brilliant_you: ["learn", 900],
       endgame_weak: ["tilt", 1400], reversal_up: ["tilt", 1200], reversal_down: ["tilt", 1200], "end.loss": ["learn", 1200] },
   };
-  const SOUND = { grin: { laugh: "bells" }, titan: { lock: "thud" }, echo: { learn: "ping" } };
+  const SOUND = { grin: { laugh: "bells", rage: "growl", hysteria: "bells" }, titan: { lock: "thud" }, echo: { learn: "ping" } };
+  // commentaires ordinaires : au moins 20 s entre deux répliques (direction d'écriture : 20 à 35 s) ; les événements majeurs passent toujours
+  const GAP_MS = 20000;
+  PT.GAP_MS = GAP_MS;
   const ONCE = new Set(["start", "endgame", "endgame_weak", "opening", "level", "lock", "mate"]);
   const evBase = (ev) => ev.split(".")[0];
   const prioOf = (ev) => (PRIO[ev] != null ? PRIO[ev] : PRIO[evBase(ev)] != null ? PRIO[evBase(ev)] : 30);
@@ -55,7 +60,7 @@
       const lines = (LN()[st.id] || {})[x.ev];
       if (!lines) continue;
       const major = x.prio >= MAJOR, bot = B()[st.id] || {}, p = (PROB[st.id] || {})[x.ev];
-      if (!major && st.ply - st.last < st.gap) return;                                       // trop tôt depuis la dernière réplique : silence
+      if (!major && (st.ply - st.last < st.gap || Date.now() - (st.lastT || 0) < GAP_MS)) return;   // trop tôt depuis la dernière réplique (demi-coups ET secondes) : silence
       const roll = Math.random();
       if (major ? p != null && roll > p : roll > (p != null ? p : bot.talk == null ? 0.6 : bot.talk)) { mood(st, x.ev); return; }   // il se tait, mais son visage réagit
       const pick = choose(st.id, x.ev, lines, x.data);
@@ -81,7 +86,7 @@
   }
   PT._choose = choose;
   function say(st, ev, key, text, voiced) {
-    st.last = st.ply; st.gap = 4 + Math.floor(Math.random() * 5);
+    st.last = st.ply; st.lastT = Date.now(); st.gap = 4 + Math.floor(Math.random() * 5);
     if (ONCE.has(evBase(ev))) st.said[evBase(ev)] = 1;
     const id = st.id + "." + ev + "." + key, c = cfg();
     st.log.push({ ply: st.ply, ev, id, text });
@@ -100,7 +105,8 @@
     const fx = b.fx || {}, esc = E.esc || ((s) => s);
     const led = fx.led ? `<i class="pv-led${fx.wide ? " wide" : ""}" style="left:${fx.led[0]}%;top:${fx.led[1]}%;--s:${fx.led[2]}%;--c:${fx.led[3]}"></i>` : "";
     const eyes = (fx.eyes || []).map((e, i) => `<i class="pv-eye e${i}" style="left:${e[0]}%;top:${e[1]}%;--c:${e[2]}"></i>`).join("");
-    return `<div class="bot-av pv pv-${id} ${cls || ""}" data-mood=""><img src="${b.img}" alt="${esc(b.name)}">${led}${eyes}<i class="pv-scan"></i></div>`;
+    const at = fx.led ? ` style="--lx:${fx.led[0]}%;--ly:${fx.led[1]}%"` : "";
+    return `<div class="bot-av pv pv-${id} ${cls || ""}" data-mood=""${at}><img src="${b.img}" alt="${esc(b.name)}">${led}${eyes}<i class="pv-scan"></i></div>`;
   };
   /** réaction visuelle : humeur puis humeur suivante, coupures NETTES (pas de transition : G.R.I.N. passe du rire à l'immobilité d'un coup) */
   function mood(st, ev) {
@@ -114,6 +120,37 @@
     st.moodT1 = setTimeout(() => { if (M[2]) { set(M[2]); st.moodT2 = setTimeout(() => set(""), M[3]); } else set(""); }, M[1]);
   }
   PT.mood = (st, ev) => mood(st, ev);
+
+  /**
+   * FOU RIRE de G.R.I.N. dans la scène de la gaffe (js/enos_peek.js : E.N.O.S. vient voir, G.R.I.N. ne peut plus s'arrêter, E.N.O.S. roaste le joueur).
+   * Réplique « hysteria » tirée sans remise, dite tout de suite (hors délai : c'est la scène) ; le portrait reste secoué pendant toute la scène (PT.calm pour finir).
+   * Résout quand la voix est finie (ou après un temps de lecture). -> false si le personnage n'a pas de fou rire.
+   */
+  PT.hysteria = async (st) => {
+    const lines = st && (LN()[st.id] || {}).hysteria;
+    if (!lines) return false;
+    const pick = choose(st.id, "hysteria", lines, {});
+    if (!pick) return false;
+    st.last = st.ply; st.lastT = Date.now();
+    const id = st.id + ".hysteria." + pick.key, c = cfg();
+    st.log.push({ ply: st.ply, ev: "hysteria", id, text: pick.text });
+    const els = [...document.querySelectorAll(".pv-" + st.id)];
+    clearTimeout(st.moodT1); clearTimeout(st.moodT2);
+    els.forEach((el) => { el.dataset.mood = "hysteria"; }); sound(st.id, "hysteria");
+    st.moodT1 = setTimeout(() => PT.calm(st), 14000);                                         // filet : jamais un rire sans fin
+    if (c.talk && st.I && st.I.tell) st.I.tell(pick.text);
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    if (c.talk && c.voice && E.personaVoice && E.personaVoice.sayWait) { const ok = await E.personaVoice.sayWait(id, c.vol, pick.text); if (ok) return true; }
+    await wait(Math.min(3600, 1200 + pick.text.length * 40));
+    return true;
+  };
+  /** fin de la scène : le rire retombe (secousses courtes) puis plus rien */
+  PT.calm = (st) => {
+    if (!st) return;
+    clearTimeout(st.moodT1); clearTimeout(st.moodT2);
+    const els = [...document.querySelectorAll(".pv-" + st.id)], set = (m) => els.forEach((el) => { el.dataset.mood = m; });
+    set("laugh"); st.moodT1 = setTimeout(() => { set("still"); st.moodT2 = setTimeout(() => set(""), 1800); }, 900);
+  };
 
   // ------------------------------------------------------------------ identité sonore (synthétisée, aucun fichier) : grelots, impact sourd, écho
   let ac = null;
@@ -129,6 +166,7 @@
       const tone = (f, t0, dur, type, g0) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t0); g.gain.setValueAtTime(g0 || 0.5, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur); o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur + 0.02); return o; };
       if (kind === "bells") [0, 0.11, 0.2, 0.34].forEach((d, i) => { tone(2350 + (i % 2) * 380, t + d, 0.22, "triangle", 0.35); tone(4700 + (i % 2) * 760, t + d, 0.12, "sine", 0.12); });
       else if (kind === "thud") { const o = tone(70, t, 0.5, "sine", 0.9); o.frequency.exponentialRampToValueAtTime(38, t + 0.45); tone(140, t, 0.08, "square", 0.08); }
+      else if (kind === "growl") { const o = tone(92, t, 0.9, "sawtooth", 0.22); o.frequency.exponentialRampToValueAtTime(41, t + 0.85); const o2 = tone(46, t, 0.9, "square", 0.08); o2.frequency.exponentialRampToValueAtTime(30, t + 0.85); }   // servo qui descend : il quitte son rôle
       else if (kind === "ping") [0, 0.18, 0.36, 0.54].forEach((d, i) => tone(1320, t + d, 0.3, "sine", 0.45 * Math.pow(0.45, i)));
     } catch (e) { /* audio indisponible */ }
   }

@@ -43,9 +43,13 @@
     if (st.id === "echo") {
       const pr = st.prof, fresh = E.settings.get("persona.echo.fresh", 0);
       if (fresh) { E.settings.set("persona.echo.fresh", 0); return PT.emit(st, "start.reset"); }
-      if (pr.vsBot >= 1) return PT.emit(st, "start.rematch", { n: pr.vsBot + 1, w: pr.botRes.w, l: pr.botRes.l, d: pr.botRes.d });
+      if (pr.vsBot >= 1) { const d = pr.botRes.d; return PT.emit(st, "start.rematch", { n: pr.vsBot + 1, w: pr.botRes.w, l: pr.botRes.l, d, dn: d + (d > 1 ? " nulles" : " nulle") }); }
       if (!pr.games) return PT.emit(st, "start.nodata");
-      if (st.col === "w" && pr.fav && pr.fav.of >= 3) return PT.emit(st, "start.fav", { san: frSan(pr.fav.san), pct: Math.round(100 * pr.fav.n / pr.fav.of) });
+      // « tu joues {san}… c'est moi qui vais le jouer » : dit seulement APRÈS son 1er coup, et seulement s'il a vraiment joué ce coup-là
+      if (st.col === "w" && pr.fav && pr.fav.of >= 3 && !st.favDone) {
+        const u = P.sanToUci(new Chess(), pr.fav.san);
+        if (u) { st.favWait = { uci: u, san: frSan(pr.fav.san), pct: Math.round(100 * pr.fav.n / pr.fav.of) }; return; }
+      }
       if (pr.weak) return PT.emit(st, "start.weak_" + pr.weak, { avg: pr.ph[pr.weak].avg });
       if (pr.greedy) return PT.emit(st, "start.greedy", { bl: pr.bl, cap: pr.capBl });
       return PT.emit(st, "start.data", { games: pr.games });
@@ -83,6 +87,7 @@
       const mine = mv.color === c, pov = (mv.ew == null ? 0 : mv.ew) * (c === "w" ? 1 : -1), k = mv.q && mv.q.key, pr = (String(mv.san).match(/=([QRBN])/) || [])[1];
       if (mine) {
         const r = meta && meta.persona, t = (r && r.tags) || {}, f = r && r.feat;
+        if (st.favWait) { const w = st.favWait; st.favWait = null; st.favDone = true; if (mv.uci === w.uci) PT.emit(st, "start.fav", { san: w.san, pct: w.pct }); else start(st); }
         if (t.mate) PT.emit(st, "mate", { n: t.mate.n });
         if (t.sac) {
           PT.emit(st, "sac", { piece: POSS[t.sac.piece] || "ma pièce" });
@@ -92,7 +97,8 @@
         else if (st.id === "grin" && f && f.retreat && f.quietWhenCaptures) PT.emit(st, "sig.retreat");
         st.trap = t.bait && (st.id === "grin" || st.id === "echo") ? { uci: t.bait.uci } : null;
         if (st.id === "echo" && t.book && st.prof && st.prof.games) PT.emit(st, "opening");
-        if (st.id === "echo" && st.prof && st.prof.elo && st.level) PT.emit(st, "level", { elo: st.level.elo });
+        // « cent points au-dessus de toi » : seulement si le niveau MESURÉ choisi est vraiment à +100 (± 30) de ton Elo estimé
+        if (st.id === "echo" && st.prof && st.prof.elo && st.level && Math.abs(st.level.elo - (st.prof.elo + 100)) <= 30) PT.emit(st, "level", { elo: st.level.elo });
         if (k === "blunder") PT.emit(st, "blunder_me");
         if (pr) PT.emit(st, pr === "Q" ? "promo_me" : "under_me", { promo: PROMO[pr] });
         if (st.id === "titan") {                                                              // T.I.T.A.N. : combien de coups il te reste (comptés, pas estimés)
@@ -108,7 +114,7 @@
           st.trap = null;
         }
         if (k === "brilliant") PT.emit(st, "brilliant_you");
-        if (k === "blunder") PT.emit(st, "blunder_you");
+        if (k === "blunder" && !(st.id === "grin" && g.sceneN === g.moves.length)) PT.emit(st, "blunder_you");   // scène du fou rire avec E.N.O.S. : déjà dit
         if (pr) PT.emit(st, pr === "Q" ? "promo_you" : "under_you");
       }
       if (st.lastPov <= -150 && pov >= 150) PT.emit(st, "reversal_up");

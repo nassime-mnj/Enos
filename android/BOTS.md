@@ -109,12 +109,14 @@ Toutes les mesures : `node android/tools/persona_lab.js` (Node, même code `pers
 ### Force mesurée
 | Bot | Réglage | Séries (référence : score) | Elo de performance | Coups illégaux |
 |---|---|---|---|---|
-| G.R.I.N. (visé 2300) | profondeur 3 | 2100 : 71 % · 2300 : 49 % · 2500 : 32 % | **≈ 2307** (2238–2376), 120 parties | 0 |
+| G.R.I.N. (visé 3000, depuis la 1.148) | profondeur 8, 6 candidats, perte max 20/40/20 cp | 2800 : 70 % · 3000 : 46 % · 3100 : 33 % | **≈ 2965** (2899–3031), 120 parties | 0 |
+| *(ancien réglage, 1.147 : visé 2300)* | profondeur 3 | 2100 : 71 % · 2300 : 49 % · 2500 : 32 % | ≈ 2307 (2238–2376), 120 parties | 0 |
 | T.I.T.A.N. (visé 2600) | profondeur 5, poids corrigés | 2400 : 64 % · 2600 : 44 % · 2800 : 22,5 % | **≈ 2544** (2474–2612), 120 parties | 0 |
 
 Avant la correction de la restriction (voir plus bas), T.I.T.A.N. mesurait ≈ 2596 (2528–2665) : la mesure a été refaite après le changement.
 Essais écartés : G.R.I.N. profondeur 5 ≈ 2585, profondeur 7 ≈ 2659 ; T.I.T.A.N. profondeur 7 ≈ 2901, profondeur 9 ≈ 3112 (40 parties chacun).
-Par partie, G.R.I.N. joue 0,5 à 0,9 sacrifice vérifié ; T.I.T.A.N. aucun (poids négatif).
+Par partie, G.R.I.N. joue 0,5 à 0,9 sacrifice vérifié à 2300, 0,3 à 0,5 à 3000 (la limite de perte plus serrée ne garde que les sacrifices sains ; 4 coups paradoxaux et 5 appâts par partie) ; T.I.T.A.N. aucun (poids négatif).
+Attention : Stockfish plafonne UCI_Elo à 3190 ; au-delà il ignore la valeur (une série « contre 3200 » est sans valeur).
 
 ### Niveaux d'E.C.H.O.
 | Réglage (profondeur · candidats · échelle de perte) | Référence : score | Elo de performance (95 %) |

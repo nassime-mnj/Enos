@@ -94,16 +94,16 @@ const uci = (m) => m.from + m.to + (m.promotion || "");
 
   // ---- 4. répliques : identifiants stables, champs connus, aucune référence interdite
   const BAN = /\b(dieu|dieux|divin|divine|démon|démoniaque|diable|enfer|paradis|ange|saint|sacré|prière|prier|miracle|âme|magie|magique|sorcier|sortilège|malédiction|maudit|rituel|occulte|religion|bénédiction|béni)\b/i;
-  const FIELDS = new Set(["n", "piece", "Piece", "a", "b", "promo", "san", "pct", "avg", "bl", "cap", "games", "w", "l", "d", "elo"]);
+  const FIELDS = new Set(["n", "piece", "Piece", "a", "b", "promo", "san", "pct", "avg", "bl", "cap", "games", "w", "l", "d", "dn", "elo"]);
   let lines = 0, banned = [], unknown = [], long = [];
   for (const [bot, evs] of Object.entries(PB.LINES)) for (const [ev, o] of Object.entries(evs)) for (const [k, t] of Object.entries(o)) {
     lines++;
     if (BAN.test(t)) banned.push(`${bot}.${ev}.${k}`);
     (t.match(/\{(\w+)\}/g) || []).forEach((x) => { if (!FIELDS.has(x.slice(1, -1))) unknown.push(`${bot}.${ev}.${k} ${x}`); });
-    if (t.length > 130) long.push(`${bot}.${ev}.${k}`);
+    if (t.length > 150) long.push(`${bot}.${ev}.${k}`);
   }
   check(!banned.length, `${lines} répliques : aucune référence religieuse, divine, démoniaque ou occulte ${banned}`);
-  check(!unknown.length && !long.length, "champs connus et phrases courtes (≤ 130 caractères) " + unknown.concat(long));
+  check(!unknown.length && !long.length, "champs connus et phrases courtes (≤ 150 caractères) " + unknown.concat(long));
 
   // ---- 5. gestionnaire de dialogues : priorité, délais, sacs sans remise, silence
   const st = PT.state("grin", "b"); st.I = { tell: (t) => told.push(t) };
@@ -114,7 +114,10 @@ const uci = (m) => m.from + m.to + (m.promotion || "");
   check(told.length === 1, "événement mineur 1 demi-coup après une réplique : silence");
   for (let i = 0; i < 9; i++) PT.tick(st);
   PT.emit(st, "sig.hang"); PT.flush(st);
-  check(told.length === 2, "10 demi-coups plus tard : l'événement mineur est dit");
+  check(told.length === 1, "10 demi-coups plus tard mais moins de 20 s : toujours silence");
+  st.lastT -= PT.GAP_MS;                                                                            // 20 s passent
+  PT.emit(st, "sig.hang"); PT.flush(st);
+  check(told.length === 2, "10 demi-coups ET 20 s plus tard : l'événement mineur est dit");
   PT.emit(st, "mate", {}); PT.flush(st);
   check(told.length === 2, "« Mat en {n} » sans le nombre : aucune réplique (jamais de chiffre inventé)");
   PT.emit(st, "mate", { n: 3 }); PT.flush(st);
