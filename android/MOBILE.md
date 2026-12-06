@@ -1076,6 +1076,14 @@ Direction du propriétaire (« REFONTE DES CHESS BOTS ») : abandonner les bots 
 - Le laboratoire (`bots.lab`) ne garde que V.O.I.D. et T.I.K. (et A.P.E.X. / O.M.N.I. dans les Variantes).
 - Vérifié : `t_persona` (section Roster publique, 154 tuiles, laboratoire = V.O.I.D. / T.I.K.), `t_house_bots`, `t_hub`, `t_defis`, `t_cours`.
 
+## 1.156 — Les rencontres entre bots à voix se disent à l'oral
+
+- Demande du propriétaire : « les interactions entre 2 bots qui ont une voix ElevenLabs doivent être à l'oral ». Bots concernés : E.N.O.S. (ENOS3), ETO, G.R.I.N., T.I.T.A.N., E.C.H.O., Mittens, Vinymo & Nasko (leurs deux voix clonées : chaque « Nasko : … — Vinymo : … » est découpé, chacun dit son morceau).
+- **Les 21 rencontres possibles entre ces 7 bots sont écrites** (`PAIRS` de `js/bot_meet.js` : 9 nouvelles — E.N.O.S., ETO, G.R.I.N., T.I.T.A.N., E.C.H.O., Mittens face à Vinymo & Nasko, et G.R.I.N. / T.I.T.A.N. / E.C.H.O. face à Mittens), plus les 7 « miroirs » (un bot contre lui-même, `REG.mirror` / `r_mirror`). Phrases fixes, donc enregistrables ; les vraies personnes restent neutres.
+- **Enregistrement** : `python android/tools/gen_meet_voice.py --dry` puis sans `--dry` (accord du propriétaire) : 76 morceaux, ≈ 4 970 caractères envoyés (dont une reprise de 8 morceaux), 2 443 réellement décomptés (reste 11 968 au 6 décembre 2026), eleven_v4 avec jeu entre crochets, effets de voix du roster (robot de G.R.I.N., métal de T.I.T.A.N., reflet d'E.C.H.O.), −16 LUFS, mono 64 kb/s → `audio/voice/meet/<nom>.js` + index `js/meet_voice_index.js` (« bot|réplique affichée » → morceaux). Relu par transcription (`--check`) : « oe » était lu « euh / ouf » → la voix dit « ouais » (l'écran garde « oe ») ; le reste = homophones (« Essai », « Vinimo »).
+- **Lecture** (`js/meet_voice.js`, `E.meetVoice`) : dans l'accueil des combats (`m_defis.js`), si TOUTES les répliques de la scène sont enregistrées et la voix des bots activée, chacune s'affiche puis est dite, et la suivante attend la fin de la précédente ; musique baissée pendant l'échange (`E.musicDuck`), bavardage coupé (`E.botChat.hush`) ; scène coupée en quittant la partie (`unmountAll`). Sinon (un bot sans voix) : texte seul comme avant.
+- Test `t_meet_voice.py` (196 scènes dites, fichiers décodés, ordre et attente dans un vrai combat, musique, texte seul sans voix, arrêt en quittant) ; `t_persona`, `t_duo`, `t_defis`, `t_botchat` (seul l'échec ancien connu), `bot_meet.test.js`.
+
 ## 1.155 — La musique de G.R.I.N. ne couvre plus sa voix
 
 - Cause : les voix du roster étaient enregistrées bien trop bas (G.R.I.N. et T.I.T.A.N. ≈ −32 LUFS, E.C.H.O. ≈ −26, Mittens ≈ −20) face à la musique de cirque (−14 LUFS, jouée à 50 %).

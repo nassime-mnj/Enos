@@ -335,7 +335,25 @@
           const backLine = enosOpp() && E.enosMem && E.enosMem.takeBack() && window.ENOS_AWAKE_LINES ? (E.enosVoice ? E.enosVoice.pick("aw_back") : "") : "";      // il revient de son absence : un mot, pas son accueil habituel
           // DEUX BOTS FACE À FACE : ils se reconnaissent et se répondent (js/bot_meet.js) au lieu de deux bonjours indépendants ; les Blancs parlent en premier
           const meet = !g.mode.human && !g.teams && !backLine && g.talk.w && g.talk.b && E.botMeet ? E.botMeet.scene(...["w", "b"].map((c) => ({ id: g.pl[c].talk, name: g.pl[c].name, elo: g.pl[c].elo }))) : null;
-          if (meet && meet.length) { let t = 300; meet.forEach(([s2, text]) => { const I = g.talk[s2 ? "b" : "w"]; setTimeout(() => { if (g && tok === g.token && I && I.tell) I.tell(text); }, t); t += 1300 + text.length * 42; });
+          const spk = meet ? meet.map(([s2, text]) => [g.pl[s2 ? "b" : "w"].talk, text]) : [];
+          if (meet && meet.length && E.meetVoice && E.meetVoice.ready(spk)) {         // les deux ont une voix ElevenLabs : l'échange est DIT, chacun attend la fin de l'autre (js/meet_voice.js)
+            if (E.botChat.hush) E.botChat.hush(60000);
+            E.meetVoice.stop(); E.meetVoice.preload(spk);
+            (async () => {
+              if (E.musicDuck) E.musicDuck(true);
+              await E.sleep(300);
+              for (let i = 0; i < meet.length; i++) {
+                if (!g || tok !== g.token) break;
+                const I = g.talk[meet[i][0] ? "b" : "w"], text = meet[i][1];
+                if (I && I.tell) I.tell(text);
+                await E.sleep(350 + Math.min(800, text.length * 12));         // la bulle s'ouvre (points de suspension), puis la voix
+                if (!g || tok !== g.token || !(await E.meetVoice.say(spk[i][0], text))) break;
+                await E.sleep(220);
+              }
+              if (E.musicDuck) E.musicDuck(false);
+              if (E.botChat.hush) E.botChat.hush(800);
+            })();
+          } else if (meet && meet.length) { let t = 300; meet.forEach(([s2, text]) => { const I = g.talk[s2 ? "b" : "w"]; setTimeout(() => { if (g && tok === g.token && I && I.tell) I.tell(text); }, t); t += 1300 + text.length * 42; });
             if (E.botChat.hush) E.botChat.hush(t + 800); }
           else Object.values(g.talk).forEach((I, i) => setTimeout(() => { if (!g || tok !== g.token) return; if (backLine && I.tell && g.pl[I === g.talk.w ? "w" : "b"].talk === "enos") I.tell(backLine); else I.say("greet"); }, 300 + i * 1500));
           next(tok);

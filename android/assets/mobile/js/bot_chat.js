@@ -76,6 +76,7 @@
     if (TR && TR.host) { TR.host.innerHTML = ""; TR.host.hidden = true; }
     ALL = []; TR = null; ply = 0; lastSpoke = -1;
     if (E.duo) E.duo.hush();
+    if (E.meetVoice) E.meetVoice.stop();                               // rencontre entre bots dite à l'oral (js/meet_voice.js) : coupée en quittant la partie
   }
   /** À appeler une fois par demi-coup joué : fait avancer les compteurs anti-bavardage. */
   function tick() { ply++; ALL.forEach((I) => I.gap++); }
