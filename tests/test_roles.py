@@ -90,6 +90,15 @@ class Matrix(Base):
         self.assertEqual(R.capability_for("/api/dev/uninstall-launcher"), "devtools")
         self.assertEqual(R.capability_for("/api/devchat/send"), "devtools")                 # /api/dev ne « déborde » pas sur /api/devchat
 
+    def test_friends_can_use_code_academy(self):
+        """Code Academy (cours, compilation, correcteur de la Piscine) est ouverte au profil Friends : un ami étudiant l'installe pour ça."""
+        self.assertIn("academy", R.FRIENDS_CAPS)
+        for p in ("/api/academy/status", "/api/academy/run", "/api/academy/trace", "/api/academy/vscode", "/api/academy/piscine", "/api/academy/piscine/judge",
+                  "/api/academy/piscine/format", "/api/academy/piscine/pdf", "/api/academy/linux/run"):
+            self.assertEqual(R.capability_for(p), "academy", p)
+            self.assertTrue(R.allowed("friends", p)[0], p)
+        self.assertFalse(R.allowed("friends", "/api/academyx")[0])
+
     def test_ceo_has_everything(self):
         for p in self.ALLOWED_FRIENDS + self.DENIED_FRIENDS + ["/api/receipts/job", "/api/apimon/state"]:
             self.assertTrue(R.allowed("ceo", p)[0], p)
