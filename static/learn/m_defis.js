@@ -352,6 +352,7 @@
           const spk = meet ? meet.map(([s2, text]) => [g.pl[s2 ? "b" : "w"].talk, text]) : [];
           if (meet && meet.length && E.meetVoice && E.meetVoice.ready(spk)) {         // les deux ont une voix ElevenLabs : l'échange est DIT, chacun attend la fin de l'autre (js/meet_voice.js)
             if (E.botChat.hush) E.botChat.hush(60000);
+            g.rivalBusy = true;                                                // la rencontre occupe la scène : aucune rivalité ni réplique du roster par-dessus
             E.meetVoice.stop(); E.meetVoice.preload(spk);
             (async () => {
               if (E.musicDuck) E.musicDuck(true);
@@ -365,10 +366,12 @@
                 await E.sleep(220);
               }
               if (E.musicDuck) E.musicDuck(false);
+              if (g && tok === g.token) g.rivalBusy = false;
               if (E.botChat.hush) E.botChat.hush(800);
             })();
           } else if (meet && meet.length) { let t = 300; meet.forEach(([s2, text]) => { const I = g.talk[s2 ? "b" : "w"]; setTimeout(() => { if (g && tok === g.token && I && I.tell) I.tell(text); }, t); t += 1300 + text.length * 42; });
-            if (E.botChat.hush) E.botChat.hush(t + 800); }
+            if (E.botChat.hush) E.botChat.hush(t + 800);
+            g.rivalBusy = true; setTimeout(() => { if (g && tok === g.token) g.rivalBusy = false; }, t + 300); }
           else Object.values(g.talk).forEach((I, i) => setTimeout(() => { if (!g || tok !== g.token) return; if (backLine && I.tell && g.pl[I === g.talk.w ? "w" : "b"].talk === "enos") I.tell(backLine); else I.say("greet"); }, 300 + i * 1500));
           next(tok);
         })();

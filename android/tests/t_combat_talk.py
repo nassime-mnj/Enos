@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     pg.evaluate("ENOS.settings.set('persona.voice', false); ENOS.settings.set('chess.botvoice', false)")     # bulles seulement : le test vérifie les paroles
     pg.evaluate(A + ".launch('combat', {color: 'w', cw: 'eto', cb: 'grin', arena: 'none'})"); pg.evaluate(A + ".g.paused = true")
     pg.wait_for_selector(".df-vs", state="detached", timeout=15000)
-    pg.wait_for_timeout(500)
+    pg.wait_for_function("!%s.g.rivalBusy" % A, timeout=20000)                     # la rencontre occupe la scène jusqu'à sa fin
     st = pg.evaluate("(() => { const s = %s.g.persona.b; return { combat: s.combat, human: s.human }; })()" % A)
     check(st == {"combat": True, "human": False}, "G.R.I.N. en combat : réactions actives (%s)" % st)
     pg.evaluate("ENOS.botChat.hush(0)")
@@ -44,6 +44,7 @@ with sync_playwright() as pw:
     # E.C.H.O. en combat : rien de l'historique du joueur (ouverture, niveau, finale faible)
     pg.evaluate(A + ".launch('combat', {color: 'w', cw: 'echo', cb: 'titan', arena: 'none'})")
     pg.wait_for_selector(".df-vs", state="detached", timeout=15000)
+    pg.wait_for_function("!%s.g.rivalBusy" % A, timeout=20000)
     pg.evaluate("ENOS.botChat.hush(0)")
     pg.evaluate("""() => { const g = %s.g; ENOS.personaPlay.onMove(g, { color: 'w', san: 'e4', uci: 'e2e4', ew: 0, q: { key: 'book' } }, { persona: { tags: { book: true } } }); }""" % A)
     pg.wait_for_timeout(250)

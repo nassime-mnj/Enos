@@ -1076,6 +1076,14 @@ Direction du propriétaire (« REFONTE DES CHESS BOTS ») : abandonner les bots 
 - Le laboratoire (`bots.lab`) ne garde que V.O.I.D. et T.I.K. (et A.P.E.X. / O.M.N.I. dans les Variantes).
 - Vérifié : `t_persona` (section Roster publique, 154 tuiles, laboratoire = V.O.I.D. / T.I.K.), `t_house_bots`, `t_hub`, `t_defis`, `t_cours`.
 
+## 1.161 — Les bots ne parlent plus l'un sur l'autre
+
+- Signalé par le propriétaire (enregistrement d'écran, E.N.O.S. contre G.R.I.N.) : « Ils écrasent leurs propres paroles ». Cause : dès les premiers coups, un « temps mort » de rivalité partait PENDANT la rencontre d'ouverture (le délai de 12 demi-coups se comptait depuis un point de départ fictif à −99, donc toujours atteint), et rien ne mettait les voix en file : la rencontre et l'échange étaient dits en même temps.
+- **File unique** dans `js/meet_voice.js` : deux répliques de rencontre ou de rivalité ne sont jamais dites ensemble (la seconde attend la fin de la première) ; `E.meetVoice.busy()`. Chaque voix attend aussi la fin des autres (5 s au plus) : réplique ordinaire d'E.N.O.S. / ETO (`bot_chat.js`), du roster (`persona_talk.js`), de rencontre.
+- **La rencontre occupe la scène** (`g.rivalBusy` posé par `m_defis.js` jusqu'à sa dernière réplique, voix ou texte) : ni rivalité ni réplique du roster par-dessus ; `E.botRivals.play` refuse de démarrer tant qu'une scène est en cours.
+- **Temps morts** : pas avant le 12e demi-coup de la partie.
+- Test `t_voice_overlap.py` (vrai combat E.N.O.S. contre G.R.I.N., temps morts forcés : jamais deux voix en même temps ; il échoue sur la 1.160 : 2 voix simultanées, 3 temps morts en 8 coups). `t_rivals`, `t_combat_talk`, `t_meet_voice`, `t_arena`, `t_persona`, `t_duo` passent.
+
 ## 1.160 — La rivalité G.R.I.N. / E.N.O.S. à l'oral
 
 - « Go eleven labs » (accord du propriétaire, sans attendre le renouvellement) : les 31 échanges de rivalité et les 2 nouvelles rencontres E.N.O.S. / G.R.I.N. sont enregistrés (`python android/tools/gen_meet_voice.py`) : 69 morceaux + 3 reprises, voix ENOS3 et G.R.I.N. (effet robot), −16 LUFS → `audio/voice/meet/`, index `js/meet_voice_index.js` (138 répliques dites). Jeu écrit réplique par réplique (`LINE`) : G.R.I.N. éclate de rire quand E.N.O.S. trébuche et devient froid quand c'est lui qui perd ; E.N.O.S. méprisant, moqueur, glacial en défaite.

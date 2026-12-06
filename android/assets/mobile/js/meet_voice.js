@@ -15,7 +15,7 @@
     s.onload = () => res(window.ENOS_MV[n] || ""); s.onerror = () => { delete cache[n]; res(""); };
     document.head.appendChild(s);
   }));
-  let cur = null, gen = 0;
+  let cur = null, gen = 0, chain = Promise.resolve(), pending = 0;
   const names = (bot, text) => IDX()[key(bot) + "|" + text] || null;
   const on = () => !E.settings || E.settings.get("chess.botvoice", true);
   /** joue une source jusqu'au bout (résout true), ou false si elle n'a pas pu être jouée ; garde-fou de 12 s */
@@ -27,26 +27,41 @@
       const p = a.play(); if (p && p.catch) p.catch(() => end(false));
     } catch (e) { res(false); }
   });
+  // une réplique ordinaire d'un bot (bot_chat.js) ou du roster (persona_voice.js) est en cours
+  const otherBusy = () => !!((E.botChat && E.botChat.voiceBusy && E.botChat.voiceBusy()) || (E.personaVoice && E.personaVoice.busy && E.personaVoice.busy()));
+  async function sayNow(bot, text, g0) {
+    const N = names(bot, text); if (!N || !on()) return false;
+    const srcs = await Promise.all(N.map(load));
+    for (let t = 0; t < 50 && otherBusy() && g0 === gen; t++) await E.sleep(100);
+    let any = false;
+    for (let i = 0; i < srcs.length; i++) {
+      if (g0 !== gen) return false;
+      if (!srcs[i]) continue;
+      if (i) await E.sleep(160);                                          // Vinymo & Nasko : petit relais entre les deux voix
+      any = (await playOne(srcs[i])) || any;
+    }
+    return any && g0 === gen;
+  }
   E.meetVoice = {
     has: (bot, text) => !!names(bot, text),
     /** lines : [[idBot, texte], …] -> true si la scène entière est enregistrée et la voix des bots activée */
     ready: (lines) => on() && !!lines.length && lines.every(([b, t]) => !!names(b, t)),
     /** charge à l'avance les morceaux de la scène (la première réplique ne doit pas attendre) */
     preload: (lines) => Promise.all(lines.flatMap(([b, t]) => (names(b, t) || []).map(load))),
-    /** dit la réplique et résout À LA FIN de la voix ; false si rien n'a été joué ou si la scène a été coupée */
-    async say(bot, text) {
-      const N = names(bot, text); if (!N || !on()) return false;
-      const g0 = gen, srcs = await Promise.all(N.map(load));
-      let any = false;
-      for (let i = 0; i < srcs.length; i++) {
-        if (g0 !== gen) return false;
-        if (!srcs[i]) continue;
-        if (i) await E.sleep(160);                                        // Vinymo & Nasko : petit relais entre les deux voix
-        any = (await playOne(srcs[i])) || any;
-      }
-      return any && g0 === gen;
+    /** une réplique de rencontre ou de rivalité est en train d'être dite (ou attend son tour) */
+    busy: () => pending > 0 || !!(cur && !cur.paused && !cur.ended),
+    /**
+     * dit la réplique et résout À LA FIN de la voix ; false si rien n'a été joué ou si la scène a été coupée.
+     * File d'attente unique : deux appels ne jouent JAMAIS en même temps (le second attend la fin du premier), et la voix attend
+     * aussi qu'un bot ait fini sa réplique ordinaire (js/bot_chat.js, js/persona_voice.js ; 5 s au plus).
+     */
+    say(bot, text) {
+      const g0 = gen; pending++;
+      const p = chain.then(() => (g0 === gen ? sayNow(bot, text, g0) : false));
+      chain = p.catch(() => false);
+      return p.finally(() => { pending--; });
     },
     /** coupe la scène en cours (sortie de la partie, nouvelle partie) */
-    stop() { gen++; if (cur) { try { cur.pause(); } catch (e) { /* déjà arrêtée */ } cur = null; } },
+    stop() { gen++; chain = Promise.resolve(); if (cur) { try { cur.pause(); } catch (e) { /* déjà arrêtée */ } cur = null; } },
   };
 })();

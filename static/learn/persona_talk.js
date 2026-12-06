@@ -94,7 +94,7 @@
     if (!c.talk) return;                                                                      // mode silencieux : aucune bulle, aucune voix (les réactions du visage restent)
     if (st.I && st.I.tell) st.I.tell(text);
     if (c.voice && voiced && E.personaVoice) setTimeout(async () => {
-      for (let t = 0; t < 50 && ((E.botChat && E.botChat.voiceBusy && E.botChat.voiceBusy()) || E.personaVoice.busy()); t++) await new Promise((r) => setTimeout(r, 100));   // l'autre bot (ou G.R.I.N. contre T.I.T.A.N.) finit sa phrase : pas de coupure
+      for (let t = 0; t < 50 && ((E.botChat && E.botChat.voiceBusy && E.botChat.voiceBusy()) || E.personaVoice.busy() || (E.meetVoice && E.meetVoice.busy && E.meetVoice.busy())); t++) await new Promise((r) => setTimeout(r, 100));   // l'autre bot (ou G.R.I.N. contre T.I.T.A.N.) finit sa phrase : pas de coupure
       E.personaVoice.play(id, c.vol, text);
     }, 350 + Math.min(800, text.length * 12));
   }

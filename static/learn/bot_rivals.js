@@ -91,8 +91,9 @@
    * ou laissée le temps d'être lue ; le bavardage ordinaire se tait pendant l'échange. -> true si un échange a été lancé.
    */
   function play(g, bot, opp, ev, who) {
+    if (!g || g.rivalBusy) return false;                                              // une scène est en cours (rencontre, autre échange) : on ne parle pas par-dessus
     const ex = pick(bot, opp, ev);
-    if (!ex || !g) return false;
+    if (!ex) return false;
     const tok = g.token, alive = () => !g.token || g.token === tok;
     if (E.botChat && E.botChat.hush) E.botChat.hush(60000);
     g.rivalBusy = true;

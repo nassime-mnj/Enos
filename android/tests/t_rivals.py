@@ -78,6 +78,7 @@ with sync_playwright() as pw:
     # ---- un autre adversaire : pas de rivalité, répliques ordinaires
     pg.evaluate(A + ".launch('combat', {color: 'w', cw: 'eto', cb: 'grin', arena: 'none'})"); pg.evaluate(A + ".g.paused = true")
     pg.wait_for_selector(".df-vs", state="detached", timeout=15000)
+    pg.wait_for_function("!%s.g.rivalBusy" % A, timeout=20000)                     # la rencontre occupe la scène jusqu'à sa fin
     pg.evaluate("(() => { const st = %s.g.persona.b; st.ply = 20; st.last = 0; })()" % A)
     fake(pg, "w", "blunder"); pg.wait_for_timeout(400)
     check("blunder_you" in pg.evaluate("%s.g.persona.b.log.map((x) => x.ev)" % A), "G.R.I.N. contre ETO : réplique ordinaire (pas de rivalité écrite)")

@@ -156,7 +156,7 @@
     return {};
   }
   // deux bots qui parlent dans la même partie (combat) : une voix attend la fin de l'autre (5 s au plus), jamais deux voix l'une sur l'autre
-  const otherBusy = () => !!(E.personaVoice && E.personaVoice.busy && E.personaVoice.busy());
+  const otherBusy = () => !!((E.personaVoice && E.personaVoice.busy && E.personaVoice.busy()) || (E.meetVoice && E.meetVoice.busy && E.meetVoice.busy()));
   async function playVoice(name, id) {
     if (!E.settings.get("chess.botvoice", true)) return;
     for (let t = 0; t < 50 && otherBusy(); t++) await E.sleep(100);

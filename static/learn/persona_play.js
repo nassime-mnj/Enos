@@ -153,8 +153,8 @@
         st.combo.moves = g.moves.slice(st.combo.i, st.combo.i + 9).map((m) => [m.uci, m.san]);
         if (!st.combo.ok) st.combo = null;
       }
-      if (rivalOf(g, st)) {
-        if (!(st.rivalBuf || []).length && !st.buf.length && (g.rivalIdle || 0) < 3 && st.ply - Math.max(st.last, st.rivalLast == null ? -99 : st.rivalLast) >= 12 && Math.random() < 0.3) { g.rivalIdle = (g.rivalIdle || 0) + 1; emit(g, st, "idle"); }
+      if (rivalOf(g, st)) {       // temps mort : jamais pendant la rencontre ni un autre échange, et pas avant le 12e demi-coup (la rencontre vient d'avoir lieu)
+        if (!g.rivalBusy && !(st.rivalBuf || []).length && !st.buf.length && (g.rivalIdle || 0) < 3 && st.ply - Math.max(st.last, st.rivalLast == null ? 0 : st.rivalLast, 0) >= 12 && Math.random() < 0.3) { g.rivalIdle = (g.rivalIdle || 0) + 1; emit(g, st, "idle"); }
         rivalFlush(g, st);
       }
     }
