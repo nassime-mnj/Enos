@@ -101,6 +101,12 @@
       const tt = (p) => (E.botChat && p && p.elo ? E.botChat.titleOf(p.elo, p.title) : "");
       const tbadge = (p) => (E.botChat ? E.botChat.badge(tt(p)) : "");
       const FIGHT_NAMES = { ...Object.fromEntries((E.aiBots ? E.aiBots.ids : []).map((id) => [id, E.aiBots.def[id].name])), ...Object.fromEntries(RB.map((b) => [b.id, b.name])), nasko: "Nasko", penoire: "Nasko (pénoire)", vinasko: "Vinymo & Nasko", lelex: "Lelex", ghorghor: "GhorGhor", naskurieux: "Naskurieux", naskolit: "Naskolit", jester: "Le Jester", eto: "ETO", enos: "E.N.O.S.", stockfish: "Stockfish" };
+      // ARÈNES des combats de bots : un personnage a la sienne (thème + musique). Deux combattants qui en ont chacun une : le joueur choisit (feuille du combat).
+      const ARENA_NAME = { enos: "Arène E.N.O.S.", eto: "Arène ETO", grin: "Arène G.R.I.N." };
+      const ARENAS = [["auto", "Automatique (celle d'un combattant)"], ["enos", "Arène E.N.O.S. · HUD rouge + son thème"], ["eto", "Arène ETO · ciel blanc et azur + son thème"],
+        ["grin", "Arène G.R.I.N. · cirque + sa musique"], ["none", "Sans arène (plateau classique, sans musique)"]];
+      /** arène retenue : celle choisie, sinon (auto) celle des Blancs, puis celle des Noirs ; "" = aucune */
+      const arenaOf = (o) => (o.arena === "none" ? "" : ARENA_NAME[o.arena] ? o.arena : [o.cw, o.cb].find((k) => ARENA_NAME[k]) || "");
       const PRESETS = [["nasko", "penoire", "Nasko vs Pénoire"], ["lelex", "eto", "Lelex vs ETO"], ["penoire", "eto", "Pénoire vs ETO"], ["lelex", "penoire", "Lelex vs Pénoire"], ["nasko", "lelex", "Nasko vs Lelex"],
         ["penoire", "enos", "Pénoire vs E.N.O.S."], ["naskurieux", "penoire", "Naskurieux vs Pénoire"], ["naskolit", "penoire", "Naskolit vs Pénoire"], ["jester", "eto", "Le Jester vs ETO"], ["jester", "naskolit", "Le Jester vs Naskolit"], ["ghorghor", "eto", "GhorGhor vs ETO"], ["ghorghor", "nasko", "GhorGhor vs Nasko"], ["nasko", "nasko", "Nasko vs Nasko"], ["penoire", "penoire", "Pénoire vs Pénoire"], ["eto", "stockfish", "ETO vs Stockfish 19"]];
 
@@ -210,7 +216,9 @@
           const opt = (v) => Object.entries({ ...FIGHT_NAMES, ...LABN }).map(([k, n]) => `<option value="${k}" ${k === v ? "selected" : ""}>${n}</option>`).join(""), last = E.settings.get("defi.combat", ["nasko", "penoire"]);
           body = `<p class="muted" style="margin-bottom:10px;line-height:1.5">Spectacle : choisis les deux combattants, ils se parlent pendant la partie (chat), s'affrontent à fond et la partie est <b>enregistrée</b> pour le replay.</p>
             <div class="df-presets">${PRESETS.map((p, i) => `<button data-p="${i}">${p[2]}</button>`).join("")}</div>
-            <div class="df-pick"><label>Blancs<select id="su-cw" class="sel">${opt(last[0])}</select></label><label>Noirs<select id="su-cb" class="sel">${opt(last[1])}</select></label></div>`;
+            <div class="df-pick"><label>Blancs<select id="su-cw" class="sel">${opt(last[0])}</select></label><label>Noirs<select id="su-cb" class="sel">${opt(last[1])}</select></label></div>
+            <label class="fld" style="margin-top:12px">Arène</label><select id="su-ar" class="sel">${ARENAS.map(([v, n]) => `<option value="${v}" ${v === E.settings.get("defi.arena", "auto") ? "selected" : ""}>${n}</option>`).join("")}</select>
+            <p class="muted" id="su-arh" style="font-size:12px;margin-top:6px;line-height:1.4"></p>`;
         }
         else if (id === "teams") {
           const lastT = E.settings.get("defi.team", { f: 0, t1: ["h:Toi", "nasko", "lelex", "eto"], t2: ["enos", "penoire", "naskolit", "lelex"] });
@@ -246,17 +254,22 @@
           if (s.querySelector("#su-elo")) { elo = +s.querySelector("#su-elo").value; E.settings.set("defi.elo", elo); }
           if (s.querySelector("#su-boss")) boss = s.querySelector("#su-boss").value;
           let cw, cb;
-          if (s.querySelector("#su-cw")) { cw = s.querySelector("#su-cw").value; cb = s.querySelector("#su-cb").value; E.settings.set("defi.combat", [cw, cb]); }
+          let arena; if (s.querySelector("#su-cw")) { cw = s.querySelector("#su-cw").value; cb = s.querySelector("#su-cb").value; E.settings.set("defi.combat", [cw, cb]); arena = s.querySelector("#su-ar").value; E.settings.set("defi.arena", arena); }
           const c = color === "r" ? (Math.random() < 0.5 ? "w" : "b") : color;
           let t1, t2; if (id === "teams") { const pk = (n) => [...s.querySelectorAll("select[data-t='" + n + "']")].map((x) => x.value); t1 = pk(1); t2 = pk(2); E.settings.set("defi.team", { f: +s.querySelector("#su-tf").value, t1, t2 }); }
           const tc = s.querySelector("#su-tc") ? s.querySelector("#su-tc").value : "none"; E.settings.set("defi.tc", tc);
-          launch(id, { color: c, elo, pow, boss, cw, cb, t1, t2, tc });
+          launch(id, { color: c, elo, pow, boss, cw, cb, t1, t2, tc, arena });
         } }, { label: "ANNULER" }] });
         if (teamWire) teamWire(s);
         if (E.personaPlay && E.personaPlay.has(id)) E.personaPlay.wire(s, id);
         const seg = s.querySelector("#su-col");
         if (seg) seg.querySelectorAll("button").forEach((b) => (b.onclick = () => { color = b.dataset.c; seg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); }));
-        s.querySelectorAll(".df-presets button").forEach((b) => (b.onclick = () => { const p = PRESETS[+b.dataset.p]; s.querySelector("#su-cw").value = p[0]; s.querySelector("#su-cb").value = p[1]; E.vibrate(8); }));
+        // arène du combat : dit laquelle sera prise en « Automatique », et prévient quand les deux combattants ont la leur
+        const arHint = () => { const h = s.querySelector("#su-arh"); if (!h) return; const cw = s.querySelector("#su-cw").value, cb = s.querySelector("#su-cb").value, v = s.querySelector("#su-ar").value;
+          const own = [cw, cb].filter((k, i, a) => ARENA_NAME[k] && a.indexOf(k) === i), pick = arenaOf({ arena: v, cw, cb });
+          h.textContent = (pick ? "→ " + ARENA_NAME[pick] : "→ Aucune arène : plateau classique, sans musique") + (v === "auto" && own.length > 1 ? " (Blancs). Les deux ont leur arène : choisis celle du combat ci-dessus." : v === "auto" ? "." : ""); };
+        ["#su-cw", "#su-cb", "#su-ar"].forEach((q) => { const el = s.querySelector(q); if (el) el.addEventListener("change", arHint); }); arHint();
+        s.querySelectorAll(".df-presets button").forEach((b) => (b.onclick = () => { const p = PRESETS[+b.dataset.p]; s.querySelector("#su-cw").value = p[0]; s.querySelector("#su-cb").value = p[1]; arHint(); E.vibrate(8); }));
         const pw = s.querySelector("#su-pw");
         if (pw) { const u = () => { pow = +pw.value; s.querySelector("#su-pe").textContent = B.powerToElo(pow) + " Elo"; }; pw.oninput = u; u(); }
       }
@@ -328,6 +341,7 @@
         chatSetup();
         buttons(); paint();
         if (enosOpp()) enosMode(true); else if (etoOpp()) etoMode(true); else if (grinOpp()) grinMode(true);
+        else if (id === "combat") { g.arena = arenaOf(o); if (g.arena) ({ enos: enosMode, eto: etoMode, grin: grinMode })[g.arena](true, true); }   // combat de bots : l'arène choisie (spectateur)
         const tok = g.token;
         (async () => {
           if (id === "combat") await vsIntro(tok);                       // écran « VS » : les deux combattants entrent
@@ -928,10 +942,10 @@
       E.enosModeOff = () => enosMode(false); E.enosMode = enosMode;
       // ---- THÈME ETO : application blanche, rayons azur, ciel nuageux (css/enos_theme.css), son thème musical, et sa PENSÉE visible (js/eto_mind.js)
       const etoOpp = () => !!(g && g.mode && g.mode.human && ["w", "b"].some((c) => g.pl[c] && g.pl[c].talk === "eto"));
-      function etoMode(on) {
+      function etoMode(on, arena) {
         const H = document.documentElement;
         if (on) { if (!H.classList.contains("etotheme")) { H.classList.add("etotheme", "et-enter"); setTimeout(() => H.classList.remove("et-enter"), 1700); }
-          fish(false); clearTimeout(musT); musT = setTimeout(() => fish(true, "audio/eto/ost.mp3"), 250); if (E.etoMind) E.etoMind.mount($("#df-botchat")); }
+          fish(false); clearTimeout(musT); musT = setTimeout(() => fish(true, "audio/eto/ost.mp3"), 250); if (E.etoMind && !arena) E.etoMind.mount($("#df-botchat")); }
         else { clearTimeout(musT); H.classList.remove("etotheme"); if (E.etoMind) E.etoMind.unmount(); }
       }
       E.etoModeOff = () => etoMode(false);

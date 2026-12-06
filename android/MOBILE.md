@@ -1076,6 +1076,14 @@ Direction du propriétaire (« REFONTE DES CHESS BOTS ») : abandonner les bots 
 - Le laboratoire (`bots.lab`) ne garde que V.O.I.D. et T.I.K. (et A.P.E.X. / O.M.N.I. dans les Variantes).
 - Vérifié : `t_persona` (section Roster publique, 154 tuiles, laboratoire = V.O.I.D. / T.I.K.), `t_house_bots`, `t_hub`, `t_defis`, `t_cours`.
 
+## 1.157 — Combat de bots : on choisit l'arène
+
+- Demande du propriétaire : quand deux bots qui ont chacun leur arène (E.N.O.S., ETO, G.R.I.N.) se battent, on ne savait pas laquelle prendre — en fait, aucun combat de bots n'avait d'arène (thème et musique n'existaient que face à un joueur).
+- **Feuille « Combat de bots » : choix « Arène »** (`ARENAS`, `arenaOf` dans `js/m_defis.js`) : Automatique (celle des Blancs, sinon celle des Noirs), Arène E.N.O.S. (HUD rouge + son thème), Arène ETO (ciel blanc et azur + son thème), Arène G.R.I.N. (sa musique de cirque), Sans arène. Une ligne sous le choix dit l'arène retenue et prévient quand les deux combattants ont la leur. Choix mémorisé (`defi.arena`).
+- L'arène s'applique même si son propriétaire ne joue pas (ex. Nasko contre Lelex dans l'arène de G.R.I.N.). En spectateur, l'arène ETO n'affiche pas la « pensée d'ETO » sur un autre bot (`etoMode(on, arena)`). Musique baissée pendant les répliques et rencontres à l'oral, comme en partie.
+- Face à un joueur, rien ne change : l'arène est celle de l'adversaire.
+- Test `t_arena.py` (choix et annonce, 8 combinaisons, mémorisation, partie contre E.N.O.S. inchangée) ; `t_meet_voice`, `t_persona`, `t_defis`, `t_house_bots`, `t_botchat` (seul l'échec ancien connu).
+
 ## 1.156 — Les rencontres entre bots à voix se disent à l'oral
 
 - Demande du propriétaire : « les interactions entre 2 bots qui ont une voix ElevenLabs doivent être à l'oral ». Bots concernés : E.N.O.S. (ENOS3), ETO, G.R.I.N., T.I.T.A.N., E.C.H.O., Mittens, Vinymo & Nasko (leurs deux voix clonées : chaque « Nasko : … — Vinymo : … » est découpé, chacun dit son morceau).

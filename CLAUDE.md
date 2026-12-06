@@ -42,7 +42,7 @@ Réponds et rédige en **français** (interface, commentaires, rapports). Livre 
 - **Mode Gambling** (1.146) : `js/m_gamble.js` (+ `E.gambleRules`, logique pure), `css/gamble.css`, test `t_gamble.py` ; musique LUXURY `audio/gamble/luxury.mp3`.
 - **Drawfish** (4000 Elo, cherche la nulle) : `drawMove` dans `js/m_defis.js`, fiche `drawfish` dans `js/ai_bots.js`.
 - Bot Raph (800 → 1200 → E.N.O.S. prend le relais) : `raphCheck`/`raphTakeover` dans `js/m_defis.js`.
-- Thèmes de partie : E.N.O.S. (HUD rouge + OST) et ETO (blanc, bleu cyan ciel, nuages + OST) : `css/enos_theme.css`, `enosMode`/`etoMode` dans `js/m_defis.js` ; pensée d'ETO + « Pourquoi ? » sur les gaffes : `js/eto_mind.js`.
+- Thèmes de partie : E.N.O.S. (HUD rouge + OST) et ETO (blanc, bleu cyan ciel, nuages + OST) : `css/enos_theme.css`, `enosMode`/`etoMode` dans `js/m_defis.js` ; **combats de bots (1.157) : choix de l'arène** dans la feuille du combat (Automatique = celle des Blancs puis des Noirs, E.N.O.S., ETO, G.R.I.N., aucune ; `ARENAS` / `arenaOf`, réglage `defi.arena`, test `t_arena.py`) ; pensée d'ETO + « Pourquoi ? » sur les gaffes : `js/eto_mind.js`.
 - Chess Edit : rendu cinéma (profondeur de champ, projecteur, étalonnage) dans `js/chess_edit_gl.js` / `js/chess_edit_render.js`.
 - MultiEdit (rendu hors ligne 4K, série sauvegardée en IndexedDB, montage en arrière-plan) : `js/multiedit_render.js`, `js/m_multiedit.js`.
 
