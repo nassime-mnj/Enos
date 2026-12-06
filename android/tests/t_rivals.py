@@ -36,6 +36,9 @@ with sync_playwright() as pw:
     check(not probs, "%d échanges de rivalité bien écrits : %s" % (n, probs[:3]))
     check(set(R["grin|enos"]) >= {"sac", "trap_hit", "trap_dodged", "blunder_you", "blunder_me", "brilliant_you", "brilliant_me", "reversal_up", "reversal_down", "endgame", "idle", "end.win", "end.loss", "end.draw"},
           "G.R.I.N. / E.N.O.S. : un échange pour chaque fait de la partie + temps morts")
+    # ---- voix : chaque échange est enregistré (gen_meet_voice.py), donc dit à l'oral en combat
+    miss = pg.evaluate("Object.entries(ENOS.botRivals.RIVALS).flatMap(([k, evs]) => Object.entries(evs).flatMap(([ev, vs]) => vs.filter((v) => !v.every(([b, t]) => ENOS.meetVoice.has(b, t))).map(() => k + ' ' + ev)))")
+    check(not miss, "tous les échanges de rivalité ont leur voix : manquants %s" % miss[:4])
     # ---- en combat : la gaffe d'E.N.O.S. -> échange de rivalité, pas la réplique ordinaire
     pg.evaluate("ENOS.settings.set('persona.voice', false); ENOS.settings.set('chess.botvoice', false)")
     pg.evaluate(A + ".launch('combat', {color: 'w', cw: 'enos', cb: 'grin', arena: 'none'})")

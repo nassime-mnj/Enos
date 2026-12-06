@@ -1076,6 +1076,13 @@ Direction du propriétaire (« REFONTE DES CHESS BOTS ») : abandonner les bots 
 - Le laboratoire (`bots.lab`) ne garde que V.O.I.D. et T.I.K. (et A.P.E.X. / O.M.N.I. dans les Variantes).
 - Vérifié : `t_persona` (section Roster publique, 154 tuiles, laboratoire = V.O.I.D. / T.I.K.), `t_house_bots`, `t_hub`, `t_defis`, `t_cours`.
 
+## 1.160 — La rivalité G.R.I.N. / E.N.O.S. à l'oral
+
+- « Go eleven labs » (accord du propriétaire, sans attendre le renouvellement) : les 31 échanges de rivalité et les 2 nouvelles rencontres E.N.O.S. / G.R.I.N. sont enregistrés (`python android/tools/gen_meet_voice.py`) : 69 morceaux + 3 reprises, voix ENOS3 et G.R.I.N. (effet robot), −16 LUFS → `audio/voice/meet/`, index `js/meet_voice_index.js` (138 répliques dites). Jeu écrit réplique par réplique (`LINE`) : G.R.I.N. éclate de rire quand E.N.O.S. trébuche et devient froid quand c'est lui qui perd ; E.N.O.S. méprisant, moqueur, glacial en défaite.
+- Relu par transcription (`--check`) : 3 reprises (« Profite » dit deux fois, « Ah » doublé, nom d'E.N.O.S. couvert par le rire) ; restent des homophones (« Notez », « Nul », « Matt ») et le « É » d'E.N.O.S. un peu mangé par l'effet robot de G.R.I.N.
+- ElevenLabs : 11 968 → 9 206 caractères (2 762 décomptés pour ≈ 5 170 envoyés) ; renouvellement le 25 décembre 2026.
+- En combat, chaque échange est dit, chacun attend la fin de l'autre, musique baissée (lecteur `js/bot_rivals.js` + `js/meet_voice.js`). Tests `t_rivals.py` (tous les échanges ont leur voix), `t_meet_voice.py` (145 morceaux), `t_combat_talk.py`.
+
 ## 1.159 — Rivalité G.R.I.N. / E.N.O.S. : ils se chambrent en combat
 
 - Demande du propriétaire : des répliques UNIQUES entre deux bots, qui se « rage-bait » l'un l'autre (satire de leur façon de parler), en commençant par G.R.I.N. et E.N.O.S. (« fais-toi plaisir »).

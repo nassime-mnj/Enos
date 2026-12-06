@@ -27,6 +27,24 @@ window.ENOS_MEET_VOICE = {
 "enos|Assez pour perdre. Joue.":[
 "b25cc65bb2"
 ],
+"enos|Le clown. Il y a plus de logique dans une machine à pop-corn.":[
+"2ae8622f0f"
+],
+"grin|Ha ! Et plus de fantaisie dans une facture d'électricité que chez toi.":[
+"890e08c414"
+],
+"enos|Ma facture gagne. Comme moi.":[
+"adbd2527fa"
+],
+"grin|E.N.O.S. ! L'IA qui ne pardonne rien ! Même pas un petit sourire pour ton public ?":[
+"30f5e2075d"
+],
+"enos|Mon public, c'est l'évaluation. Elle ne rit pas non plus.":[
+"cc10551d92"
+],
+"grin|Formidable. Un spectacle pour personne.":[
+"27b003b240"
+],
 "enos|T.I.T.A.N. Un mur. Les murs finissent par tomber.":[
 "6659ea06ca"
 ],
@@ -213,5 +231,194 @@ window.ENOS_MEET_VOICE = {
 ],
 "vinasko|Vinymo : oe, que les meilleurs gagnent.":[
 "6c40abdc67"
+],
+"grin|Tiens, E.N.O.S. Une pièce gratuite. Fais tourner tes petits tableaux.":[
+"2bd39513bd"
+],
+"enos|Déjà calculé. Garde ton cadeau, il pue le plastique.":[
+"a99ff022d6"
+],
+"grin|Prends-la ! Allez ! Même une IA a le droit de s'amuser une fois.":[
+"a476432640"
+],
+"enos|Je ne m'amuse pas. Je te démonte.":[
+"fa69ef57d5"
+],
+"grin|OUI ! Le grand E.N.O.S. a mordu ! Quelqu'un filme ?":[
+"f296ec5040"
+],
+"enos|Profite. C'est le seul bon moment de ta soirée.":[
+"4c51144d87"
+],
+"grin|Ha ! L'IA qui ne pardonne rien vient de se faire avoir par un clown !":[
+"3fc0dbc64f"
+],
+"enos|Un écart. Tu en feras un poster.":[
+"2a43dca85f"
+],
+"grin|Tu ne prends pas ? T'es vraiment nul en fête foraine.":[
+"2d2520f5be"
+],
+"enos|Ton appât, on le voit depuis l'espace.":[
+"6fab526031"
+],
+"grin|Oh, monsieur se méfie. Monsieur a peur d'un ballon.":[
+"4470e4310d"
+],
+"enos|Je n'ai pas peur. Je trie les déchets.":[
+"5520674f9e"
+],
+"grin|Ha ! Ha ha ! E.N.O.S. vient de gaffer ! Rembobinez, je veux le revoir !":[
+"7da3b7c90e"
+],
+"enos|Mauvaise évaluation. Ça arrive. Pas souvent.":[
+"80e26799a5"
+],
+"grin|C'est ce que disent tous les volontaires.":[
+"e6cf162018"
+],
+"grin|Oh, attends. C'était voulu ? Dis-moi que c'était voulu.":[
+"ad4484961f"
+],
+"enos|Tais-toi et joue.":[
+"c15ab66288"
+],
+"enos|Le clown a glissé sur sa propre peau de banane.":[
+"36382dd310"
+],
+"grin|… On ne rit pas. Personne. Ne. Rit.":[
+"eaff0ae575"
+],
+"enos|Ça, c'est ton numéro ? Même le public est parti.":[
+"c14801a498"
+],
+"grin|… Le public n'a rien vu. Le public est poli.":[
+"f64676eb71"
+],
+"enos|Regarde bien ce coup. Note-le dans ton carnet de blagues.":[
+"2e100bc325"
+],
+"grin|Noté. Rubrique : numéros que personne n'applaudit.":[
+"28a8ff9774"
+],
+"enos|Voilà à quoi ressemble un vrai coup. Prends des notes.":[
+"f1be4fa2bb"
+],
+"grin|… Je retire mon sourire. Pour l'instant.":[
+"84cbbc5a84"
+],
+"grin|Applaudissements, s'il vous plaît ! Ah non, lui, il ne sait pas applaudir.":[
+"beb157bb7f"
+],
+"enos|Je n'applaudis pas. J'archive.":[
+"bfdcce6870"
+],
+"grin|Tu l'avais vu venir, celui-là, monsieur le super calculateur ?":[
+"81fcf19a24"
+],
+"enos|Je l'ai vu. Je l'ai juste trouvé bruyant.":[
+"005ca808e6"
+],
+"grin|Oh ? Tes calculs fument un peu, là. Tu veux un ventilateur ?":[
+"86b57bffbf"
+],
+"enos|Ils chauffent. Pour toi.":[
+"fa0be1c348"
+],
+"grin|La roue tourne, mon grand ! Enfin, la mienne.":[
+"ff3c66c1ba"
+],
+"enos|Elle tournera encore. Dans le mauvais sens.":[
+"49b40b36b9"
+],
+"enos|L'évaluation a parlé. Ton spectacle est annulé.":[
+"95f1fa4d3d"
+],
+"grin|Un spectacle annulé, c'est le plus mémorable.":[
+"4968ae3969"
+],
+"enos|Ah. Le clown ne rit plus.":[
+"86d36e57d0"
+],
+"grin|… Je recharge.":[
+"fdbf320fe0"
+],
+"grin|Plus que nous deux. Une petite blague pour détendre ta carte mère ?":[
+"9194c128be"
+],
+"enos|Ma carte mère va très bien. C'est ton ressort qui grince.":[
+"1339c42a6c"
+],
+"enos|Finale. Plus de décor. Plus de ballons. Juste toi et tes erreurs.":[
+"4996a0b4c7"
+],
+"grin|Et toi et ta personnalité de tableur. Quel duo !":[
+"18f408d642"
+],
+"grin|Dis-moi, E.N.O.S. : tu souris parfois, ou c'est une option payante ?":[
+"a1febf510c"
+],
+"enos|C'est une option que tu n'as pas les moyens de voir.":[
+"9de519dedc"
+],
+"enos|Ton rire, c'est un enregistrement ? On dirait une boucle de fête foraine.":[
+"df8e162c13"
+],
+"grin|Vintage, mon cher. Comme ta personnalité.":[
+"1b490312d0"
+],
+"grin|Tu sais ce qui est plus froid que toi ? Rien. J'ai cherché partout.":[
+"89886130ca"
+],
+"enos|Cherche plutôt un bon coup. Ça te changera.":[
+"8a9b115460"
+],
+"enos|Ton nez rouge, c'est une diode ou un appel au secours ?":[
+"f564caa427"
+],
+"grin|Les deux ! Comme ton fond d'écran.":[
+"bd8704fb05"
+],
+"grin|Tu parles toujours comme une notice de grille-pain ?":[
+"c98bf848f2"
+],
+"enos|Le grille-pain gagne plus de parties que toi.":[
+"5741c91898"
+],
+"enos|Moi, je calcule des variantes entières. Toi, tu calcules quoi ? Tes applaudissements ?":[
+"c4cba63164"
+],
+"grin|Exactement ! Et j'en ai beaucoup plus que toi.":[
+"bc5858c336"
+],
+"grin|Mesdames et messieurs : E.N.O.S. vient de perdre contre un clown. Je répète. Contre un CLOWN.":[
+"52b28f1b74"
+],
+"enos|… Revanche. Maintenant.":[
+"77ac70e11d"
+],
+"grin|Ne fais pas cette tête. Ah, pardon. Tu n'en as pas.":[
+"02315e2257"
+],
+"enos|Anomalie notée. Elle sera corrigée.":[
+"979ec9f7bc"
+],
+"enos|Rideau, le clown. Range tes ballons.":[
+"ddd4a3e68e"
+],
+"grin|Tu as gagné la partie. Pas le public.":[
+"9c6d29a18e"
+],
+"enos|Mat. Tu peux remonter ton ressort et rentrer chez toi.":[
+"baf68b9151"
+],
+"grin|… Rideau. Mais je reviens. Je reviens toujours.":[
+"f49c26e41d"
+],
+"grin|Nulle ! Le pire final possible : personne ne rit, personne ne pleure.":[
+"319a7e4175"
+],
+"enos|Toi, tu ne fais rire personne de toute façon.":[
+"b6bc376e8e"
 ]
 };

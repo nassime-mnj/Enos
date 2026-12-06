@@ -26,7 +26,7 @@ with sync_playwright() as pw:
           "un bot sans voix (Magnus) : la rencontre reste en texte")
     # ---- les fichiers se chargent (script base64, CSP sans fetch) et sont de vrais mp3 lisibles
     n = ev("Object.values(window.ENOS_MEET_VOICE).flat().length")
-    srcs = ev("""async () => { const L = Object.entries(window.ENOS_MEET_VOICE).slice(0, 69).map(([k]) => { const i = k.indexOf('|'); return [k.slice(0, i), k.slice(i + 1)]; });
+    srcs = ev("""async () => { const L = Object.entries(window.ENOS_MEET_VOICE).map(([k]) => { const i = k.indexOf('|'); return [k.slice(0, i), k.slice(i + 1)]; });
         await ENOS.meetVoice.preload(L); return Object.values(window.ENOS_MV || {}).map((s) => s.slice(0, 23) + ':' + s.length); }""")
     check(len(srcs) >= n - 2 and all(s.startswith("data:audio/mpeg;base64,") for s in srcs), "%d morceaux chargés en data URI (index : %d)" % (len(srcs), n))
     dur = ev("""() => new Promise((res) => { const a = new Audio(Object.values(window.ENOS_MV)[0]); a.onloadedmetadata = () => res(a.duration); a.onerror = () => res(-1); })""")
