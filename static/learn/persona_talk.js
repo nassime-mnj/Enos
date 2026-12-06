@@ -116,7 +116,7 @@
     if (!els.length) return;
     clearTimeout(st.moodT1); clearTimeout(st.moodT2);
     const set = (m) => els.forEach((el) => { el.dataset.mood = m; });
-    set(M[0]); sound(st.id, M[0]);
+    set(M[0]); sound(st.id, M[0]); if (PT.onMood) try { PT.onMood(st.id, M[0], M[1]); } catch (e) { /* musique facultative */ }
     st.moodT1 = setTimeout(() => { if (M[2]) { set(M[2]); st.moodT2 = setTimeout(() => set(""), M[3]); } else set(""); }, M[1]);
   }
   PT.mood = (st, ev) => mood(st, ev);

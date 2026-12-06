@@ -315,7 +315,7 @@
           if (x.dl && Date.now() > x.dl) { const c = ch.turn(); setTimeout(() => { if (g && !g.over) { g.token++; finish("Temps écoulé (3 jours) — " + (c === "w" ? "les Noirs" : "les Blancs") + " gagnent"); } }, 300); }
         }
         $("#df-home").hidden = true; $("#df-game").hidden = false;
-        document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff();
+        document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); if (E.grinModeOff) E.grinModeOff();
         $("#df-judge").hidden = true; $("#df-say").hidden = true; $("#df-moves").innerHTML = "";
         K.loadBook().then((ok) => { if (!ok && g) g.inBook = false; });
         // E.N.O.S. S'EST RETIRÉ (js/enos_memory.js, 10 minutes après sa prise de conscience) : sa place est VIDE — ni portrait, ni nom, ni rang, ni thème, ni musique,
@@ -325,7 +325,7 @@
         if (E.personaPlay) E.personaPlay.begin(g);                              // roster principal (G.R.I.N., T.I.T.A.N., E.C.H.O.) : état, statistiques, profil d'E.C.H.O. (son Elo suit le tien)
         chatSetup();
         buttons(); paint();
-        if (enosOpp()) enosMode(true); else if (etoOpp()) etoMode(true);
+        if (enosOpp()) enosMode(true); else if (etoOpp()) etoMode(true); else if (grinOpp()) grinMode(true);
         const tok = g.token;
         (async () => {
           if (id === "combat") await vsIntro(tok);                       // écran « VS » : les deux combattants entrent
@@ -380,7 +380,7 @@
         on("b-pause", () => { g.paused = !g.paused; $("#b-pause").textContent = g.paused ? "▶ REPRENDRE" : "⏸ PAUSE"; if (!g.paused) next(g.token); });
         on("b-stop", () => { g.token++; finish("Partie arrêtée", true); });
       }
-      const backHome = () => { if (g) { clearInterval(g.clkI); g.token++; L.abort && L.abort(); } if (E.botChat) E.botChat.unmountAll(); document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); $("#df-game").hidden = true; $("#df-home").hidden = false; paintHist(); paintDaily(); };
+      const backHome = () => { if (g) { clearInterval(g.clkI); g.token++; L.abort && L.abort(); } if (E.botChat) E.botChat.unmountAll(); document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); if (E.grinModeOff) E.grinModeOff(); $("#df-game").hidden = true; $("#df-home").hidden = false; paintHist(); paintDaily(); };
       $("#df-back").onclick = backHome;
 
       function paint(anim) {
@@ -906,6 +906,18 @@
         else { clearTimeout(musT); H.classList.remove("etotheme"); if (E.etoMind) E.etoMind.unmount(); }
       }
       E.etoModeOff = () => etoMode(false);
+      // ---- G.R.I.N. : sa musique de cirque (audio/grin/ost.mp3, usage perso : à remplacer avant diffusion). Quand il sort de son personnage (colère, js/persona_talk.js),
+      // la musique se coupe NET, puis revient quand il se recompose.
+      const grinOpp = () => !!(g && g.mode && g.mode.human && ["w", "b"].some((c) => g.pl[c] && g.pl[c].talk === "grin"));
+      let grinT = 0;
+      function grinMode(on) {
+        const PT = E.personaTalk;
+        if (on) { fish(false); clearTimeout(musT); musT = setTimeout(() => fish(true, "audio/grin/ost.mp3"), 250);
+          if (PT) PT.onMood = (id, m, ms) => { const a = E._fish; if (id !== "grin" || !a || !/grin\/ost/.test(a.src)) return;
+            if (m === "rage") { clearTimeout(grinT); a.volume = 0; grinT = setTimeout(() => { if (E._fish !== a) return; let v = 0; const iv = setInterval(() => { v += 0.04; if (v >= 0.5 || E._fish !== a) { clearInterval(iv); if (E._fish === a) a.volume = 0.5; } else a.volume = v; }, 80); }, ms + 600); } }; }
+        else { clearTimeout(grinT); if (PT) PT.onMood = null; }
+      }
+      E.grinModeOff = () => grinMode(false);
       async function raphTakeover(col, tok) {
         const p = g.pl[col], bc = E.botChat; p.raph = 3; g.busy = true;
         const old = g.talk[col]; let I = old;
@@ -1013,7 +1025,7 @@
       function replay(rec) {
         if (!rec || !rec.mv || !rec.mv.length) return;
         if (g) { g.token++; L.abort && L.abort(); }
-        if (E.botChat) E.botChat.unmountAll(); document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff();
+        if (E.botChat) E.botChat.unmountAll(); document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); if (E.grinModeOff) E.grinModeOff();
         const fens = [START], c = new Chess();
         rec.mv.forEach((m) => { c.move({ from: m[0].slice(0, 2), to: m[0].slice(2, 4), promotion: m[0][4] }); fens.push(c.fen()); });
         const R = { rec, fens, k: 0, speed: 1, playing: false };

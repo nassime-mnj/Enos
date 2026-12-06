@@ -108,6 +108,8 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(200)
     rg = ev("(() => { const el = document.querySelector('#df-botchat .pv-grin'), led = el.querySelector('.pv-led'); return [el.dataset.mood, getComputedStyle(led).filter, getComputedStyle(el, '::after').backgroundImage, getComputedStyle(el.querySelector('img')).filter]; })()")
     check(rg[0] == "rage" and "brightness(2.6)" in rg[1] and "radial-gradient" in rg[2] and "brightness(0.62)" in rg[3], "G.R.I.N. furieux : œil rouge saturé + halo, visage assombri (%s)" % rg[0])
+    mus = ev("[E => E._fish ? E._fish.src : '', E => E._fish ? E._fish.volume : -1].map((f) => f(ENOS))")
+    check("audio/grin/ost.mp3" in mus[0] and mus[1] == 0, "musique de cirque de G.R.I.N. : coupée net pendant sa colère (%s, volume %s)" % (mus[0][-18:], mus[1]))
     pg.screenshot(path=SH + "persona_4b_grin_colere.png")
     # SCÈNE DE LA GAFFE : E.N.O.S. vient voir, G.R.I.N. se tord de rire, E.N.O.S. roaste le joueur
     ev("""(() => { window.__sc = {}; const st = %s.g.persona.b, PT = ENOS.personaTalk;
