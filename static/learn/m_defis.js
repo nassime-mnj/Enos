@@ -205,7 +205,8 @@
         else if (id === "jester") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">Le <b>Jester</b> lance une <b>roue</b> avant son premier coup puis tous les <b>10 coups</b> : elle lui attribue un Elo au hasard entre <b>1 et 3200</b>, et il joue à ce niveau jusqu'au prochain tour de roue.</p>` + colorSeg;
         else if (id === "ghorghor") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5"><b>GhorGhor</b> joue comme Lelex, niveau <b>1400</b>. Mais s'il perd <b>plus de 2 pièces mineures</b> (cavaliers, fous)… quelque chose se réveille. Face à un <b>gros morceau</b> (ETO, E.N.O.S., Stockfish), <b>une seule</b> suffit.</p>` + colorSeg;
         else if (id === "combat") {
-          const opt = (v) => Object.entries(FIGHT_NAMES).map(([k, n]) => `<option value="${k}" ${k === v ? "selected" : ""}>${n}</option>`).join(""), last = E.settings.get("defi.combat", ["nasko", "penoire"]);
+          const LABN = labOn() ? { grin: "G.R.I.N. (labo)", titan: "T.I.T.A.N. (labo)", echo: "E.C.H.O. (labo)", void: "V.O.I.D. (labo)", tik: "T.I.K. (labo)" } : {};   // bots en test : aussi en combat quand le laboratoire est allumé
+          const opt = (v) => Object.entries({ ...FIGHT_NAMES, ...LABN }).map(([k, n]) => `<option value="${k}" ${k === v ? "selected" : ""}>${n}</option>`).join(""), last = E.settings.get("defi.combat", ["nasko", "penoire"]);
           body = `<p class="muted" style="margin-bottom:10px;line-height:1.5">Spectacle : choisis les deux combattants, ils se parlent pendant la partie (chat), s'affrontent à fond et la partie est <b>enregistrée</b> pour le replay.</p>
             <div class="df-presets">${PRESETS.map((p, i) => `<button data-p="${i}">${p[2]}</button>`).join("")}</div>
             <div class="df-pick"><label>Blancs<select id="su-cw" class="sel">${opt(last[0])}</select></label><label>Noirs<select id="su-cb" class="sel">${opt(last[1])}</select></label></div>`;

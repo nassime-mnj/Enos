@@ -40,6 +40,21 @@
     B.http(id, JSON.stringify({ provider: opts.provider, path: opts.path || "/", method: opts.method || "GET", headers: opts.headers || {}, body: opts.body == null ? "" : String(opts.body), bin: !!opts.bin }));
     return { id, cancel() { B.cancel(id); calls.delete(id); } };
   };
+  // ------------------------------------------------------------------ voix du SYSTÈME Android (SysTts.java) : secours sans clé ElevenLabs (le WebView n'a pas speechSynthesis)
+  //   N.tts.ok() : moteur prêt (le premier appel le démarre) · N.tts.speak(texte, vitesse) -> Promise<bool> résolue à la fin de la phrase · N.tts.stop()
+  N.tts = {
+    state: () => { try { return N.available && typeof B.ttsState === "function" ? B.ttsState() : -1; } catch (e) { return -1; } },
+    ok: () => N.tts.state() === 2,
+    speak: (text, rate) => new Promise((res) => {
+      if (!N.tts.ok()) return res(false);
+      const id = seq++;
+      calls.set(id, (evt) => { calls.delete(id); res(evt === "end"); });
+      let started = false; try { started = !!B.ttsSpeak(id, String(text || ""), rate || 1); } catch (e) { started = false; }
+      if (!started) { calls.delete(id); res(false); }
+    }),
+    stop: () => { try { if (N.available && typeof B.ttsStop === "function") B.ttsStop(); } catch (e) { /* rien */ } },
+  };
+  if (N.available) N.tts.state();                                   // démarrage du moteur dès l'ouverture : il est prêt quand on en a besoin
   // Promesses : {status, text, json()} | {status, bytes, ctype}
   N.fetch = (opts) => new Promise((res, rej) => {
     let status = 0, ctype = "", size = 0;

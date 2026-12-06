@@ -87,6 +87,27 @@ with sync_playwright() as pw:
     n1 = ev("window.__calls.length")
     r = ev("ENOS.academy.tts('phrase jamais dite').then((b) => !!b)")
     check(not r and ev("window.__calls.length") == n1 + 1 and not ev("ENOS.academy.ttsReady()"), "clé refusée : un seul essai, puis la voix est coupée (sous-titres)")
+    # ---- pas de clé ElevenLabs sur le téléphone : la voix du système Android lit les cours (pont natif simulé)
+    ev("""() => { const N = ENOS.native; N.vault.has = () => false; window.__said = []; window.__stops = 0;
+      N.tts = { ok: () => true, state: () => 1, stop: () => { window.__stops++; },
+        speak: (t, r) => { window.__said.push([t, r]); return new Promise((res) => setTimeout(() => res(true), 250)); } }; }""")
+    nc = ev("window.__calls.length")
+    check(ev("!ENOS.academy.ttsReady() && ENOS.academy.sysOk()"), "sans clé : la voix du téléphone est disponible")
+    fr.evaluate("window.COURS_VIDEO.state.voice = true; window.COURS_VIDEO.state.rate = 1; window.COURS_VIDEO.close(); window.COURS_VIDEO.open()")
+    fr.wait_for_selector(".cv-voice")
+    check("Voix du téléphone" in fr.inner_text(".cv-voice"), "la liste annonce la voix du téléphone et où mettre la clé d'ETO")
+    fr.click('.cv-card[data-l="2"]')
+    pg.wait_for_function("window.__said.length >= 3", timeout=8000)
+    said = ev("window.__said.map((x) => x[0])")
+    sc = fr.evaluate("window.ACAD_COURS[2].scenes.map((s) => s.say)")
+    check(said[:3] == sc[:3], "le téléphone dit le texte de chaque scène, dans l'ordre, et le cours avance tout seul")
+    check(ev("window.__calls.length") == nc, "aucune demande ElevenLabs sans clé")
+    fr.click("#cv-play")
+    check(ev("window.__stops") >= 1 and fr.inner_text("#cv-play") == "▶", "pause : la voix du téléphone s'arrête net")
+    k = ev("window.__said.length"); fr.click("#cv-play"); pg.wait_for_timeout(150)
+    check(ev("window.__said.length") == k + 1 and ev("window.__said[window.__said.length - 1][0]") == sc[int(fr.inner_text("#cv-n").split("/")[0].split()[-1]) - 1],
+          "▶ reprend la scène depuis son début")
+    fr.evaluate("window.COURS_VIDEO.close()")
     # ---- entrée du hub
     ev("ENOS.academy.close()")
     open_tool(pg, "cours_c")

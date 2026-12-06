@@ -51,6 +51,14 @@ with sync_playwright() as pw:
     imgs = ev("""(ids) => Promise.all(ids.map((i) => new Promise((r) => { const im = new Image(); im.onload = () => r(im.naturalWidth); im.onerror = () => r(0); im.src = 'img/bots/' + i + '.png'; })))""", IDS)
     check(all(w >= 256 for w in imgs), "icônes présentes : %s" % imgs)
     pg.screenshot(path=SH + "house_0_tuiles.png")
+    roster = [pg.locator('.df-mode[data-m="%s"]' % i).count() for i in ("grin", "titan", "echo")]
+    check(roster == [1, 1, 1], "laboratoire allumé : tuiles G.R.I.N., T.I.T.A.N., E.C.H.O. : %s" % roster)
+    pg.locator('.df-mode[data-m="combat"]').first.click()
+    pg.wait_for_selector("#su-cw")
+    opts = ev("[...document.querySelectorAll('#su-cw option')].map((o) => o.value)")
+    check(all(x in opts for x in ("grin", "titan", "echo", "void", "tik")), "Combat de bots : les bots du laboratoire sont proposés")
+    ev("ENOS.ui.closeSheet(true)")
+    pg.wait_for_timeout(300)
 
     # ---- V.O.I.D. : ses pièces sont invisibles (sauf son roi, ce que tu peux prendre, sa dernière pièce bougée)
     start(pg, "void")

@@ -31,6 +31,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- voix du système (SysTts) : Android 11+ ne montre le moteur de synthèse vocale qu'à une appli qui le déclare -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <package android:name="com.nasko.app" />
         <package android:name="com.nasko.app.test" />
     </queries>

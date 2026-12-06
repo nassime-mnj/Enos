@@ -47,6 +47,22 @@ final class LocalBridge {
         return true;
     }
 
+    // ------------------------------------------------------------------ voix du système (SysTts) : 2 prêt, 1 démarrage, -1 indisponible
+    @JavascriptInterface
+    public int ttsState() {
+        return ok() ? act.sysTts().state() : -1;
+    }
+
+    @JavascriptInterface
+    public boolean ttsSpeak(long id, String text, float rate) {
+        return ok() && act.sysTts().speak(id, text, rate);
+    }
+
+    @JavascriptInterface
+    public void ttsStop() {
+        if (ok()) act.sysTts().stop();
+    }
+
     // ------------------------------------------------------------------ HTTP (clés injectées côté Java)
     @JavascriptInterface
     public void http(long id, String json) {

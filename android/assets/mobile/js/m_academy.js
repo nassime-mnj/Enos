@@ -58,6 +58,10 @@
     })());
   };
 
+  // voix du système Android (secours : pas de clé, crédits épuisés, ou une scène qui n'a pas pu être générée)
+  A.sysOk = () => !!(E.native && E.native.tts && E.native.tts.ok());
+  A.sysSpeak = (text, rate) => (A.sysOk() ? E.native.tts.speak(text, rate) : Promise.resolve(false));
+  A.sysStop = () => { if (E.native && E.native.tts) E.native.tts.stop(); };
   A.close = () => { if (box) { box.remove(); box = null; } };
   A.open = (hash) => {
     if (box) return;

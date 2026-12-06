@@ -57,6 +57,11 @@ public class MainActivity extends Activity {
     private static final String LOCAL_APP = "file:///android_asset/mobile/index.html";
 
     private WebView web;
+    private SysTts sysTts;
+
+    SysTts sysTts() {
+        return sysTts;
+    }
     private FrameLayout root;
     private View customView;
     private WebChromeClient.CustomViewCallback customCb;
@@ -149,6 +154,7 @@ public class MainActivity extends Activity {
                 MainActivity.this.emit(id, evt, payload);
             }
         };
+        sysTts = new SysTts(this, sink);                          // voix du système Android (secours des cours vidéo sans clé ElevenLabs)
         files = new FilesBridge(this, sink);
         gallery = new GalleryScan(this, sink);
         improver = new Improver(this, sink);
@@ -306,6 +312,7 @@ public class MainActivity extends Activity {
         if (isFinishing()) CrashLog.state("clean");
         ui.removeCallbacksAndMessages(null);
         keepAlive = false;
+        if (sysTts != null) sysTts.shutdown();
         TrainService.stop(this);
         try {
             if (trainStop != null) unregisterReceiver(trainStop);

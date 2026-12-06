@@ -31,12 +31,16 @@
   const codeHtml = (s) => { const hl = new Set(s.hl || []); return s.code.split("\n").map((ln, i) => `<div class="cv-ln${hl.has(i + 1) ? " hl" : ""}" style="animation-delay:${Math.min(i * 70, 900)}ms">${paint(ln) || " "}</div>`).join(""); };
 
   // ------------------------------------------------------------------ voix
-  const voiceMode = () => (!ST.voice ? "off" : HOST && HOST.ttsReady() ? "eto" : SYS ? "sys" : "off");
+  // voix : ETO (ElevenLabs, téléphone avec clé) > voix du système Android (pont natif) > synthèse du navigateur (PC) > sous-titres seuls
+  const natOk = () => !!(HOST && HOST.sysOk && HOST.sysOk());
+  const voiceMode = () => (!ST.voice ? "off" : HOST && HOST.ttsReady() ? "eto" : natOk() ? "nat" : SYS ? "sys" : "off");
+  let natOn = false, natScene = false;
   async function bytesOf(text) { try { return HOST && ST.voice && HOST.ttsReady() ? await HOST.tts(text) : null; } catch (e) { return null; } }
   function stopSound() {
     if (audio) { audio.onended = audio.onerror = null; audio.pause(); audio = null; }
     if (utter) { utter.onend = utter.onerror = null; utter = null; try { speechSynthesis.cancel(); } catch (e) { /* pas de synthèse */ } }
     if (timer) { timer = null; }
+    if (natOn) { natOn = false; try { HOST.sysStop(); } catch (e) { /* rien */ } }
     cancelAnimationFrame(raf);
     urls.forEach((u) => URL.revokeObjectURL(u)); urls = [];
   }
@@ -53,6 +57,7 @@
         <div class="cv-hero"><div class="cv-av">🎓</div><div><b>ETO, ton professeur</b><p>Les notions qui tombent à l'exam, une par vidéo, en 2 à 3 minutes : le modèle à savoir réécrire, pourquoi il marche, et le piège qui fait perdre des points.</p></div></div>
         <button class="cv-go" id="cv-next">▶ ${nd ? "Reprendre" : "Commencer"} : ${esc(next.t)}</button>
         <div class="cv-voice ${vm}">${vm === "eto" ? `🔊 Voix d'ETO (ElevenLabs). Chaque scène est générée une seule fois puis gardée sur le téléphone : environ ${total.toLocaleString("fr-FR")} caractères pour tous les cours, comptés seulement pour les scènes que tu écoutes.`
+          : vm === "nat" ? "🔉 Voix du téléphone (pas de clé ElevenLabs trouvée). Pour entendre la vraie voix d'ETO : Réglages → ElevenLabs · voix ETO."
           : vm === "sys" ? "🔉 Voix du système (la voix d'ETO est disponible sur le téléphone, avec la clé ElevenLabs)."
           : ST.voice ? "🔇 Pas de clé ElevenLabs trouvée : les cours défilent avec les sous-titres. Ajoute la clé dans Réglages → ElevenLabs · voix ETO pour entendre ETO."
           : "🔇 Voix coupée : les cours défilent avec les sous-titres."}</div>
@@ -99,6 +104,7 @@
   function toggle() {
     if (!L) return;
     paused = !paused;
+    if (natScene) { ctl(); return play(); }    // voix du téléphone : pas de pause au milieu d'une phrase, on reprend la scène
     if (audio) { if (paused) audio.pause(); else audio.play().catch(() => 0); }
     else if (utter) { try { if (paused) speechSynthesis.pause(); else speechSynthesis.resume(); } catch (e) { /* pas de synthèse */ } }
     else if (timer) { if (paused) timer.left -= performance.now() - timer.t0; else { timer.t0 = performance.now(); tick(tok); } }
@@ -106,7 +112,7 @@
   }
   function tick(t) { const loop = () => { if (t !== tok || paused || !timer) return; const el = performance.now() - timer.t0; fill(1 - (timer.left - el) / timer.all); if (el >= timer.left) return go(I + 1); raf = requestAnimationFrame(loop); }; loop(); }
   async function play() {
-    stopSound(); const t = ++tok, s = L.scenes[I];
+    stopSound(); natScene = false; const t = ++tok, s = L.scenes[I];
     ST.at[L.id] = I; save();
     $("#cv-stage", W).innerHTML = `<h2 class="cv-h">${esc(s.h)}</h2>${s.code ? `<pre class="cv-code">${codeHtml(s)}</pre>` : ""}${s.pts ? `<ul class="cv-pts">${s.pts.map((p, i) => `<li style="animation-delay:${400 + i * 350}ms">${esc(p)}</li>`).join("")}</ul>` : ""}`;
     $("#cv-stage", W).scrollTop = 0;
@@ -130,6 +136,17 @@
         const nx = L.scenes[I + 1]; if (nx) bytesOf(nx.say);                       // la scène suivante se prépare pendant celle-ci : pas de blanc entre deux scènes
         return;
       }
+    }
+    if (mode === "nat" || (mode === "eto" && natOk())) {                          // voix du téléphone (aussi quand une scène d'ETO n'a pas pu être générée)
+      const t0 = performance.now(), all = (s.say.length * 62) / ST.rate;
+      natOn = natScene = true; watch(() => (performance.now() - t0) / all);
+      if (!paused) {
+        const done = await HOST.sysSpeak(s.say, Math.min(2, ST.rate));
+        if (t !== tok) return;
+        natOn = false;
+        if (done) return go(I + 1);
+        cancelAnimationFrame(raf);
+      } else { natOn = false; cancelAnimationFrame(raf); }
     }
     if (mode === "sys") {
       try {
