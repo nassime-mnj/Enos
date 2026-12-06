@@ -645,11 +645,94 @@ def catalog_raw() -> dict:
     return _cat["v"]
 
 
+_DECL = re.compile(r"^(const\s+|static\s+|unsigned\s+|signed\s+|struct\s+\w+|enum\s+\w+|"
+                   r"(int|char|size_t|ssize_t|long|short|float|double|void|bool|FILE|pid_t|off_t|\w+_t)\b)")
+
+
+def first_step(ex: dict) -> tuple:
+    """Première étape de la correction (dernier indice) : (fichier, extrait) ou (None, "")."""
+    sol = ex.get("solution") or {}
+    if ex.get("kind") == "c":
+        f = next((n for n in ex.get("submit", []) if n.endswith(".c") and n in sol), None)
+        if not f:
+            return None, ""
+        lines = sol[f].split("\n")
+        # première définition de fonction : ligne non indentée suivie d'une ligne « { »
+        i = next((k for k in range(len(lines) - 1)
+                  if lines[k] and not lines[k][0].isspace() and lines[k].rstrip().endswith(")")
+                  and lines[k + 1].strip() == "{" and not lines[k].startswith("#")), None)
+        if i is None:
+            return None, ""
+        out, j, seen_stmt = [lines[i], "{"], i + 2, False
+        while j < len(lines) and lines[j] != "}":
+            ln = lines[j]
+            if not ln.strip():
+                if seen_stmt or len(out) > 2:
+                    break
+                j += 1
+                continue
+            body = ln[4:] if ln.startswith("    ") else ln
+            top = ln.startswith("    ") and not ln.startswith("     ")
+            if top and not seen_stmt and not _DECL.match(body):
+                seen_stmt = True   # premier vrai traitement : on le prend en entier puis on s'arrête
+                out.append(ln)
+                if ln.rstrip().endswith(";"):
+                    break
+                j += 1
+                # le bloc qui suit : lignes plus indentées et « { » au même niveau, jusqu'au « } » qui le ferme
+                while j < len(lines) and len(out) <= 18 and (lines[j].startswith("     ") or lines[j] == "    {"):
+                    out.append(lines[j])
+                    j += 1
+                if j < len(lines) and lines[j].rstrip() == "    }":
+                    out.append(lines[j])
+                break
+            out.append(ln)
+            if len(out) > 14:
+                break
+            j += 1
+        out.append("    /* ... la suite, c'est toi ... */")
+        out.append("}")
+        return f, "\n".join(out)
+    # shell : les premières lignes utiles du script
+    f = next((n for n in ex.get("submit", []) if n in sol), None)
+    if not f:
+        return None, ""
+    out = []
+    for ln in sol[f].split("\n"):
+        if ln.startswith("#!"):
+            out.append(ln)
+            continue
+        if not ln.strip():
+            if len(out) > 1:
+                break
+            continue
+        out.append(ln)
+        if len(out) >= 8:
+            break
+    out.append("# ... la suite, c'est toi ...")
+    return f, "\n".join(out)
+
+
+def header_info(ex: dict) -> dict:
+    """Les .h de l'exercice : à écrire soi-même, à recopier depuis le sujet, ou fournis par l'école."""
+    sub = [f for f in ex.get("submit", []) if f.endswith(".h")]
+    st, so = ex.get("starter") or {}, ex.get("solution") or {}
+    copy = [f for f in sub if st.get(f, "").strip() and st.get(f, "").strip() == so.get(f, "").strip()]
+    return {"write": [f for f in sub if f not in copy], "copy": copy,
+            "given": sorted(f for f in (ex.get("harness") or {}) if f.endswith(".h"))}
+
+
 def catalog() -> dict:
     """Catalogue pour l'interface : tout sauf le harnais de test."""
     pub = []
     for e in catalog_raw()["exercises"]:
         x = {k: v for k, v in e.items() if k not in ("harness", "data")}
+        x["hdr"] = header_info(e)
+        f, code = first_step(e)
+        if code:
+            lang = "c" if e.get("kind") == "c" else "sh"
+            x["hints"] = list(x.get("hints") or []) + [
+                f"**La 1ʳᵉ étape du code** (`{f}`), tirée de la correction. Le reste, écris-le toi-même :\n\n```{lang}\n{code}\n```"]
         x["tests"] = [{"name": t.get("name", ""), "cmd": t.get("cmd", "")} for t in e.get("tests", [])]
         x["pdf"] = os.path.isfile(_pdf_path(e))
         pub.append(x)

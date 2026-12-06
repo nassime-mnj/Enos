@@ -177,9 +177,9 @@
     const tabs = exam ? [["sujet", "📄 Sujet"], ["res", "🧪 Moulinette"]] : [["sujet", "📄 Sujet"], ["methode", "🧭 Méthode"], ["res", "🧪 Moulinette"], ["corr", "✅ Correction"], ...(ex.quiz && ex.quiz.length ? [["quiz", "🎯 Quiz"]] : [])];
     const s = ST.ex[id];
     $("#work").innerHTML = `<div class="lesson"><div class="lhead"><h2>${esc(ex.title)} ${dots(ex.lv || 1)}<span class="psc-chrono" id="psc-t" title="Chrono de cette tentative">00:00</span></h2>
-      <div class="tags"><span class="tag why">${esc(ex.group)}</span><span class="tag when">objectif : ${ex.minutes || 10} min</span><span class="tag">à rendre : ${ex.submit.map(esc).join(", ")}</span>${s && s.best ? `<span class="tag">record : ${fmtT(s.best)}</span>` : ""}<span class="tag">${["jamais fait", "tenté", "réussi " + ((s && s.ok) || 0) + " fois", "maîtrisé ★"][level(id)]}</span></div></div>
+      <div class="tags"><span class="tag why">${esc(ex.group)}</span><span class="tag when">objectif : ${ex.minutes || 10} min</span><span class="tag">à rendre : ${ex.submit.map(esc).join(", ")}</span>${hdrTag(ex)}${s && s.best ? `<span class="tag">record : ${fmtT(s.best)}</span>` : ""}<span class="tag">${["jamais fait", "tenté", "réussi " + ((s && s.ok) || 0) + " fois", "maîtrisé ★"][level(id)]}</span></div></div>
       <div class="ex psc-ex" style="flex:1"><div class="edcol psc-ed"><div class="tabs psc-files">${ex.submit.map((f) => `<button data-file="${esc(f)}" class="${f === S.file ? "on" : ""}">${esc(f)}</button>`).join("")}</div><div class="psc-host"><div class="edhost" id="edh" style="inset:0"></div></div>
-        <div class="ctl"><button class="btn pri" id="p-run" title="Ctrl+Entrée">▶ Moulinette</button>${exam ? "" : `<button class="btn" id="p-hint">💡 Indice</button>`}${ex.kind === "c" ? `<button class="btn" id="p-fmt" title="Reformate comme clang-format avec le style de l'école">🎨 clang-format</button>` : ""}<button class="btn" id="p-reset" title="Repartir du code de départ">↺ De zéro</button><span class="grow"></span>${ex.pdf && !exam ? `<button class="btn" id="p-pdf" title="Ouvrir le sujet officiel">📕 PDF</button>` : ""}</div></div>
+        <div class="ctl"><button class="btn pri" id="p-run" title="Ctrl+Entrée">▶ Moulinette</button>${exam ? "" : `<button class="btn" id="p-hint" title="Le dernier indice écrit la 1ʳᵉ étape du code">💡 Indice 0/${(ex.hints || []).length}</button>`}${ex.kind === "c" ? `<button class="btn" id="p-fmt" title="Reformate comme clang-format avec le style de l'école">🎨 clang-format</button>` : ""}<button class="btn" id="p-reset" title="Repartir du code de départ">↺ De zéro</button><span class="grow"></span>${ex.pdf && !exam ? `<button class="btn" id="p-pdf" title="Ouvrir le sujet officiel">📕 PDF</button>` : ""}</div></div>
       <div class="side2"><div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join("")}</div><div class="panel psc-panel" id="psc-panel" style="flex:1"></div></div></div></div>`;
     const m = await AC.ensureMonaco(), ed = await mkEditor($("#edh"), "", ex.kind === "c" ? "c" : "shell", { minimap: { enabled: false } });
     if (cur !== ex) return;
@@ -192,13 +192,29 @@
     $$("[data-file]").forEach((b) => (b.onclick = () => { S.file = b.dataset.file; ed.setModel(S.models[S.file]); $$("[data-file]").forEach((x) => x.classList.toggle("on", x === b)); ed.focus(); }));
     $$("[data-tab]").forEach((b) => (b.onclick = () => tab(b.dataset.tab)));
     $("#p-run").onclick = run;
-    if ($("#p-hint")) $("#p-hint").onclick = () => { S.hints++; S.help = true; tab("sujet"); const el = $("#psc-hints"); if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+    if ($("#p-hint")) $("#p-hint").onclick = () => { const N = (ex.hints || []).length; if (S.hints >= N) return; S.hints++; hintBtn(); S.help = true; tab("sujet"); const el = $("#psc-hints"); if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
     if ($("#p-fmt")) $("#p-fmt").onclick = format;
-    $("#p-reset").onclick = () => { if (!confirm("Repartir du code de départ ? Ton code actuel sera effacé.")) return; ex.submit.forEach((f) => S.models[f].setValue(ex.starter[f] || "")); S.t0 = Date.now(); S.help = false; S.hints = 0; tab("sujet"); };
+    $("#p-reset").onclick = () => { if (!confirm("Repartir du code de départ ? Ton code actuel sera effacé.")) return; ex.submit.forEach((f) => S.models[f].setValue(ex.starter[f] || "")); S.t0 = Date.now(); S.help = false; S.hints = 0; hintBtn(); tab("sujet"); };
     if ($("#p-pdf")) $("#p-pdf").onclick = async () => { try { const r = await api("/api/academy/piscine/pdf", { id }); if (!r.ok) toast(esc(r.error)); } catch (e) { toast("Impossible : " + esc(e.message)); } };
     tick = setInterval(() => { const el = $("#psc-t"); if (el) el.textContent = fmtT((Date.now() - S.t0) / 1000); else stopTimer(); }, 1000);
     tab("sujet");
     try { history.replaceState(null, "", "#piscine/" + id); } catch (e) { /* navigation indisponible */ }
+  }
+
+  function hintBtn() {
+    const b = $("#p-hint"), N = (S.ex.hints || []).length; if (!b) return;
+    b.textContent = S.hints >= N ? `💡 Indices : tout vu (${N}/${N})` : `💡 Indice ${S.hints}/${N}` + (S.hints === N - 1 ? " → 1ʳᵉ étape du code" : "");
+    b.disabled = S.hints >= N;
+  }
+
+  // les .h : à écrire et rendre soi-même, ou fournis par l'école (jamais à rendre)
+  function hdrTag(ex) {
+    const h = ex.hdr; if (!h || ex.kind !== "c") return "";
+    const mine = h.write.concat(h.copy), out = [];
+    if (mine.length) out.push(`<span class="tag" style="background:#fde68a;color:#422006" title="Dans le File Tree du sujet, marqué (to submit). À l'exam personne ne te le donne : #ifndef / #define / #endif + tes prototypes (et les struct / #define que le sujet montre).${h.copy.length ? " Ici le code de départ le pré-remplit : à l'exam, tu l'écris." : ""}">📝 .h à coder et rendre toi-même : ${mine.map(esc).join(", ")}</span>`);
+    if (h.given.length) out.push(`<span class="tag" title="L'école le fournit pour la correction : tu peux l'inclure, tu ne le rends pas.">📦 .h fourni, à ne pas rendre : ${h.given.map(esc).join(", ")}</span>`);
+    if (!out.length) out.push(`<span class="tag" title="Aucun .h dans le File Tree : seulement le .c.">pas de .h à rendre</span>`);
+    return out.join("");
   }
 
   function tab(k) {
