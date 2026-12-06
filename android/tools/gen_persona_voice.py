@@ -98,6 +98,9 @@ TAGS = {
 }
 MEOW = {"Miaou.": "[low, slow meow] Miaou.", "Ronron.": "[deep purr] Ronron.", "Hihi.": "[soft dark chuckle] Hihi.", "Miaou ?": "[low, questioning meow] Miaou ?", "Ronron…": "[deep purr] Ronron…"}
 LINE = {   # JEU RÉPLIQUE PAR RÉPLIQUE (Eleven v4) : émotion et ton écrits pour chaque phrase, d'après la direction d'interprétation du propriétaire ; mots inchangés
+    # Mittens : deux phrases mal comprises à la transcription (« 1 Elo » -> « un halo », « Brillant… » -> « Brian »)
+    "mt_524947f0f9": "[low, mysterious] Je n'ai que 1... [clearly articulated, two syllables] Élo. [pause] Tu n'as rien à craindre… [sweetly, sinister] n'est-ce pas ?",
+    "mt_2eb23c731d": "[low, mysterious, clearly articulated] Brillant. [pause] Tu commences à me faire peur. [whispers] Un tout petit peu.",
     "grin.start.first.1": "[theatrical, beckoning, audible smile] Approche, approche ! [leaning in, playful] J'ai besoin de quelqu'un pour mon prochain tour.",
     "grin.start.first.2": "[amused] Tu connais les règles ? [bright] Parfait. [slow, sly, smiling] Tu sauras exactement à quel moment ça tourne mal.",
     "grin.start.first.3": "[welcoming, mock-generous] Fais comme chez toi. [chuckles] Personne n'a dit qu'il fallait bien jouer pour entrer.",

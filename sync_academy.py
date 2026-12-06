@@ -18,6 +18,18 @@ def main() -> int:
             continue
         shutil.copyfile(os.path.join(SRC, name), os.path.join(DST, name))
         n += 1
+    # voix d'ETO préenregistrée des cours vidéo (android/tools/gen_cours_voice.py) : voice/<clé>.js + voice/index.js
+    vs, vd = os.path.join(SRC, "voice"), os.path.join(DST, "voice")
+    if os.path.isdir(vs):
+        os.makedirs(vd, exist_ok=True)
+        keep = set(f for f in os.listdir(vs) if f.endswith(".js"))
+        for f in os.listdir(vd):
+            if f not in keep: os.remove(os.path.join(vd, f))
+        for f in sorted(keep):
+            a, b = os.path.join(vs, f), os.path.join(vd, f)
+            if not os.path.exists(b) or os.path.getsize(a) != os.path.getsize(b) or f == "index.js":
+                shutil.copyfile(a, b)
+            n += 1
     print(f"{n} fichiers copiés vers {DST}")
     return 0
 

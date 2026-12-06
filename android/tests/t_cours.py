@@ -24,6 +24,28 @@ with sync_playwright() as pw:
         pg.wait_for_timeout(250)
     check(bool(fr) and fr.locator("#cv .cv-card").count() == 15, "la liste montre les 15 cours")
     fr.on("pageerror", lambda e: errs.append("academy: " + str(e)[:200]))
+    # ---- voix d'ETO préenregistrée (android/tools/gen_cours_voice.py) et schémas animés (cours_fig.js / cours_figs.js)
+    miss = fr.evaluate("""() => { const I = window.ACAD_VOICE_IDX || {}, m = []; window.ACAD_COURS.forEach((l) => l.scenes.forEach((s, i) => { if (!I[s.say]) m.push(l.id + "#" + (i + 1)); })); return m; }""")
+    check(not miss, "voix d'ETO préenregistrée pour toutes les scènes" + (" ; manque : " + ", ".join(miss[:6]) if miss else ""))
+    check("enregistrée" in fr.inner_text(".cv-voice"), "la liste annonce la voix d'ETO enregistrée (ni clé ni réseau)")
+    fg = fr.evaluate("""() => { const F = window.COURS_FIG, out = []; F.missing = [];
+      window.ACAD_COURS.forEach((l) => l.scenes.forEach((s, i) => { const w = l.id + "#" + (i + 1); if (!s.fig) out.push(w + " sans schéma");
+        const h = F.build(s); if (/NaN|undefined/.test(h)) out.push(w + " : dessin invalide");
+        (s.ann || []).forEach((a) => { if (!s.code || a[0] > s.code.split("\\n").length) out.push(w + " : flèche hors du code"); F.ann(s, a[0], ""); }); }));
+      return out.concat(F.missing.map((m) => "mot absent du texte dit : " + m)); }""")
+    check(not fg, "un schéma par scène, chaque élément calé sur un mot dit par ETO" + (" : " + " | ".join(fg[:6]) if fg else ""))
+    fr.click('.cv-card[data-l="1"]')
+    fr.wait_for_selector("#cv-stage .cv-fig svg")
+    pg.wait_for_timeout(1200)
+    check(fr.evaluate("performance.getEntriesByType('resource').some((e) => /\\/voice\\/[0-9a-f]{10}\\.js$/.test(e.name))") and ev("window.__calls.length") == 0,
+          "la scène joue la voix enregistrée : aucun appel ElevenLabs")
+    check(fr.evaluate("document.querySelector('#cv-prep').hidden"), "⬇ inutile : le cours est déjà enregistré")
+    n0, n1 = fr.evaluate("""() => { const st = document.querySelector('#cv-stage'), F = window.COURS_FIG, c = () => st.querySelectorAll('.cv-fig [data-a].on').length;
+      F.tick(st, 0.01); const a = c(); F.tick(st, 0.999); return [a, c()]; }""")
+    check(n1 > n0 + 2, "le schéma se construit au fil de la voix (%d éléments au début, %d à la fin)" % (n0, n1))
+    # la suite teste la génération sur le téléphone : on retire la voix enregistrée
+    fr.evaluate("Object.keys(window.ACAD_VOICE_IDX).forEach((k) => delete window.ACAD_VOICE_IDX[k]); window.COURS_VIDEO.close(); window.COURS_VIDEO.open()")
+    fr.wait_for_selector(".cv-voice")
     bad = fr.evaluate("""() => { const out = [], ids = new Set();
       window.ACAD_COURS.forEach((l) => { if (ids.has(l.id)) out.push("id en double " + l.id); ids.add(l.id);
         if (!l.t || !l.sub || !l.ic || l.scenes.length < 3) out.push(l.id + " incomplet");
@@ -31,7 +53,7 @@ with sync_playwright() as pw:
           if (!s.h || !s.say) out.push(w + " sans titre ou sans texte");
           if (s.say.length > 400) out.push(w + " : texte dit trop long (" + s.say.length + ")");
           if (/[`*_{}<>\\[\\]=;\\\\]|\\$|&|#/.test(s.say)) out.push(w + " : symbole dans le texte dit");
-          if (!s.code && !s.pts) out.push(w + " : rien à montrer");
+          if (!s.code && !s.pts && !s.fig) out.push(w + " : rien à montrer");
           if (s.hl && (!s.code || s.hl.some((n) => n < 1 || n > s.code.split("\\n").length))) out.push(w + " : ligne mise en avant hors du code");
           if (s.code && s.code.split("\\n").some((ln) => ln.length > 80)) out.push(w + " : ligne de code de plus de 80 colonnes"); }); });
       return out; }""")
