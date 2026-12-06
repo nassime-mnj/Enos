@@ -122,8 +122,10 @@
   }
 
   /** kind : voir js/bot_lines.js. d : {san, open}. Renvoie true si le personnage va parler. */
+  let hushUntil = 0;                                                  // rencontre entre bots (js/bot_meet.js) : pas de bavardage ordinaire pendant leur échange
   function fire(I, kind, d, force) {
     if (!I || !I.alive) return false;
+    if (Date.now() < hushUntil && !force && !END.has(kind)) return false;
     if (CH[I.id].duo) return !!(E.duo && E.duo.event(I, kind, d, force));          // Vinymo & Nasko : scènes à deux voix (js/duo.js)
     if (CH[I.id].persona) return !!(E.personaPlay && E.personaPlay.generic(I, kind));   // roster principal : dialogues décidés par événement (js/persona_play.js, js/persona_talk.js), jamais au hasard
     const strong = force || STRONG.has(kind), p = force ? 1 : PROB[kind] == null ? 0.2 : PROB[kind];
@@ -204,5 +206,5 @@
   /** Fin de partie : le vainqueur brille, le perdant se grise. winner : "w" | "b" | "" ; colorOf : instance -> couleur. */
   function result(winnerInst) { ALL.forEach((I) => { const a = I.host.querySelector(".bot-av"); if (a) { a.classList.toggle("win", I === winnerInst); a.classList.toggle("lose", !!winnerInst && I !== winnerInst); } }); }
 
-  E.botChat = { replace, titleOf, badge, has: (id) => !!CH[id], duoLine, duoTyping, mount, mountTranscript, unmountAll, tick, result, avatar, bots: CH, count: () => ALL.length };
+  E.botChat = { hush: (ms) => { hushUntil = Date.now() + Math.max(0, ms || 0); }, replace, titleOf, badge, has: (id) => !!CH[id], duoLine, duoTyping, mount, mountTranscript, unmountAll, tick, result, avatar, bots: CH, count: () => ALL.length };
 })();

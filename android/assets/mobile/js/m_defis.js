@@ -331,7 +331,11 @@
           if (id === "combat") await vsIntro(tok);                       // écran « VS » : les deux combattants entrent
           if (!g || tok !== g.token) return;
           const backLine = enosOpp() && E.enosMem && E.enosMem.takeBack() && window.ENOS_AWAKE_LINES ? (E.enosVoice ? E.enosVoice.pick("aw_back") : "") : "";      // il revient de son absence : un mot, pas son accueil habituel
-          Object.values(g.talk).forEach((I, i) => setTimeout(() => { if (!g || tok !== g.token) return; if (backLine && I.tell && g.pl[I === g.talk.w ? "w" : "b"].talk === "enos") I.tell(backLine); else I.say("greet"); }, 300 + i * 1500));
+          // DEUX BOTS FACE À FACE : ils se reconnaissent et se répondent (js/bot_meet.js) au lieu de deux bonjours indépendants ; les Blancs parlent en premier
+          const meet = !g.mode.human && !g.teams && !backLine && g.talk.w && g.talk.b && E.botMeet ? E.botMeet.scene(...["w", "b"].map((c) => ({ id: g.pl[c].talk, name: g.pl[c].name, elo: g.pl[c].elo }))) : null;
+          if (meet && meet.length) { let t = 300; meet.forEach(([s2, text]) => { const I = g.talk[s2 ? "b" : "w"]; setTimeout(() => { if (g && tok === g.token && I && I.tell) I.tell(text); }, t); t += 1300 + text.length * 42; });
+            if (E.botChat.hush) E.botChat.hush(t + 800); }
+          else Object.values(g.talk).forEach((I, i) => setTimeout(() => { if (!g || tok !== g.token) return; if (backLine && I.tell && g.pl[I === g.talk.w ? "w" : "b"].talk === "enos") I.tell(backLine); else I.say("greet"); }, 300 + i * 1500));
           next(tok);
         })();
       }
