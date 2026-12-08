@@ -249,11 +249,13 @@
         else if (id === "boss") body = `<label class="fld">Qui affronte le boss ?</label><select id="su-boss" class="sel"><option value="eto">ETO vs Stockfish 19</option><option value="enos">E.N.O.S. vs Stockfish</option><option value="duo">E.N.O.S. + ETO vs Stockfish</option></select>`;
         const tcSaved = E.settings.get("defi.tc", "none");
         const hostPick = !(m.duel || id === "combat" || id === "boss");                // parties où le joueur joue : qui donne le bilan et vient voir les gaffes
-        if (hostPick) body += `<label class="fld" style="margin-top:14px">Compagnon (bilan, gaffes)</label><select id="su-host" class="sel">${[["enos", "E.N.O.S. · roasts sans pitié"], ["eto", "ETO · le professeur, thème néon"]].map(([v, n]) => `<option value="${v}" ${v === E.settings.get("chess.host", "enos") ? "selected" : ""}>${n}</option>`).join("")}</select>`;
+        if (hostPick) body += `<label class="fld" style="margin-top:14px">Compagnon (bilan, gaffes)</label><select id="su-host" class="sel">${[["enos", "E.N.O.S. · roasts sans pitié"], ["eto", "ETO · le professeur, thème néon"]].map(([v, n]) => `<option value="${v}" ${v === E.settings.get("chess.host", "enos") ? "selected" : ""}>${n}</option>`).join("")}</select>
+          <label class="fld" style="margin-top:10px">Thème d'ETO</label><select id="su-skin" class="sel">${[["neon", "Néon · noir, cyan et bleu"], ["ciel", "Ciel · blanc et azur"], ["off", "Aucun quand il est compagnon (plateau normal)"]].map(([v, n]) => `<option value="${v}" ${v === (E.settings.get("eto.hostTheme", true) === false ? "off" : E.settings.get("eto.skin", "neon")) ? "selected" : ""}>${n}</option>`).join("")}</select>`;      // le PC n'a pas la page Réglages du téléphone : le choix est aussi ici
         body += `<label class="fld" style="margin-top:14px">Cadence (comme Chess.com)</label><select id="su-tc" class="sel">${Object.values(K.TC).map((x) => `<option value="${x.id}" ${x.id === tcSaved ? "selected" : ""}>${x.name}</option>`).join("")}</select><p class="muted" style="font-size:12px;margin-top:6px;line-height:1.4">Bullet et blitz : jeu rapide. Différé : sans pendule, partie reprise plus tard.</p>`;
         const s = E.ui.sheet({ title: m.t, html: body, options: [{ label: "COMMENCER", cls: "pri", fn: () => {
           if (id === "enos") E.settings.set("chess.power", pow);
           if (s.querySelector("#su-host")) E.settings.set("chess.host", s.querySelector("#su-host").value);
+          if (s.querySelector("#su-skin")) { const v = s.querySelector("#su-skin").value; E.settings.set("eto.hostTheme", v !== "off"); if (v !== "off") E.settings.set("eto.skin", v); }
           if (s.querySelector("#su-elo")) { elo = +s.querySelector("#su-elo").value; E.settings.set("defi.elo", elo); }
           if (s.querySelector("#su-boss")) boss = s.querySelector("#su-boss").value;
           let cw, cb;

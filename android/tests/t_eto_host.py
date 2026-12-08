@@ -100,6 +100,12 @@ with sync_playwright() as pw:
     check("etotheme" in cls and "etoneon" not in cls, "thème « ciel » : l'ancien thème blanc et azur")
     pg.evaluate("window.ENOS.settings.set('eto.hostTheme', false)"); pg.evaluate(A + ".launch('nasko', {color: 'w'})"); pg.wait_for_selector("#df-board .cb-pc img"); pg.wait_for_timeout(800)
     check("etotheme" not in pg.evaluate("document.documentElement.className"), "thème sur toutes les parties coupé : plateau normal")
+    # feuille de lancement (seul accès sur PC : pas de page Réglages) : compagnon et thème d'ETO
+    pg.evaluate(A + ".setup('nasko')"); pg.wait_for_selector("#sheet:not([hidden]) #su-skin")
+    pg.select_option("#su-host", "eto"); pg.select_option("#su-skin", "neon"); pg.locator("#sheet .opt", has_text="COMMENCER").click()
+    pg.wait_for_selector("#df-board .cb-pc img"); pg.wait_for_timeout(800)
+    check(pg.evaluate("[window.ENOS.settings.get('chess.host'), window.ENOS.settings.get('eto.skin'), window.ENOS.settings.get('eto.hostTheme'), document.documentElement.classList.contains('etoneon')]") == ["eto", "neon", True, True],
+          "feuille de lancement : compagnon ETO + thème néon choisis et appliqués")
     pg.evaluate("window.ENOS.settings.set('chess.host', 'enos')")
     check(pg.evaluate("window.ENOS.enosVoice.host()") == "enos" and pg.evaluate("window.ENOS.enosVoice.pick('roast_blunder')") in EN["roast_blunder"], "compagnon remis à E.N.O.S. : ses roasts reviennent")
     check(not errs, "aucune erreur JavaScript %s" % errs[:3])
