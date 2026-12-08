@@ -25,11 +25,15 @@
 
       <div class="f"><label for="st-anim">Animations de transition entre les pages</label><div class="r"><input id="st-anim" type="checkbox" ${E.settings.get("anim", true) ? "checked" : ""}></div></div>
 
-      <div class="sec-t">E.N.O.S. · bilan de partie et roasts</div>
-      <div class="f"><label for="st-rv-voice">Voix d'E.N.O.S. dans le bilan</label><div class="r"><select id="st-rv-voice">${[["rec", "Phrases enregistrées (gratuit)"], ["live", "En direct · ElevenLabs (gardé sur l'appareil)"], ["off", "Muet (texte seulement)"]].map(([v, n]) => `<option value="${v}" ${E.settings.get("review.voice", "rec") === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
-        <small>En direct : l'explication de chaque coup clé est dite aussi, avec ta clé ElevenLabs et la voix E.N.O.S. choisies plus bas. Une phrase déjà générée est gardée et ne coûte plus rien.</small></div>
-      <div class="f"><label for="st-rv-roast">E.N.O.S. me juge (roasts et compliments)</label><div class="r"><input id="st-rv-roast" type="checkbox" ${E.settings.get("review.roast", true) !== false ? "checked" : ""}></div></div>
-      <div class="f"><label for="st-rv-peek">E.N.O.S. vient voir mes gaffes pendant la partie</label><div class="r"><input id="st-rv-peek" type="checkbox" ${E.settings.get("review.peek", true) !== false ? "checked" : ""}></div></div>
+      <div class="sec-t">Compagnon des parties · bilan et gaffes</div>
+      <div class="f"><label for="st-host">Qui donne le bilan et vient voir mes gaffes</label><div class="r"><select id="st-host">${[["enos", "E.N.O.S. · roasts sans pitié"], ["eto", "ETO · le professeur"]].map(([v, n]) => `<option value="${v}" ${E.settings.get("chess.host", "enos") === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+        <small>ETO constate, explique pourquoi et donne la méthode, avec sa voix enregistrée. La prise de conscience d'E.N.O.S. reste à E.N.O.S.</small></div>
+      <div class="f"><label for="st-eto-skin">Thème d'ETO</label><div class="r"><select id="st-eto-skin">${[["neon", "Néon · noir, cyan et bleu"], ["ciel", "Ciel · blanc et azur"]].map(([v, n]) => `<option value="${v}" ${E.settings.get("eto.skin", "neon") === v ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
+      <div class="f"><label for="st-eto-host-theme">Thème d'ETO sur toutes mes parties quand il est le compagnon</label><div class="r"><input id="st-eto-host-theme" type="checkbox" ${E.settings.get("eto.hostTheme", true) !== false ? "checked" : ""}></div></div>
+      <div class="f"><label for="st-rv-voice">Voix du compagnon dans le bilan</label><div class="r"><select id="st-rv-voice">${[["rec", "Phrases enregistrées (gratuit)"], ["live", "En direct · ElevenLabs (gardé sur l'appareil)"], ["off", "Muet (texte seulement)"]].map(([v, n]) => `<option value="${v}" ${E.settings.get("review.voice", "rec") === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+        <small>En direct (E.N.O.S. seulement) : l'explication de chaque coup clé est dite aussi, avec ta clé ElevenLabs et la voix E.N.O.S. choisies plus bas. Une phrase déjà générée est gardée et ne coûte plus rien.</small></div>
+      <div class="f"><label for="st-rv-roast">Le compagnon me juge (roasts d'E.N.O.S., leçons d'ETO, compliments)</label><div class="r"><input id="st-rv-roast" type="checkbox" ${E.settings.get("review.roast", true) !== false ? "checked" : ""}></div></div>
+      <div class="f"><label for="st-rv-peek">Le compagnon vient voir mes gaffes pendant la partie</label><div class="r"><input id="st-rv-peek" type="checkbox" ${E.settings.get("review.peek", true) !== false ? "checked" : ""}></div></div>
       <div class="f"><label for="st-bot-voice">Voix des bots aux échecs (E.N.O.S., ETO, Vinymo &amp; Nasko)</label><div class="r"><input id="st-bot-voice" type="checkbox" ${E.settings.get("chess.botvoice", true) !== false ? "checked" : ""}></div></div>
       <div class="f"><label for="st-gm-talk">ETO et E.N.O.S. commentent mes actions dans les jeux</label><div class="r"><input id="st-gm-talk" type="checkbox" ${E.settings.get("games.talk", true) !== false ? "checked" : ""}></div></div>
       <div class="f"><label for="st-gm-voice">Ils le disent à voix haute (jeux)</label><div class="r"><input id="st-gm-voice" type="checkbox" ${E.settings.get("games.voice", true) !== false ? "checked" : ""}></div></div>
@@ -81,6 +85,7 @@
     if ($("#st-anim")) { E.settings.set("anim", $("#st-anim").checked); U.applyAnim(); }
     if (g("st-model")) E.settings.set("model", g("st-model"));
     if ($("#st-rv-voice")) { E.settings.set("review.voice", $("#st-rv-voice").value); E.settings.set("review.roast", $("#st-rv-roast").checked); E.settings.set("review.peek", $("#st-rv-peek").checked); }
+    if ($("#st-host")) { E.settings.set("chess.host", $("#st-host").value); E.settings.set("eto.skin", $("#st-eto-skin").value); E.settings.set("eto.hostTheme", $("#st-eto-host-theme").checked); }
     if ($("#st-bot-voice")) E.settings.set("chess.botvoice", $("#st-bot-voice").checked);
     if ($("#st-gm-talk")) { E.settings.set("games.talk", $("#st-gm-talk").checked); E.settings.set("games.voice", $("#st-gm-voice").checked); }
     const pairs = [["st-groq", "groq"], ["st-el1", "eleven_enos"], ["st-el2", "eleven_eto"], ["st-zeus", "ics_zeus"], ["st-moodle", "ics_moodle"]];

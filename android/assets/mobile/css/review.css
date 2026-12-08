@@ -118,3 +118,18 @@ html.awake #app{filter:grayscale(1) brightness(.5) contrast(1.08);transition:fil
 .aw-ov.snap{animation:awSnap .8s ease-out}
 @keyframes awSnap{0%{box-shadow:inset 0 0 0 100vmax #ff001e66}100%{box-shadow:inset 0 0 0 100vmax #ff001e00}}
 @media (prefers-reduced-motion:reduce){.aw-stage,.aw-choice,.aw-card.open,.aw-ov.snap,.aw-card b i{animation:none}.aw-ov.fake{transition:none}}
+
+/* ---------------------------------------------------------------- bilan donné par ETO (réglage « chess.host » = eto) : noir, néon cyan et bleu */
+.gr-ov.eto{background:radial-gradient(120% 60% at 100% 0%,#06224a,transparent 62%),radial-gradient(90% 50% at 0% 100%,#0a1f55aa,transparent 70%),#010208}
+.gr-ov.eto .gr-top b{color:#00e5ff;text-shadow:0 0 10px #00e5ff88}
+.gr-ov.eto .gr-x{border-color:#0a4f9e;background:#040d20}
+.gr-ov.eto .gr-av{filter:drop-shadow(0 0 10px #00e5ff) drop-shadow(0 0 24px #2f6bff88)}
+.gr-ov.eto .gr-bub{border-color:#00e5ff;background:linear-gradient(160deg,#04122c,#020713);box-shadow:0 0 14px #00e5ff44,inset 0 0 14px #2f6bff22}
+.gr-ov.eto .gr-bub .gr-say{color:#7fe9ff}
+.gr-ov.eto .gr-brill{border-top-color:#00e5ff44}
+.gr-ov.eto .gr-card{border-color:#0a2c5c;background:linear-gradient(165deg,#06112a,#020713)}
+.gr-ov.eto .gr-box.b{background:#0b2a55}
+.gr-ov.eto .gr-moves button.cur{background:#00e5ff22}
+.gr-ov.eto .gr-evbar{background:#0a2140}
+.gr-ov.eto .btn.pri{background:linear-gradient(135deg,#00c8ff,#0057ff)!important;border-color:#00e5ff!important;color:#fff!important;box-shadow:0 0 16px #00e5ff66!important}
+.gr-ov.eto .btn:not(.pri){border-color:#0a4f9e}.gr-ov.eto .gr-foot .btn.on{border-color:#00e5ff;color:#7fe9ff}

@@ -97,7 +97,7 @@ def sync_pc():
     files += [("js/duo_lines.js", "duo_lines.js"), ("js/duo_voice.js", "duo_voice.js"), ("js/duo.js", "duo.js"), ("css/duo.css", "duo.css"), ("js/house_bots.js", "house_bots.js"), ("js/persona_engine.js", "persona_engine.js"), ("js/persona_bots.js", "persona_bots.js"), ("js/persona_voice_index.js", "persona_voice_index.js"), ("js/persona_voice.js", "persona_voice.js"), ("js/persona_talk.js", "persona_talk.js"), ("js/persona_play.js", "persona_play.js"), ("css/persona.css", "persona.css")]
     files += [("audio/voice/duo/" + n, "audio/voice/duo/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "duo")) if n.endswith(".js")]
     # BILAN DE LA PARTIE + voix et roasts d'E.N.O.S. + E.N.O.S. vient voir les gaffes (mêmes fichiers que le téléphone)
-    files += [("js/game_review.js", "game_review.js"), ("js/enos_peek.js", "enos_peek.js"), ("js/review_lines.js", "review_lines.js"), ("js/voice_review_index.js", "voice_review_index.js"), ("css/review.css", "review.css")]
+    files += [("js/game_review.js", "game_review.js"), ("js/enos_peek.js", "enos_peek.js"), ("js/review_lines.js", "review_lines.js"), ("js/eto_review_lines.js", "eto_review_lines.js"), ("js/voice_review_index.js", "voice_review_index.js"), ("css/review.css", "review.css")]
     files += [("audio/voice/enos/" + n, "audio/voice/enos/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "enos")) if n.endswith(".js")]
     # voix d'ETO le professeur (échecs, Coach, jeux) : son index et son dossier
     files += [("js/voice_eto_index.js", "voice_eto_index.js")]

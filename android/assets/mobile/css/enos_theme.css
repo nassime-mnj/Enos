@@ -173,3 +173,64 @@ html.etotheme #df-btns .btn{color:#007a96!important}
 /* légende du « Pourquoi ? » : en haut du plateau (le plateau coupe ce qui dépasse) */
 .eh-cap{top:3%;bottom:auto;transform:none;left:4%;right:4%;font-size:14px;background:#ffffffeb;backdrop-filter:blur(3px)}
 @keyframes capIn{from{opacity:0;transform:translateY(-12px)}}
+
+/* =====================================================================================================================
+   THÈME ETO NÉON (1.163) — html.etotheme.etoneon : noir profond, néons cyan et bleu, plateau noir et bleu.
+   Réglage « eto.skin » (neon par défaut / ciel = l'ancien thème blanc). Posé par etoMode() de js/m_defis.js (parties seulement : ETO Coach garde le ciel).
+   ===================================================================================================================== */
+html.etotheme.etoneon{--red:#00e5ff;--red2:#3d8bff;--halo:#00e5ff55}
+html.etotheme.etoneon body{background:#010208}
+html.etotheme.etoneon #app{background:radial-gradient(120% 60% at 50% -10%,#06224a 0%,#030b1c 45%,#010208 80%)!important;color:#d8f6ff}
+/* faisceaux néon qui tournent lentement (cyan / bleu) */
+html.etotheme.etoneon #app::before{opacity:.32!important;mix-blend-mode:screen;
+  background:repeating-conic-gradient(from 0deg at 50% 50%,#0000 0deg 8deg,#00e5ff40 9deg 10deg,#0000 11deg 20deg,#2f6bff38 21deg 22deg,#0000 23deg 30deg)!important;
+  mask-image:radial-gradient(circle at 50% 50%,#000 6%,#0000 40%)}
+/* sol quadrillé en perspective (comme une grille de néon), à la place des nuages */
+html.etotheme.etoneon #app::after{inset:auto -40% -12% -40%!important;height:52vh;opacity:.55!important;filter:none!important;animation:etoGrid 6s linear infinite!important;will-change:transform;
+  background:linear-gradient(#00e5ff 0 0) 0 0/100% 1px repeat-y,linear-gradient(90deg,#2f6bff 0 1px,#0000 1px) 0 0/48px 100%!important;background-size:100% 32px,48px 100%!important;
+  transform:perspective(320px) rotateX(62deg);transform-origin:50% 100%;mask-image:linear-gradient(#0000,#000 55%)}
+@keyframes etoGrid{from{transform:perspective(320px) rotateX(62deg) translateY(0)}to{transform:perspective(320px) rotateX(62deg) translateY(32px)}}   /* défilement par transformation (composition GPU, aucun repeint) */
+/* panneaux : liseré néon cyan → bleu, intérieur noir bleuté */
+html.etotheme.etoneon :is(#top,#tabbar,#df-game .bot-banner,#df-game .df-pl,#df-board,#df-game .df-judge,#df-game .ch-say,#df-btns .btn,.eto-mind)::before{background:linear-gradient(135deg,#00f0ff,#0066ff 40%,#00c8ff 70%,#2f4bff)!important}
+html.etotheme.etoneon :is(#top,#tabbar,#df-game .bot-banner,#df-game .df-pl,#df-board,#df-game .df-judge,#df-game .ch-say,#df-btns .btn,.eto-mind)::after{background:linear-gradient(160deg,#050c1cf2,#020611f0 60%,#06122af2)!important}
+html.etotheme.etoneon :is(#top,#tabbar,#df-game .bot-banner,#df-game .df-pl,#df-game .df-judge,#df-game .ch-say,#df-btns .btn,.eto-mind){color:#d8f6ff;filter:drop-shadow(0 0 7px rgba(0,229,255,.55)) drop-shadow(0 0 18px rgba(47,107,255,.35))!important}
+html.etotheme.etoneon #df-board{filter:drop-shadow(0 0 10px rgba(0,229,255,.8)) drop-shadow(0 0 28px rgba(47,107,255,.55))!important}
+html.etotheme.etoneon #top .brand{color:#e8fbff;text-shadow:0 0 10px #00e5ff,0 0 22px #2f6bff}
+html.etotheme.etoneon #top .brand small{color:#00e5ff}
+html.etotheme.etoneon #top :is(.chip,.icon-btn){color:#d8f6ff;background:#04102599;border-color:#00b8ff}
+html.etotheme.etoneon #tabbar button{color:#6f9cc4}
+html.etotheme.etoneon #tabbar button.on{color:#00f0ff;text-shadow:0 0 10px #00e5ff}
+html.etotheme.etoneon #tabbar #tab-ind,html.etotheme.etoneon #tabbar button.on::before{background:linear-gradient(160deg,#03183a,#062a5c)!important;border-color:#00e5ff!important;box-shadow:0 0 14px #00e5ff88!important}
+html.etotheme.etoneon #df-game,html.etotheme.etoneon #df-game :is(b,span,small,.muted),html.etotheme.etoneon #df-game .df-pl b{color:#d8f6ff}
+html.etotheme.etoneon #df-game .bot-bubble{background:#030a1a!important;color:#e8fbff;border-color:#00e5ff!important;box-shadow:0 0 14px #00e5ff77,inset 0 0 12px #2f6bff33!important}
+html.etotheme.etoneon #df-game .bot-bubble::before{border-right-color:#00e5ff}
+html.etotheme.etoneon #df-game .bot-av{filter:drop-shadow(0 0 12px #00e5ff) drop-shadow(0 0 30px #2f6bff)}
+html.etotheme.etoneon #df-game .ch-evalbar{background:#020713;border:1px solid #0a6cff}
+html.etotheme.etoneon #df-game .ch-evalbar i{background:linear-gradient(90deg,#00e5ff,#e8fbff)!important}
+html.etotheme.etoneon #df-btns .btn{color:#00e5ff!important;text-shadow:0 0 8px #00e5ff99}
+html.etotheme.etoneon #df-game .ttl{background:linear-gradient(90deg,#0066ff,#00c8ff)!important;color:#fff!important}
+html.etotheme.etoneon :is(.back,#tool-defis .back){background:#030a1acc!important;color:#00e5ff!important;border:1.5px solid #00b8ff!important;box-shadow:0 0 12px #00e5ff66}
+html.etotheme.etoneon #df-game .bot-chatbtn{background:#030a1a;border-color:#00e5ff;color:#00e5ff}
+html.etotheme.etoneon .em2-h b{color:#00e5ff!important}html.etotheme.etoneon .em2-st{color:#7fb3d9}
+html.etotheme.etoneon .em2-bin{background:#04102a;border-color:#00e5ff}
+html.etotheme.etoneon .em2-idea{background:linear-gradient(160deg,#061430,#030a1a);border-color:#0a8cff;box-shadow:0 0 10px #00e5ff55}
+html.etotheme.etoneon .em2-idea b{color:#e8fbff}html.etotheme.etoneon .em2-idea small{color:#6fc8ff}
+html.etotheme.etoneon .em2-idea.keep{background:linear-gradient(160deg,#08306a,#041a40);border-color:#00f0ff;box-shadow:0 0 22px #00e5ff}
+html.etotheme.etoneon .eh-cap{background:#030a1aeb;color:#e8fbff}
+html.etotheme.etoneon .cboard{--trail:rgba(0,229,255,.9)}
+/* plateau NOIR ET BLEU : cases claires bleu acier, cases foncées bleu nuit, dernier coup en cyan */
+html.etotheme.etoneon #df-board .sq.l{background:linear-gradient(135deg,#3f6f9e,#2f5d8c)}
+html.etotheme.etoneon #df-board .sq.d{background:linear-gradient(135deg,#0b1a33,#071226)}
+html.etotheme.etoneon #df-board .sq.l i{color:#071226}html.etotheme.etoneon #df-board .sq.d i{color:#5f9fd6}
+html.etotheme.etoneon #df-board .sq.last::before{background:rgba(0,229,255,.28)}html.etotheme.etoneon #df-board .sq.last-to::before{background:rgba(0,229,255,.45)}
+html.etotheme.etoneon #df-board .sq.sel::before{background:rgba(0,200,255,.5)!important}html.etotheme.etoneon #df-board .sq.sel{box-shadow:inset 0 0 0 2px #00f0ff}
+html.etotheme.etoneon.et-enter #app{animation:etoNeonEnter 1.4s ease-out}
+@keyframes etoNeonEnter{0%{filter:brightness(0) }18%{filter:brightness(1.8) hue-rotate(-20deg)}26%{filter:brightness(.2)}40%{filter:brightness(1.4)}100%{filter:none}}
+@media (prefers-reduced-motion:reduce){html.etotheme.etoneon #app::after{animation:none!important}}
+
+/* ---- ETO, compagnon des parties (réglage « chess.host ») : il passe la tête par le bord et donne le bilan — couleurs néon cyan / bleu */
+.peek.eto .peek-av{filter:drop-shadow(0 0 14px #00e5ff) drop-shadow(0 0 34px #2f6bff99)}
+.peek.eto .peek-bub{border-color:#00e5ff;background:linear-gradient(160deg,#04122cf2,#020713f2);box-shadow:0 0 18px #00e5ff66,inset 0 0 14px #2f6bff33;color:#e8fbff}
+.peek.eto .peek-bub small{color:#7fd8ff}
+.sq.peeked.eto{box-shadow:inset 0 0 0 3px #00e5ff,inset 0 0 18px #00e5ffaa;animation-name:peekSqEto}
+@keyframes peekSqEto{to{box-shadow:inset 0 0 0 3px #7ff6ff,inset 0 0 26px #2f6bff}}

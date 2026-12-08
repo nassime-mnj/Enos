@@ -126,13 +126,14 @@
   G.open = (R, o) => {
     G.close(); o = o || {}; const B = E.board, A = E.animIcons, V = E.enosVoice;
     S = { R, o, k: 0, alive: true, best: false, view: "sum", said: {}, flip: o.flip != null ? !!o.flip : R.me === "b" };
-    ov = document.createElement("div"); ov.className = "gr-ov"; ov.id = "gr-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Bilan de la partie");
+    const who = V && V.host ? V.host() : "enos";                                                   // compagnon des parties (réglage « chess.host ») : E.N.O.S. ou ETO
+    ov = document.createElement("div"); ov.className = "gr-ov" + (who === "eto" ? " eto" : ""); ov.id = "gr-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Bilan de la partie");
     document.body.appendChild(ov); document.documentElement.classList.add("inreview"); requestAnimationFrame(() => ov && ov.classList.add("on"));
     const $ = (s) => ov.querySelector(s), state = S;
-    const av = (cls) => (absent() ? `<span class="gr-av gone ${cls || ""}"></span>` : A ? A.canvas("enos", "gr-av " + (cls || "")) : `<img class="gr-av ${cls || ""}" src="img/bots/enos.png" alt="">`);
+    const av = (cls) => (absent() ? `<span class="gr-av gone ${cls || ""}"></span>` : A ? A.canvas(who, "gr-av " + (cls || "")) : `<img class="gr-av ${cls || ""}" src="img/bots/${who}.png" alt="">`);
     const badge = (k) => (k && B && B.badgeImg ? B.badgeImg(k, "gr-bd") : "");
     const mood = (m, ms) => { const c = ov && ov.querySelector(".gr-av"); if (c && A && A.mood) A.mood(c, m, ms || 1800); };
-    const absent = () => !!(E.enosMem && E.enosMem.gone());                                          // E.N.O.S. s'est retiré : le bilan reste, lui n'y est pas (ni portrait, ni voix, ni mot)
+    const absent = () => who === "enos" && !!(E.enosMem && E.enosMem.gone());                       // E.N.O.S. s'est retiré : le bilan reste, lui n'y est pas (ni portrait, ni voix, ni mot)
     const roastOn = () => !!V && V.roast() && !!R.me;
 
     // ---------------------------------------------------------------- 1. résumé
@@ -164,7 +165,7 @@
       const el = $("#gr-missed"); if (!el) return; const L = R.missed.slice().sort((a, b) => a.i - b.i);
       el.innerHTML = `<h4>${badge("brilliant")}Coups brillants possibles<small id="gr-hunt">${state.hunting ? "recherche…" : ""}</small></h4>` + (L.length
         ? L.map((x) => `<button class="gr-miss" data-i="${x.i}"><span>Coup ${x.n}${R.me ? "" : " · " + esc(R.names[x.color])}</span><b>${esc(fr(x.san))} !!</b><small>joué : ${esc(fr(x.played))}</small></button>`).join("")
-        : `<p class="gr-none">${state.hunting ? "E.N.O.S. cherche les sacrifices que la position offrait…" : "Aucun sacrifice gagnant n'a été manqué dans cette partie."}</p>`);
+        : `<p class="gr-none">${state.hunting ? (who === "eto" ? "ETO" : "E.N.O.S.") + " cherche les sacrifices que la position offrait…" : "Aucun sacrifice gagnant n'a été manqué dans cette partie."}</p>`);
       el.querySelectorAll(".gr-miss").forEach((b) => (b.onclick = () => { state.best = true; walk(+b.dataset.i + 1, true); }));
     }
     /** deuxième lecture, en arrière-plan : positions du joueur où un sacrifice presque aussi bon que le meilleur coup existait */

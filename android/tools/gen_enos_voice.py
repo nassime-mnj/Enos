@@ -34,6 +34,18 @@ def game_lines(bot):
     return out
 
 
+def eto_review_lines():
+    """bilan et gaffes quand ETO est le compagnon des parties (js/eto_review_lines.js, JSON lisible sans Node) : [(« eto_rv_<catégorie> », phrase)]"""
+    src = open(os.path.join(MOBILE, "js", "eto_review_lines.js"), encoding="utf-8").read()
+    d = json.loads(src[src.rindex("window.ETO_REVIEW_LINES = ") + len("window.ETO_REVIEW_LINES = "):].strip().rstrip(";").strip())
+    seen, out = set(), []
+    for cat, arr in d.items():
+        for t in arr:
+            if t not in seen:
+                seen.add(t); out.append(("eto_rv_" + cat, t))
+    return out
+
+
 def eto_lines():
     """tout ce qu'ETO dit de fixe : ses répliques aux échecs (js/bot_lines.js, sans les phrases à trou {me} / {open}) puis celles des jeux"""
     js = "const window={};" + open(os.path.join(MOBILE, "js", "bot_lines.js"), encoding="utf-8").read() + ";process.stdout.write(JSON.stringify(window.ENOS_BOT_LINES.eto));"
@@ -53,6 +65,7 @@ def eto_lines():
             t = t.replace("{me}", "")
             if "{" not in t and "…" not in t and t not in seen:
                 seen.add(t); out.append(("eto_coach_" + cat, t))
+    out += [(c, t) for c, t in eto_review_lines() if t not in seen and not seen.add(t)]
     return out + [(c, t) for c, t in game_lines("eto") if t not in seen]
 
 
@@ -120,7 +133,13 @@ ETO_TAGS = {
 ETO_KIND = {"praise": ("h_brilliant", "h_good", "super", "good", "mate_lose", "reply_gg", "draw"), "fix": ("h_blunder", "h_mistake", "reply_insult", "resign_win", "mate_win")}
 
 
+ETO_RV = {"praise": ("praise_", "brill_", "recap_win", "acc_high", "blunders_0"), "fix": ("roast_", "acc_low", "acc_bad", "blunders_", "opp_blunder")}
+
+
 def tags_for(cat):
+    if PREFIX and cat.startswith("eto_rv_"):                          # ETO compagnon : bilan et gaffes
+        k = cat[7:]
+        return ETO_TAGS["praise" if k.startswith(ETO_RV["praise"]) else "fix" if k.startswith(ETO_RV["fix"]) else "teach"]
     if PREFIX:                                                        # ETO
         k = cat[4:] if cat.startswith("eto_") else ""
         return ETO_TAGS["praise" if k in ETO_KIND["praise"] else "fix" if k in ETO_KIND["fix"] or cat.endswith("_you") else "teach"]
@@ -253,8 +272,12 @@ def main():
     ap.add_argument("--mind", action="store_true", help="réenregistrer les phrases des mind games (js/voice_index.js) et les deux répliques de Raph, au lieu du bilan")
     ap.add_argument("--only", default="", help="catégories à traiter, séparées par des virgules (défaut : toutes) ; un nom finissant par * vaut préfixe (g_*)")
     ap.add_argument("--eto", action="store_true", help="enregistrer les phrases d'ETO (échecs + jeux) avec SA voix (--voice ETO par défaut), dans audio/voice/eto")
+    ap.add_argument("--eto-review", action="store_true", dest="eto_review", help="seulement le bilan et les gaffes d'ETO compagnon (js/eto_review_lines.js) ; ne demande pas Node")
+    ap.add_argument("--keep", type=int, default=0, help="réserve de caractères à laisser sur l'abonnement (refus si la génération l'entamerait)")
     a = ap.parse_args()
     global PREFIX, VDIR
+    if a.eto_review:
+        a.eto = True
     if a.eto:
         PREFIX, VDIR = "eto|", os.path.join(MOBILE, "audio", "voice", "eto")
         os.makedirs(VDIR, exist_ok=True)
@@ -263,10 +286,10 @@ def main():
         a.tempo_default = 1.0                                         # le professeur ne presse pas son débit
     only = [x for x in a.only.split(",") if x]
     sel = lambda c: not only or any(c == o or (o.endswith("*") and c.startswith(o[:-1])) for o in only)
-    all_lines = mind_lines() if a.mind else [(c, t) for c, t in (eto_lines() if a.eto else lines()) if sel(c)]
+    all_lines = mind_lines() if a.mind else [(c, t) for c, t in (eto_review_lines() if a.eto_review else eto_lines() if a.eto else lines()) if sel(c)]
     todo = [(c, t) for c, t in all_lines if a.force or not os.path.exists(os.path.join(VDIR, fname(t) + ".js"))]
     tagged = "v3" in a.model or "v4" in a.model
-    DIRS = directions()
+    DIRS = {} if a.eto_review else directions()
     SPEECH = set(DIRS)                                                # toutes les phrases de la prise de conscience : débit de la voix, non resserré
     DIRS.update({t: v[1] for t, v in NAMED.items()})
     spoken = {}                                                       # phrase -> texte envoyé (indication de jeu + phrase)
@@ -283,6 +306,8 @@ def main():
         print("abonnement : %s, %d caractères restants" % (sub.get("tier"), left))
         if chars > min(left, a.max_chars):
             raise SystemExit("refus : %d caractères demandés, plafond %d (--max-chars) et %d restants" % (chars, a.max_chars, left))
+        if left - chars < a.keep:
+            raise SystemExit("refus : il resterait %d caractères, réserve demandée %d (--keep)" % (left - chars, a.keep))
         vid, spent = voice_id(a.voice), 0
         for i, (cat, t) in enumerate(todo):
             vs = {"stability": 0.5, "similarity_boost": 0.8} if tagged else {"stability": 0.5, "similarity_boost": 0.75, "style": 0.2, "use_speaker_boost": True, "speed": 1.05}
@@ -306,6 +331,17 @@ def main():
             print("[%3d/%d] %-18s %s  %s" % (i + 1, len(todo), cat, n, t[:60]), flush=True)
         print("généré : %d caractères" % spent)
     if a.mind:                                                        # mêmes noms de fichier : js/voice_index.js ne change pas
+        return
+    if a.eto_review:                                                  # sans Node : on AJOUTE les phrases du bilan à l'index d'ETO existant (rien n'est retiré)
+        ipath = os.path.join(MOBILE, "js", "voice_eto_index.js")
+        src = open(ipath, encoding="utf-8").read()
+        k = src.index("Object.assign(window.ENOS_VOICE.eto || {}, ") + len("Object.assign(window.ENOS_VOICE.eto || {}, ")
+        idx = json.loads(src[k:src.rindex(");")])
+        new = {t: name_of(t) for _, t in eto_review_lines() if t not in idx and os.path.exists(os.path.join(VDIR, name_of(t) + ".js"))}
+        print("index d'ETO : %d phrases, %d ajoutées (bilan / gaffes)" % (len(idx) + len(new), len(new)))
+        if not a.dry and new:
+            idx.update(new)
+            open(ipath, "w", encoding="utf-8").write(src[:k] + json.dumps(idx, ensure_ascii=False, indent=0) + ");\n")
         return
     if a.eto:                                                         # index d'ETO : ses phrases d'échecs (les jeux sont dans js/games/talk_voice.js)
         full = eto_lines()

@@ -9,22 +9,29 @@
 //   E.enosPeek.run : pendant une partie contre UN AUTRE bot, quand le joueur gaffe ou fait pat, E.N.O.S. glisse depuis le bord droit, regarde la case,
 //     regarde le joueur, refait l'aller-retour, puis parle. Le jugement du coup n'est révélé qu'à ce moment-là (onReveal).
 //     Contre G.R.I.N. (o.duo) : le clown part dans un fou rire, E.N.O.S. le regarde, puis roaste le joueur (roast_grin + roast de la gaffe).
+//   COMPAGNON DES PARTIES (1.163, réglage « chess.host ») : « enos » (défaut) ou « eto ». Avec ETO, c'est lui qui donne le bilan et vient voir les gaffes,
+//     avec SES phrases (js/eto_review_lines.js : le professeur qui constate, explique et donne la méthode) et SA voix enregistrée (audio/voice/eto) ;
+//     pas de voix en direct pour lui. La prise de conscience (aw_*, rl_*, fx_*) reste à E.N.O.S.
 (() => {
   const E = window.ENOS, esc = E.esc, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const LINES = () => Object.assign({}, window.ENOS_REVIEW_LINES, window.ENOS_AWAKE_LINES);      // bilan / roasts + prise de conscience (aw_*)
   const V = (E.enosVoice = {});
+  V.host = () => (E.settings.get("chess.host", "enos") === "eto" && window.ETO_REVIEW_LINES ? "eto" : "enos");
+  V.hostName = () => (V.host() === "eto" ? "ETO" : "E.N.O.S.");
+  const OWN = /^(aw|rl|fx)_/;                                          // la prise de conscience n'appartient qu'à E.N.O.S.
+  const whoOf = (cat) => (OWN.test(cat || "") ? "enos" : V.host());
+  const LINES = (who) => (who === "eto" ? window.ETO_REVIEW_LINES || {} : Object.assign({}, window.ENOS_REVIEW_LINES, window.ENOS_AWAKE_LINES));      // bilan / roasts + prise de conscience (aw_*)
   V.mode = () => { const m = E.settings.get("review.voice", "rec"); return m === "live" || m === "off" ? m : "rec"; };
-  const gone = () => !!(E.enosMem && E.enosMem.gone());                 // E.N.O.S. s'est retiré (js/enos_memory.js) : plus de voix, plus de roast, plus d'apparition
+  const gone = () => V.host() === "enos" && !!(E.enosMem && E.enosMem.gone());       // E.N.O.S. s'est retiré (js/enos_memory.js) : plus de voix, plus de roast, plus d'apparition (ETO, lui, reste)
   V.roast = () => !gone() && E.settings.get("review.roast", true) !== false;
   V.peekOn = () => !gone() && E.settings.get("review.peek", true) !== false;
 
   /** une phrase de la catégorie, sans répétition : chaque catégorie a son sac, vidé puis rebattu (gardé d'une partie à l'autre) */
   V.pick = (cat) => {
-    const all = LINES()[cat] || []; if (!all.length) return "";
-    const bags = E.settings.get("review.bags", {}) || {}; let bag = (bags[cat] || []).filter((i) => i < all.length);
+    const who = whoOf(cat), all = LINES(who)[cat] || []; if (!all.length) return "";
+    const BK = who === "eto" ? "review.bags_eto" : "review.bags", bags = E.settings.get(BK, {}) || {}; let bag = (bags[cat] || []).filter((i) => i < all.length);
     if (!bag.length) { bag = all.map((_, i) => i); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
       const last = (bags._last || {})[cat]; if (bag.length > 1 && bag[bag.length - 1] === last) [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]]; }      // sac rebattu : jamais la même phrase deux fois de suite
-    const i = bag.pop(); bags[cat] = bag; (bags._last = bags._last || {})[cat] = i; E.settings.set("review.bags", bags); return all[i];
+    const i = bag.pop(); bags[cat] = bag; (bags._last = bags._last || {})[cat] = i; E.settings.set(BK, bags); return all[i];
   };
 
   // ------------------------------------------------------------------ cache des phrases générées en direct (une phrase = une génération, pour toujours)
@@ -67,11 +74,11 @@
   /** dit `text`. o.live : autorise la génération en direct si la phrase n'est pas enregistrée. -> true si un son a été joué */
   V.say = async (text, o) => {
     if (!text || V.mode() === "off") return false; const my = ++turn; if (audio) { try { audio.pause(); } catch (e) { /* rien */ } audio = null; }
-    let url = "", tmp = false;
+    let url = "", tmp = false; const who = (o && o.who) || V.host();
     try {
-      const name = E.botVoice && E.botVoice.name("enos", text);
-      if (name) url = await E.botVoice.url(name, "enos");
-      else if (o && o.live && V.mode() === "live") { const b = await liveBytes(text); if (b) { url = URL.createObjectURL(new Blob([b], { type: "audio/mpeg" })); tmp = true; } }
+      const name = E.botVoice && E.botVoice.name(who, text);
+      if (name) url = await E.botVoice.url(name, who);
+      else if (who === "enos" && o && o.live && V.mode() === "live") { const b = await liveBytes(text); if (b) { url = URL.createObjectURL(new Blob([b], { type: "audio/mpeg" })); tmp = true; } }
     } catch (e) { url = ""; }
     if (!url || my !== turn) return false;
     return new Promise((res) => {
@@ -84,7 +91,7 @@
     });
   };
   /** catégorie du roast pour une gaffe : kind = hang | mate_allowed | mate_missed | stalemate | miss | mistake | blunder ; piece = q r b n */
-  V.roastCat = (kind, piece) => (kind === "hang" && LINES()["roast_hang_" + piece] ? "roast_hang_" + piece : kind === "mate_allowed" ? "roast_mate_allowed" : kind === "mate_missed" ? "roast_mate_missed" : kind === "stalemate" ? "roast_stalemate" : kind === "miss" ? "roast_miss" : kind === "mistake" ? "roast_mistake" : "roast_blunder");
+  V.roastCat = (kind, piece) => (kind === "hang" && LINES(V.host())["roast_hang_" + piece] ? "roast_hang_" + piece : kind === "mate_allowed" ? "roast_mate_allowed" : kind === "mate_missed" ? "roast_mate_missed" : kind === "stalemate" ? "roast_stalemate" : kind === "miss" ? "roast_miss" : kind === "mistake" ? "roast_mistake" : "roast_blunder");
 
   // ------------------------------------------------------------------ E.N.O.S. passe la tête par le bord droit de l'écran
   const P = (E.enosPeek = { busy: false, n: 0 });
@@ -94,18 +101,19 @@
    */
   P.run = async (o) => {
     if (P.busy || !o || !o.board) { if (o && o.onReveal) o.onReveal(); return false; }
-    P.busy = true; P.n++; if (E.enosMem) E.enosMem.peek();
+    const who = V.host(); if (who !== "enos") o = Object.assign({}, o, { duo: null });      // la scène avec G.R.I.N. est écrite pour E.N.O.S.
+    P.busy = true; P.n++; if (E.enosMem && who === "enos") E.enosMem.peek();
     const A = E.animIcons, bd = o.board.getBoundingClientRect(), calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const box = document.createElement("div"); box.id = "enos-peek"; box.className = "peek"; box.setAttribute("aria-live", "polite");
+    const box = document.createElement("div"); box.id = "enos-peek"; box.className = "peek " + who; box.setAttribute("aria-live", "polite");
     // à hauteur de la case qu'il vient voir ; si cette case est sous lui (colonnes de droite), il se place juste au-dessus ou au-dessous pour ne pas la cacher
     const s0 = o.sq && o.board.querySelector(`[data-sq="${o.sq}"]`), r0 = s0 ? s0.getBoundingClientRect() : null;
     const under = r0 && r0.right > window.innerWidth - 96, y = !r0 ? bd.top + bd.height * 0.18 : under ? (r0.top - 124 >= bd.top - 60 ? r0.top - 124 : r0.bottom + 12) : r0.top + r0.height / 2 - 56;
     box.style.top = Math.max(8, Math.min(window.innerHeight - 130, y)) + "px";
-    box.innerHTML = `<div class="peek-bub" hidden><b></b><small></small></div><div class="peek-av">${A ? A.canvas("enos", "peek-eye") : '<img class="peek-eye" src="img/bots/enos.png" alt="">'}</div>`;
+    box.innerHTML = `<div class="peek-bub" hidden><b></b><small></small></div><div class="peek-av">${A ? A.canvas(who, "peek-eye") : `<img class="peek-eye" src="img/bots/${who}.png" alt="">`}</div>`;
     document.body.appendChild(box); if (A && A.start) A.start();
     const eye = box.querySelector(".peek-eye"), bub = box.querySelector(".peek-bub");
     const sqEl = o.sq && o.board.querySelector(`[data-sq="${o.sq}"]`), r = sqEl ? sqEl.getBoundingClientRect() : bd;
-    const at = () => { if (A && A.look) A.look(eye, r.left + r.width / 2, r.top + r.height / 2); if (sqEl) { sqEl.classList.add("peeked"); } };
+    const at = () => { if (A && A.look) A.look(eye, r.left + r.width / 2, r.top + r.height / 2); if (sqEl) { sqEl.classList.add("peeked"); sqEl.classList.toggle("eto", who === "eto"); } };
     const you = () => { if (A && A.look) A.look(eye, null); };                     // regard droit devant : vers le joueur
     let revealed = false; const reveal = () => { if (revealed) return; revealed = true; try { if (o.onReveal) o.onReveal(); } catch (e) { /* le jugement s'affichera au prochain rendu */ } };
     try {
@@ -134,7 +142,7 @@
     } catch (e) { /* jamais bloquant */ }
     reveal();
     if (o.duo && o.duo.done) try { o.duo.done(); } catch (e) { /* rien */ }
-    if (sqEl) sqEl.classList.remove("peeked");
+    if (sqEl) sqEl.classList.remove("peeked", "eto");
     box.classList.remove("in", "talk"); box.classList.add("out"); setTimeout(() => box.remove(), 520);
     P.busy = false; return true;
   };

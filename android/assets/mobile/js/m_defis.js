@@ -103,7 +103,7 @@
       const FIGHT_NAMES = { ...Object.fromEntries((E.aiBots ? E.aiBots.ids : []).map((id) => [id, E.aiBots.def[id].name])), ...Object.fromEntries(RB.map((b) => [b.id, b.name])), nasko: "Nasko", penoire: "Nasko (pénoire)", vinasko: "Vinymo & Nasko", lelex: "Lelex", ghorghor: "GhorGhor", naskurieux: "Naskurieux", naskolit: "Naskolit", jester: "Le Jester", eto: "ETO", enos: "E.N.O.S.", stockfish: "Stockfish" };
       // ARÈNES des combats de bots : un personnage a la sienne (thème + musique). Deux combattants qui en ont chacun une : le joueur choisit (feuille du combat).
       const ARENA_NAME = { enos: "Arène E.N.O.S.", eto: "Arène ETO", grin: "Arène G.R.I.N." };
-      const ARENAS = [["auto", "Automatique (celle d'un combattant)"], ["enos", "Arène E.N.O.S. · HUD rouge + son thème"], ["eto", "Arène ETO · ciel blanc et azur + son thème"],
+      const ARENAS = [["auto", "Automatique (celle d'un combattant)"], ["enos", "Arène E.N.O.S. · HUD rouge + son thème"], ["eto", "Arène ETO · néon noir et bleu (ou ciel : Réglages) + son thème"],
         ["grin", "Arène G.R.I.N. · cirque + sa musique"], ["none", "Sans arène (plateau classique, sans musique)"]];
       /** arène retenue : celle choisie, sinon (auto) celle des Blancs, puis celle des Noirs ; "" = aucune */
       const arenaOf = (o) => (o.arena === "none" ? "" : ARENA_NAME[o.arena] ? o.arena : [o.cw, o.cb].find((k) => ARENA_NAME[k]) || "");
@@ -248,9 +248,12 @@
         else if (m.duel && id !== "titans") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">Match spectateur au niveau maximal. La partie est <b>enregistrée en entier</b> : tu pourras la revoir coup par coup, avec les mêmes jugements et accélérer la lecture.</p><label class="fld">Camp d'${id === "ebd" ? "ETO + E.N.O.S." : "ETO"}</label>` + colorSeg;
         else if (id === "boss") body = `<label class="fld">Qui affronte le boss ?</label><select id="su-boss" class="sel"><option value="eto">ETO vs Stockfish 19</option><option value="enos">E.N.O.S. vs Stockfish</option><option value="duo">E.N.O.S. + ETO vs Stockfish</option></select>`;
         const tcSaved = E.settings.get("defi.tc", "none");
+        const hostPick = !(m.duel || id === "combat" || id === "boss");                // parties où le joueur joue : qui donne le bilan et vient voir les gaffes
+        if (hostPick) body += `<label class="fld" style="margin-top:14px">Compagnon (bilan, gaffes)</label><select id="su-host" class="sel">${[["enos", "E.N.O.S. · roasts sans pitié"], ["eto", "ETO · le professeur, thème néon"]].map(([v, n]) => `<option value="${v}" ${v === E.settings.get("chess.host", "enos") ? "selected" : ""}>${n}</option>`).join("")}</select>`;
         body += `<label class="fld" style="margin-top:14px">Cadence (comme Chess.com)</label><select id="su-tc" class="sel">${Object.values(K.TC).map((x) => `<option value="${x.id}" ${x.id === tcSaved ? "selected" : ""}>${x.name}</option>`).join("")}</select><p class="muted" style="font-size:12px;margin-top:6px;line-height:1.4">Bullet et blitz : jeu rapide. Différé : sans pendule, partie reprise plus tard.</p>`;
         const s = E.ui.sheet({ title: m.t, html: body, options: [{ label: "COMMENCER", cls: "pri", fn: () => {
           if (id === "enos") E.settings.set("chess.power", pow);
+          if (s.querySelector("#su-host")) E.settings.set("chess.host", s.querySelector("#su-host").value);
           if (s.querySelector("#su-elo")) { elo = +s.querySelector("#su-elo").value; E.settings.set("defi.elo", elo); }
           if (s.querySelector("#su-boss")) boss = s.querySelector("#su-boss").value;
           let cw, cb;
@@ -342,6 +345,7 @@
         buttons(); paint();
         if (enosOpp()) enosMode(true); else if (etoOpp()) etoMode(true); else if (grinOpp()) grinMode(true);
         else if (id === "combat") { g.arena = arenaOf(o); if (g.arena) ({ enos: enosMode, eto: etoMode, grin: grinMode })[g.arena](true, true); }   // combat de bots : l'arène choisie (spectateur)
+        else if (hostTheme()) etoMode(true, true);                              // ETO compagnon des parties (réglage « chess.host ») : son thème sur toutes les parties du joueur
         const tok = g.token;
         (async () => {
           if (id === "combat") await vsIntro(tok);                       // écran « VS » : les deux combattants entrent
@@ -718,7 +722,7 @@
         // GAFFE DU JOUEUR contre un autre bot : avant le verdict, un silence — E.N.O.S. passe la tête par le bord de l'écran, regarde la case, regarde le joueur,
         // refait l'aller-retour, et c'est seulement quand il parle que le jugement s'affiche (js/enos_peek.js).
         if (E.enosMem && g.mode.human && g.pl[turn].human) E.enosMem.move({ key: q.key, loss: q.loss, dt: thinkMs, san: m.san, fen: before, uci, n: Math.ceil(g.ch.history().length / 2) });
-        const peekOk = !!(E.enosPeek && E.enosVoice && E.enosVoice.peekOn() && g.mode.human && g.pl[turn].human && !g.teams && g.id !== "coach" && !enosOpp());
+        const peekOk = !!(E.enosPeek && E.enosVoice && E.enosVoice.peekOn() && g.mode.human && g.pl[turn].human && !g.teams && g.id !== "coach" && !(E.enosVoice.host() === "eto" ? etoOpp() : enosOpp()));      // le compagnon ne vient pas voir une partie qu'il joue lui-même
         if (peekOk && q.key === "blunder" && !g.ch.game_over()) {
           const L2 = E.coachLib, UN = { p: "un pion", n: "ton cavalier", b: "ton fou", r: "ta tour", q: "ta dame" }, frS = (t) => String(t || "").replace(/^[KQRBN]/, (x) => ({ K: "R", Q: "D", R: "T", B: "F", N: "C" })[x]); let kind = "blunder", piece = "", sq = m.to, detail = bestSan ? `Il fallait ${frS(bestSan)}.` : "";
           try {
@@ -945,11 +949,16 @@
       E.enosModeOff = () => enosMode(false); E.enosMode = enosMode;
       // ---- THÈME ETO : application blanche, rayons azur, ciel nuageux (css/enos_theme.css), son thème musical, et sa PENSÉE visible (js/eto_mind.js)
       const etoOpp = () => !!(g && g.mode && g.mode.human && ["w", "b"].some((c) => g.pl[c] && g.pl[c].talk === "eto"));
+      // ETO compagnon (1.163) : il donne le bilan, vient voir les gaffes (js/enos_peek.js) et, si « eto.hostTheme », habille toutes les parties du joueur
+      const hostEto = () => E.settings.get("chess.host", "enos") === "eto";
+      const hostTheme = () => !!(g && g.mode && g.mode.human && g.id !== "coach" && hostEto() && E.settings.get("eto.hostTheme", true) !== false);
+      // style du thème d'ETO (réglage « eto.skin ») : « neon » (défaut : noir, néons cyan et bleu, plateau noir et bleu) ou « ciel » (blanc et azur)
+      const etoSkin = () => (E.settings.get("eto.skin", "neon") === "ciel" ? "ciel" : "neon");
       function etoMode(on, arena) {
         const H = document.documentElement;
-        if (on) { if (!H.classList.contains("etotheme")) { H.classList.add("etotheme", "et-enter"); setTimeout(() => H.classList.remove("et-enter"), 1700); }
+        if (on) { H.classList.toggle("etoneon", etoSkin() === "neon"); if (!H.classList.contains("etotheme")) { H.classList.add("etotheme", "et-enter"); setTimeout(() => H.classList.remove("et-enter"), 1700); }
           fish(false); clearTimeout(musT); musT = setTimeout(() => fish(true, "audio/eto/ost.mp3"), 250); if (E.etoMind && !arena) E.etoMind.mount($("#df-botchat")); }
-        else { clearTimeout(musT); H.classList.remove("etotheme"); if (E.etoMind) E.etoMind.unmount(); }
+        else { clearTimeout(musT); H.classList.remove("etotheme", "etoneon"); if (E.etoMind) E.etoMind.unmount(); }
       }
       E.etoModeOff = () => etoMode(false);
       // ---- G.R.I.N. : sa musique de cirque (audio/grin/ost.mp3, usage perso : à remplacer avant diffusion). Quand il sort de son personnage (colère, js/persona_talk.js),
