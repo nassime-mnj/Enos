@@ -611,7 +611,7 @@
 
   function panelAi() {
     const t = tools();
-    const warn = !t.llm ? `<div class="pe-warn">L'IA n'est pas configurée : ajoutez <b>llm_api_key</b> dans nasko_config.json (voir GUIDE.md).</div>` : "";
+    const warn = !t.llm ? `<div class="pe-warn">L'IA n'est pas configurée : colle ta clé Groq dans <b>RÉGLAGES → CLÉS API</b>.</div>` : "";
     const scan = doc && !doc.has_text ? `<div class="pe-warn">Aucun texte détecté (document scanné ?). Lancez d'abord l'OCR (onglet OUTILS).</div>` : "";
     return `${warn}${scan}
       <div class="pe-box"><h4>CHAT AVEC LE DOCUMENT</h4><div class="pe-chat" id="ai-chat">${chat.length ? chat.map((m) => `<div class="pe-msg q">${esc(m.q)}</div><div class="pe-msg a">${esc(m.a)}</div>`).join("") : `<div class="pe-msg w">Posez une question : « Quelle est la date de fin de ce contrat ? », « Quels sont les montants ? »…</div>`}</div>

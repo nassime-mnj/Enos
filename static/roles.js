@@ -6,10 +6,14 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let role = "", info = null;                                                  // le script est chargé dans <head> : <body> n'existe pas encore (voir init)
 
-  // Garde de secours : sans profil complet, tout module du menu qui n'est pas explicitement « friends-ok » est caché (un futur module oublié n'apparaît pas par erreur).
+  // Garde de secours : sans profil complet, tout module du menu réservé (staff-only, ceo-only) ou non classé (ni friends-ok ni dev-ok) est caché
+  // (un futur module oublié n'apparaît pas par erreur). Les amis ont tout le reste.
   function failClosed() {
     if (role === "ceo" || role === "dev") return;
-    document.querySelectorAll('#side button.btn[id^="b-"], #side button.btn[data-open-colis]').forEach((b) => { if (!b.classList.contains("friends-ok")) b.hidden = true; });
+    document.querySelectorAll('#side button.btn[id^="b-"], #side button.btn[data-open-colis]').forEach((b) => {
+      const c = b.classList;
+      if (c.contains("staff-only") || c.contains("ceo-only") || !(c.contains("friends-ok") || c.contains("dev-ok"))) b.hidden = true;
+    });
   }
 
   async function api(path, body) {

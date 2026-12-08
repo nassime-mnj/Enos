@@ -224,7 +224,9 @@ function lineButtons(text, buttons) {   // message du terminal avec boutons d'ac
   log.appendChild(d); scroll(); sfx.err();
 }
 
+const isStaff = () => /\brole-(ceo|dev)\b/.test(document.body.className);   // CEO / Dev : Terna (projets Godot, F6, colis…) ; refusé au profil Friends
 async function loadProjects() {
+  if (!isStaff()) { projects = []; current = null; return; }                       // Friends : pas de projets Terna (évite un refus 403 qui bloquait la suite du démarrage)
   projects = await api("/api/projects");
   current = (projects.find((p) => p.active) || {}).path || null;     // projet actif mémorisé dans nasko_config.json
   const ul = $("projects"); ul.innerHTML = "";
@@ -425,8 +427,8 @@ setInterval(() => ($("clock").textContent = new Date().toLocaleTimeString("fr-FR
     const hist = await api("/api/history");
     hist.slice(-40).forEach((h) => (h.role === "user" ? userLine(h.text) : line("", "[E.N.O.S.]", h.text)));
     if (!hist.length) line("sys", "//", "terminal prêt — tapez un message puis appuyez sur Entrée");
-    if (!st.llm) line("sys", "//", "LLM non configuré : ajoutez llm_api_key dans nasko_config.json (voir GUIDE.md).");
-    if (!st.eleven) line("sys", "//", "ElevenLabs non configuré : réponses en texte seul (voir GUIDE.md).");
+    if (!st.llm) line("sys", "//", "IA non configurée : colle ta clé Groq dans RÉGLAGES → CLÉS API (le bouton OBTENIR MA CLÉ ouvre la page pour la créer).");
+    if (!st.eleven) line("sys", "//", "Voix non configurée : réponses en texte seul. Colle ta clé ElevenLabs dans RÉGLAGES → CLÉS API.");
     if (st.local) {
       await loadProjects(); loadFiles(); loadNetwork();
       const act = projects.find((p) => p.active);
@@ -708,6 +710,7 @@ $("scenesh").onclick = () => {
 try { applySceneSection(localStorage.getItem(SCENES_KEY) !== "0"); } catch (e) {}
 
 async function loadScenes() {
+  if (!isStaff()) return;
   $("scenenote").textContent = "analyse du projet…";
   try {
     const r = await api("/api/godot/scenes" + (current ? "?project=" + encodeURIComponent(current) : ""));

@@ -148,6 +148,22 @@ def make_stage(version, edition="friends"):
     bad = release_editions.verify(STAGE, edition)
     if bad:
         die("isolation de l'édition incorrecte : " + " ; ".join(bad))
+    if edition == "friends":
+        embed_friends_invite()
+
+
+def embed_friends_invite():
+    """Édition Friends : embarque le code d'invitation du réseau Friends du propriétaire (data/friends_net.json de CE PC) ;
+    l'E.N.O.S. de l'ami s'y relie tout seul au premier lancement (nasko_friends.start). Sans réseau créé : rien n'est embarqué."""
+    try:
+        net = json.loads((ROOT / "data" / "friends_net.json").read_text(encoding="utf-8"))
+        import nasko_friends
+        code = nasko_friends.make_code(base64.b64decode(net["secret"]), net.get("network", ""), net.get("relay") or nasko_friends.RELAY_DEFAULT)
+    except (OSError, ValueError, KeyError):
+        say("  (pas de réseau Friends sur ce PC : les amis colleront un code d'invitation)")
+        return
+    (STAGE / "friends_invite.json").write_text(json.dumps({"code": code}), encoding="utf-8")
+    say(f"  Réseau Friends « {net.get('network', '')} » : invitation embarquée (les amis seront reliés au premier lancement)")
 
 
 # ---------------------------------------------------------------- 3. configuration vierge
@@ -278,6 +294,7 @@ def build_exe():
     sep = ";" if is_windows() else ":"
     args = [a for a in args if a != "--onefile"] + (["--onefile"] if "--onedir" not in sys.argv else ["--onedir"])
     extra = ["--add-data", f"{STAGE / 'version.txt'}{sep}.", "--add-data", f"{STAGE / 'ota_pubkey.txt'}{sep}.", "--add-data", f"{STAGE / 'enos_edition.json'}{sep}.",
+             *(["--add-data", f"{STAGE / 'friends_invite.json'}{sep}."] if (STAGE / "friends_invite.json").exists() else []),
              "--distpath", str(DIST), "--workpath", str(REL / "build_tmp"), "--specpath", str(REL / "build_tmp")]
     cmd = [sys.executable, "-m", "PyInstaller", *extra, *args]
     say("  PyInstaller… (plusieurs minutes)")

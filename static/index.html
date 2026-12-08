@@ -199,6 +199,7 @@ pre#ascii.is-speaking{animation:speak-glow .7s ease-in-out infinite alternate}
 <link rel="stylesheet" href="/static/security.css">
 <link rel="stylesheet" href="/static/themes.css">
 <link rel="stylesheet" href="/static/team.css">
+<link rel="stylesheet" href="/static/friends.css?v=1">
 <link rel="stylesheet" href="/static/devmanager.css">
 <link rel="stylesheet" href="/static/depot.css">
 <link rel="stylesheet" href="/static/updatebar.css">
@@ -235,21 +236,21 @@ pre#ascii.is-speaking{animation:speak-glow .7s ease-in-out infinite alternate}
     <h3>[ MODULES ]</h3>
     <div id="side-none" class="dim" hidden>Aucun outil ne correspond.</div>
     <div class="sec">
-      <button class="btn dev-ok" id="b-env">1. ENVIRONNEMENT<small>PowerShell · Claude · Godot · Aseprite</small></button>
-      <button class="btn dev-ok" id="b-px">2. PIXELLAB<small>Chrome privé : temp-mail + inscription</small></button>
-      <button class="btn local-only dev-ok" id="b-el">ELEVENLABS · SESSION PRIVÉE<small>Navigation privée : inscription ElevenLabs + e-mail temporaire</small></button>
-      <button class="btn dev-ok" id="b-f6-mod">3. TESTS F6<small>Panel plein écran · visu en direct des scènes</small></button>
+      <button class="btn dev-ok staff-only" id="b-env">1. ENVIRONNEMENT<small>PowerShell · Claude · Godot · Aseprite</small></button>
+      <button class="btn dev-ok staff-only" id="b-px">2. PIXELLAB<small>Chrome privé : temp-mail + inscription</small></button>
+      <button class="btn local-only dev-ok staff-only" id="b-el">ELEVENLABS · SESSION PRIVÉE<small>Navigation privée : inscription ElevenLabs + e-mail temporaire</small></button>
+      <button class="btn dev-ok staff-only" id="b-f6-mod">3. TESTS F6<small>Panel plein écran · visu en direct des scènes</small></button>
       <button class="btn prem dev-ok" id="b-ip">4. TRAITEMENT D'IMAGE<small>PhotoRoom · Sprite Slicer · colis &amp; livraison</small></button>
       <button class="btn prem dev-ok" id="b-av">5. VISUALISEUR D'ANIMATION<small>Explorateur de dossiers · lecture des frames en pixel art</small></button>
       <button class="btn friends-ok" id="b-dm">6. MODE DISCUSSION<small>L'Œil d'E.N.O.S. · plein écran · réagit en direct</small></button>
       <button class="btn dev-ok" id="b-sy">10. SYNC<small>PC ⇄ mobile · QR code · envoi de fichiers</small></button>
       <button class="btn dev-ok" id="b-ch">11. MODE CHILL<small>Lecteur ambiant · Stockage/Ambiance_Audio</small></button>
       <button class="btn local-only dev-ok" id="b-tb">12. GESTION GOOGLE<small>Onglets Chrome · miniatures · fermeture</small></button>
-      <button class="btn dev-only dev-ok" id="b-hb">14. HUB ÉQUIPE<small>Entrepôt de colis · chat développeurs<span class="bdg" id="hb-badge"></span></small></button>
-      <button class="btn local-only dev-ok" id="b-gitsync">SYNCHRONISER LE PROJET<small>git add · commit · pull · push (dossier Godot)</small></button>
-      <button class="btn local-only dev-ok" id="b-assist">APPELER L'ASSISTANT<small>Nouvelle fenêtre PowerShell · Claude dans le dossier E.N.O.S.</small></button>
-      <button class="btn local-only dev-ok" id="b-site">SITE WEB<small>Serveur Dual Pulse · état · démarrage · accès</small></button>
-      <button class="btn local-only dev-ok" id="b-pk">CONSTRUIRE UN COLIS<small>Dossier d'export → .zip · envoi vers le projet</small></button>
+      <button class="btn dev-only dev-ok staff-only" id="b-hb">14. HUB ÉQUIPE<small>Entrepôt de colis · chat développeurs<span class="bdg" id="hb-badge"></span></small></button>
+      <button class="btn local-only dev-ok staff-only" id="b-gitsync">SYNCHRONISER LE PROJET<small>git add · commit · pull · push (dossier Godot)</small></button>
+      <button class="btn local-only dev-ok staff-only" id="b-assist">APPELER L'ASSISTANT<small>Nouvelle fenêtre PowerShell · Claude dans le dossier E.N.O.S.</small></button>
+      <button class="btn local-only dev-ok staff-only" id="b-site">SITE WEB<small>Serveur Dual Pulse · état · démarrage · accès</small></button>
+      <button class="btn local-only dev-ok staff-only" id="b-pk">CONSTRUIRE UN COLIS<small>Dossier d'export → .zip · envoi vers le projet</small></button>
       <button class="btn friends-ok" id="b-preview" hidden>VOIR COMME LE GRAND PUBLIC<small>Aperçu de l'interface utilisateur · retour : 5 appuis sur le logo</small></button>
       <button class="btn local-only dev-ok" id="b-mob">CONTRÔLE MOBILE<small>ADB · miroir scrcpy · strictement local, un seul téléphone</small></button>
       <button class="btn local-only dev-ok" id="b-pet">ŒIL DE BUREAU<small id="pet-sub">Widget flottant · clic = micro + vision de l'écran</small></button>
@@ -267,7 +268,9 @@ pre#ascii.is-speaking{animation:speak-glow .7s ease-in-out infinite alternate}
       <button class="btn friends-ok" id="b-adv">CONSEILLER BRILLANTS<small>Colle une capture d'écran : les pièces sont reconnues, ETO cherche le meilleur coup et les sacrifices « !! »</small></button>
       <button class="btn friends-ok" id="b-purge">PURGE.EXE<small>Jeu : déplace l'œil d'E.N.O.S. · lasers et ondes automatiques · des centaines de virus · mises à jour système à chaque niveau</small></button>
       <button class="btn local-only friends-ok" id="b-df">DÉFI<small>Jeux contre E.N.O.S. · Échecs (Stockfish)</small></button>
-      <button class="btn local-only dev-ok" id="b-gs">SYNC GODOT<small>Diffuser ma mise à jour · alerte automatique à l'associé</small></button>
+      <button class="btn local-only friends-ok" id="b-friends">👥 FRIENDS · ÉCHECS EN LIGNE<small>Joue avec ou contre tes amis · chat Friends · qui est en ligne<span class="bdg" id="fr-badge" hidden></span></small></button>
+      <button class="btn local-only friends-ok" id="b-checkup">✔ VÉRIFICATEUR<small>Tout est-il en place sur ce PC ? clés, Code Academy, échecs, son, réseau<span class="bdg" id="ck-badge" hidden></span></small></button>
+      <button class="btn local-only dev-ok staff-only" id="b-gs">SYNC GODOT<small>Diffuser ma mise à jour · alerte automatique à l'associé</small></button>
       <button class="btn friends-ok" id="b-rg">15. RÉGLAGES<small>Thèmes · profil · appareils de confiance<span class="bdg" id="rg-badge"></span></small></button>
       <button class="btn local-only dev-ok" id="b-se">13. SÉCURITÉ<small>Clé d'appairage · chemins autorisés · alertes</small></button>
       <button class="btn prem dev-ok" id="b-au">9. LABORATOIRE AUDIO<small>Vidéo → WAV · découpage intelligent des SFX · éditeur d'onde</small></button>
@@ -922,7 +925,7 @@ pre#ascii.is-speaking{animation:speak-glow .7s ease-in-out infinite alternate}
 <script src="/static/search.js"></script>
 <section id="rg" role="dialog" aria-label="Réglages" hidden>
   <div class="tm-top"><h2>RÉGLAGES<small id="rg-sub">Thèmes · profil · appareils de confiance</small></h2><button class="btn sm" id="rg-close">✕ FERMER</button></div>
-  <nav class="tm-tabs" id="rg-tabs"><button data-t="th" class="on">THÈMES</button><button data-t="pf" class="local-only dev-ok">PROFIL</button><button data-t="dv" class="local-only dev-ok">APPAREILS<span class="dot" id="rg-pend" hidden></span></button><button data-t="ed">CET APPAREIL</button></nav>
+  <nav class="tm-tabs" id="rg-tabs"><button data-t="th" class="on">THÈMES</button><button data-t="pf" class="local-only dev-ok">PROFIL</button><button data-t="dv" class="local-only dev-ok">APPAREILS<span class="dot" id="rg-pend" hidden></span></button><button data-t="ky" class="local-only">CLÉS API</button><button data-t="ck" class="local-only">VÉRIFICATION</button><button data-t="ed">CET APPAREIL</button></nav>
   <div class="tm-body">
     <div data-p="th">
       <div class="tm-card local-only"><h3>LANGUE DE L'ASSISTANT <small>texte, voix, phrases réflexes et micro</small></h3>
@@ -963,12 +966,22 @@ pre#ascii.is-speaking{animation:speak-glow .7s ease-in-out infinite alternate}
         <div class="tm-row"><input type="text" id="rg-d-uuid" placeholder="UUID du téléphone" spellcheck="false"><input type="text" id="rg-d-name" placeholder="Nom (ex. Pixel de Raf)" maxlength="40"><button class="btn sm" id="rg-d-add">APPROUVER</button></div>
         <div class="tm-err" id="rg-derr"></div></div>
     </div>
+    <div data-p="ky" hidden>
+      <div class="tm-card"><h3>CLÉS API <small>elles restent sur ce PC · jamais affichées</small></h3><p>Colle chaque clé dans sa case : E.N.O.S. la teste avant de l'enregistrer. Tu n'en as pas ? Le bouton <b>OBTENIR MA CLÉ</b> juste en dessous ouvre la bonne page : crée-la toi-même, copie-la, colle-la ici.</p></div>
+      <div id="ky-list"></div>
+    </div>
+    <div data-p="ck" hidden><div id="ck-box"></div></div>
     <div data-p="ed" hidden>
       <div class="tm-card"><h3>CET APPAREIL</h3><div class="tm-item"><div class="grow"><b id="rg-brand"></b><br><small id="rg-edtxt"></small></div></div>
         <h3 style="margin-top:14px">IDENTIFIANT (UUID)</h3><div class="tm-uuid" id="rg-myuuid"></div>
         <div class="tm-note eto-note" style="margin-top:10px">Pour débloquer Eto Dev, envoyez cet identifiant à l'administrateur d'E.N.O.S. : il l'approuvera dans RÉGLAGES → APPAREILS sur le PC.</div></div>
     </div>
   </div>
+</section>
+<section id="fr" role="dialog" aria-label="Réseau Friends" hidden>
+  <div class="tm-top"><h2>👥 FRIENDS<small id="fr-sub">Échecs et chat avec tes amis</small></h2><button class="btn sm" id="fr-close">✕ FERMER</button></div>
+  <nav class="tm-tabs" id="fr-tabs" hidden><button data-t="am" class="on">AMIS</button><button data-t="ch">CHAT<span class="dot" id="fr-dot-ch" hidden></span></button><button data-t="ec">ÉCHECS<span class="dot" id="fr-dot-ec" hidden></span></button></nav>
+  <div class="tm-body"></div>
 </section>
 <section id="hb" class="dev-only" role="dialog" aria-label="Hub équipe" hidden>
   <div class="tm-top"><h2>HUB ÉQUIPE<small id="hb-sub">Entrepôt partagé · chat · synchronisation du projet</small></h2><button class="btn sm" id="hb-close">✕ FERMER</button></div>
@@ -1329,7 +1342,9 @@ pre#ascii.is-speaking{animation:speak-glow .7s ease-in-out infinite alternate}
 <script src="/static/notify.js?v=2"></script>
 <script src="/static/agenda.js?v=2"></script>
 <script src="/static/home.js?v=2"></script>
-<script src="/static/onboarding.js?v=1"></script>
+<script src="/static/onboarding.js?v=2"></script>
+<script src="/static/keys.js?v=1"></script>
+<script src="/static/friends.js?v=1"></script>
 <script src="/static/tour.js?v=20261017a"></script>
 <script src="/static/cloud.js?v=1"></script>
 <script src="/static/gaming.js?v=1"></script>

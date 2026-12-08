@@ -284,7 +284,8 @@ class Routes(unittest.TestCase):
         for path in ("/api/cloud/status", "/api/cloud/sync"):
             self.assertTrue(R.allowed("friends", path)[0], path)                       # le presse-papiers est un utilitaire : Friends aussi
         for path in ("/api/mirror/status", "/api/mirror/start", "/api/mirror/pair"):
-            self.assertFalse(R.allowed("friends", path)[0], path)                      # le miroir d'écran : CEO / Dev seulement
+            self.assertIsNotNone(R.capability_for(path), path)
+            self.assertTrue(R.allowed("friends", path)[0], path)                       # miroir d'écran de SON téléphone : ouvert aux amis depuis la 1.162
             self.assertTrue(R.allowed("dev", path)[0] and R.allowed("ceo", path)[0], path)
 
 

@@ -46,13 +46,17 @@ class Matrix(Base):
                        "/api/settings/welcome/preview", "/api/status", "/api/edition", "/api/role", "/api/role/select", "/api/security/ticket", "/api/update", "/api/ota/check", "/api/shutdown",
                        "/", "/static/pdfed.js", "/dl/abc/file.pdf", "/login", "/api/onboarding/agenda", "/api/notify/poll",
                        "/api/depot/state", "/api/depot/git/status", "/api/depot/workspace", "/api/depot/inject_clang_format", "/api/depot/format_c", "/api/depot/terminal/reset", "/ws/depot-term", "/api/dev/repos", "/api/dev/status",
-                       "/api/mobile/chess/play", "/api/chess/state", "/api/study/x", "/api/pet/start", "/api/chill/tracks", "/ws/chess", "/ws/pet"]      # jeux et échecs : ouverts à Friends
-    DENIED_FRIENDS = ["/api/sys/history", "/api/cleaner/scan", "/api/org/list", "/api/power/request", "/api/tabs", "/ext/poll", "/api/git/sync", "/api/dev/uninstall-launcher", "/api/godot/run", "/api/godotsync/accept",
-                      "/api/projects", "/api/files", "/api/env/launch", "/api/tasks/env", "/api/warehouse/list", "/api/team/devices", "/api/devchat/send", "/api/channel/open", "/api/apimon/state",
-                      "/api/receipts/analyze", "/api/mobile/pc", "/api/security/status", "/api/security/config", "/api/network", "/api/devices", "/api/pair/start",
-                      "/api/sync/upload", "/api/compress/state", "/api/youtube/upload", "/api/discord/start",
-                      "/api/settings/profile", "/api/settings/pick", "/api/imgproc/state", "/api/anim/list", "/api/audio/list", "/api/screen/frame", "/api/site/start", "/api/assistant/call",
-                      "/api/narration/godot", "/api/f6/state", "/api/pack/x", "/api/colis", "/ws/chat", "/api/inconnu", "/ws/inconnu", "/ext/inconnu", "/api/pdfx/state",
+                       "/api/mobile/chess/play", "/api/chess/state", "/api/study/x", "/api/pet/start", "/api/chill/tracks", "/ws/chess", "/ws/pet",      # jeux et échecs
+                       # amis de confiance (souhait du propriétaire) : tout le reste aussi, sur LEUR PC
+                       "/api/sys/history", "/api/cleaner/scan", "/api/org/list", "/api/power/request", "/api/tabs", "/ext/poll", "/api/mobile/pc", "/api/security/status",
+                       "/api/security/config", "/api/network", "/api/devices", "/api/pair/start", "/api/sync/upload", "/api/compress/state", "/api/youtube/upload", "/api/discord/start",
+                       "/api/settings/profile", "/api/settings/pick", "/api/imgproc/state", "/api/anim/list", "/api/audio/list", "/api/team/devices", "/api/projects/browse",
+                       "/api/keys", "/api/keys/open", "/api/checkup", "/api/checkup/fix", "/api/friends", "/api/friends/move", "/api/crash/log"]
+    # administratif (Notes de frais, API Control Panel) + Terna (projet de jeu, tests F6, colis, Hub équipe, chat des développeurs) + inconnu
+    DENIED_FRIENDS = ["/api/git/sync", "/api/dev/uninstall-launcher", "/api/godot/run", "/api/godotsync/accept",
+                      "/api/projects", "/api/files", "/api/env/launch", "/api/tasks/env", "/api/warehouse/list", "/api/devchat/send", "/api/channel/open", "/api/apimon/state",
+                      "/api/receipts/analyze", "/api/screen/frame", "/api/site/start", "/api/assistant/call",
+                      "/api/narration/godot", "/api/f6/state", "/api/pack/x", "/api/colis", "/ws/chat", "/api/inconnu", "/ws/inconnu", "/api/pdfx/state",
                       "/api//pdf/state", "/api/pdf/../sys/history"]
 
     def test_friends_whitelist(self):
@@ -78,18 +82,19 @@ class Matrix(Base):
         for p in ("/api/git/sync", "/api/godotsync/push", "/api/dev/repos", "/api/warehouse/list", "/api/devchat/send", "/ws/chat", "/api/godot/run", "/api/cleaner/scan", "/api/tabs", "/ext/poll"):
             self.assertTrue(R.allowed("dev", p)[0], p)
 
-    def test_depot_capability_is_separate_from_devtools(self):
-        """Friends reçoit le Dépôt Intranet / Dev Manager (capacité « depot ») mais RIEN d'autre de « devtools » : ni Godot, ni projets, ni outil de nettoyage des builds de test."""
-        self.assertIn("depot", R.FRIENDS_CAPS)
-        self.assertNotIn("devtools", R.FRIENDS_CAPS)
+    def test_friends_have_everything_but_admin_and_terna(self):
+        """Friends = amis de confiance : toutes les capacités SAUF l'administratif (Notes de frais, API Control Panel) et Terna (capacité « terna »)."""
+        self.assertEqual(set(R.FRIENDS_CAPS), set(R.ALL_CAPS) - {"receipts", "apimon", "terna"})
         for p in ("/api/depot/state", "/api/depot/git/push", "/api/dev/run", "/api/dev/script", "/ws/depot-term"):
             self.assertEqual(R.capability_for(p), "depot", p)
             self.assertTrue(R.allowed("friends", p)[0], p)
-        for p in ("/api/dev/uninstall-launcher", "/api/devchat/send", "/api/devices", "/api/git/sync", "/api/godot/run", "/api/projects", "/api/imgproc/state"):
+        for p in ("/api/dev/uninstall-launcher", "/api/devchat/send", "/api/channel/open", "/ws/chat", "/api/git/sync", "/api/godot/run", "/api/f6/state", "/api/projects",
+                  "/api/godotsync/push", "/api/warehouse/list", "/api/colis", "/api/pack/x", "/api/env/launch"):
+            self.assertEqual(R.capability_for(p), "terna", p)
             self.assertFalse(R.allowed("friends", p)[0], p)
             self.assertTrue(R.allowed("dev", p)[0], p)
-        self.assertEqual(R.capability_for("/api/dev/uninstall-launcher"), "devtools")
-        self.assertEqual(R.capability_for("/api/devchat/send"), "devtools")                 # /api/dev ne « déborde » pas sur /api/devchat
+        self.assertEqual(R.capability_for("/api/projects/browse"), "devtools")            # simple sélecteur de dossier : pas Terna
+        self.assertEqual(R.capability_for("/api/devchat/send"), "terna")                  # /api/dev ne « déborde » pas sur /api/devchat
 
     def test_friends_can_use_code_academy(self):
         """Code Academy (cours, compilation, correcteur de la Piscine) est ouverte au profil Friends : un ami étudiant l'installe pour ça."""
@@ -105,7 +110,7 @@ class Matrix(Base):
         for p in ("/api/chess/state", "/ws/chess", "/api/study/x", "/api/train/x", "/api/mobile/chess/x", "/api/mobile/train/x", "/api/jeux/x", "/api/chessedit/status",
                   "/api/gamecoach/status", "/api/lol/status", "/api/clipper/x", "/api/afk/x", "/api/tilt/x", "/api/brb/x", "/api/voicemod/state"):
             self.assertTrue(R.allowed("friends", p)[0], p)
-        for p in ("/api/mobile/pair", "/api/receipts/job", "/api/subs/list", "/api/sys/history"):
+        for p in ("/api/receipts/job", "/api/apimon/state", "/api/f6/state", "/api/devchat/send"):
             self.assertFalse(R.allowed("friends", p)[0], p)
 
     def test_ceo_has_everything(self):
@@ -125,7 +130,7 @@ class Matrix(Base):
         self.assertEqual(unmapped, [], "routes sans capacité : " + ", ".join(unmapped))
 
     def test_sensitive_new_modules_are_not_open_to_friends_by_mistake(self):
-        for p in ("/api/receipts/analyze", "/api/apimon/state", "/api/cleaner/results", "/api/tabs/close"):
+        for p in ("/api/receipts/analyze", "/api/apimon/state", "/api/devchat/history", "/api/channel"):
             self.assertFalse(R.allowed("friends", p)[0], p)
 
 
@@ -282,12 +287,13 @@ class Gate(Base):
         c = self.make_app()
         # aucun profil choisi : se comporte comme Friends, y compris pour le chemin d'une machine locale
         self.assertEqual(c.get("/api/pdf/state").status_code, 200)
-        r = c.get("/api/sys/history")
+        self.assertEqual(c.get("/api/sys/history").status_code, 200)                     # amis de confiance : le système de LEUR PC
+        r = c.get("/api/git/sync")
         self.assertEqual(r.status_code, 403)
-        self.assertEqual((r.json()["role"], r.json()["capability"]), ("friends", "system"))
+        self.assertEqual((r.json()["role"], r.json()["capability"]), ("friends", "terna"))
         self.assertIn("Friends", r.json()["detail"])
         self.assertEqual(c.get("/static/x.js").status_code, 200)
-        for p in ("/api/git/sync", "/api/cleaner/scan", "/api/receipts/job", "/api/apimon/state", "/api/unknown/x"):
+        for p in ("/api/git/sync", "/api/f6/state", "/api/receipts/job", "/api/apimon/state", "/api/unknown/x"):
             self.assertEqual(c.get(p).status_code, 403, p)
         with self.assertRaises(WebSocketDisconnect) as cm:
             with c.websocket_connect("/ws/chat"):

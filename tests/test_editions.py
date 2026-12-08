@@ -33,13 +33,16 @@ class Isolation(unittest.TestCase):
                 src = open(os.path.join(s, mod + ".py"), encoding="utf-8").read()
                 self.assertIn(E.MARK, src)
                 self.assertLess(len(src), 1500, mod)                       # coquille, pas le vrai code
-        for gone in ("static/cleaner.js", "static/env.js", "static/f6.js", "static/sync.js", "static/apimon.js", "static/tabs.js", "static/compress.js"):
+        for gone in ("static/env.js", "static/f6.js", "static/apimon.js"):                            # Terna et administratif
             self.assertFalse(os.path.exists(os.path.join(s, gone)), gone)
         for kept in ("static/agenda.js", "static/pdfed.js", "static/studio.js", "static/quick.js", "static/syllabus.js", "static/roles.js", "nasko_agenda.py", "nasko_pdf.py", "nasko_studio.py",
-                     "godot_chess", "openings", "nasko_chess.py", "nasko_tilt.py"):                     # échecs et jeux : livrés aux amis
+                     "godot_chess", "openings", "nasko_chess.py", "nasko_tilt.py", "static/cleaner.js", "static/compress.js", "static/tabs.js",
+                     "static/friends.js", "static/keys.js", "nasko_friends.py", "nasko_checkup.py", "nasko_keys.py"):   # amis de confiance : tout le reste
             self.assertTrue(os.path.exists(os.path.join(s, kept)), kept)
+        for real in ("nasko_cleaner.py", "nasko_anim.py", "nasko_audio.py", "nasko_compress.py", "nasko_tabs.py"):
+            self.assertNotIn(E.MARK, open(os.path.join(s, real), encoding="utf-8").read(), real)
         html = open(os.path.join(s, "static", "index.html"), encoding="utf-8").read()
-        for gone in ("cleaner.js", "env.js", "f6.js", "apimon.js", "youtube.js"):
+        for gone in ("env.js", "f6.js", "apimon.js"):
             self.assertNotIn("/static/" + gone, html)
         self.assertEqual(json.loads(open(os.path.join(s, "enos_edition.json")).read()), {"edition": "friends"})
         self.assertFalse(os.path.exists(os.path.join(s, "release_editions.py")) or os.path.exists(os.path.join(s, "build_release.py")))
@@ -69,10 +72,10 @@ class Isolation(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(s, kept)), kept)
         for mod in E.PY_MODULES["depot"]:
             self.assertNotIn(E.MARK, open(os.path.join(s, mod + ".py"), encoding="utf-8").read(), mod)       # vrai code, pas une coquille
-        for mod in E.PY_MODULES["devtools"]:                                                             # le reste de devtools reste exclu
+        for mod in E.PY_MODULES["terna"]:                                                                # Terna reste exclu
             self.assertIn(E.MARK, open(os.path.join(s, mod + ".py"), encoding="utf-8").read(), mod)
         self.assertNotIn("depot", E.EXCLUDED_CAPS["friends"])
-        self.assertIn("devtools", E.EXCLUDED_CAPS["friends"])
+        self.assertEqual(E.EXCLUDED_CAPS["friends"], {"receipts", "apimon", "terna"})
 
     def test_owner_home_is_neutralised_outside_the_ceo_edition(self):
         for ed in ("friends", "dev"):
@@ -150,7 +153,7 @@ class Ceiling(unittest.TestCase):
         self.edition("friends")
         self.assertEqual(R.available_roles(), ("friends",))
         self.assertEqual((R.current(), R.effective()), ("friends", "friends"))
-        self.assertFalse(R.allowed(R.effective(), "/api/receipts/job")[0] or R.allowed(R.effective(), "/api/cleaner/scan")[0])
+        self.assertFalse(R.allowed(R.effective(), "/api/receipts/job")[0] or R.allowed(R.effective(), "/api/f6/state")[0])
         for r in ("ceo", "dev"):
             with self.assertRaises(R.RoleError):
                 R.select(r, new_pin="abcd")

@@ -1076,6 +1076,36 @@ Direction du propriétaire (« REFONTE DES CHESS BOTS ») : abandonner les bots 
 - Le laboratoire (`bots.lab`) ne garde que V.O.I.D. et T.I.K. (et A.P.E.X. / O.M.N.I. dans les Variantes).
 - Vérifié : `t_persona` (section Roster publique, 154 tuiles, laboratoire = V.O.I.D. / T.I.K.), `t_house_bots`, `t_hub`, `t_defis`, `t_cours`.
 
+## 1.162 — PC : édition Friends complète, réseau Friends, clés en un clic, vérificateur
+Version PC (aucun changement de l'application mobile).
+- **Profil / édition Friends = tout sauf l'administratif et Terna** (souhait du propriétaire : ses amis sont de confiance). Nouvelle capacité `terna`
+  (`nasko_roles.py`) : projets Godot, tests F6, environnement, synchro du projet, colis / entrepôt, site, assistant, Hub équipe, chat des développeurs ;
+  `ADMIN_CAPS = receipts + apimon + terna`, `FRIENDS_CAPS = tout le reste`. Édition Friends (`release_editions.py`) : seuls `receipts`, `apimon`, `terna`
+  exclus. Interface : classe `staff-only` (CEO + Dev) sur les modules Terna ; `dev-ok` est désormais visible par les amis.
+- **Réseau Friends** (`nasko_friends.py`, `static/friends.js`, `static/friends.css`, routes `/api/friends/*`) : l'E.N.O.S. du propriétaire relié à
+  ceux de ses amis par un relais ntfy (https://ntfy.sh par défaut, réglable), sujet = empreinte d'un secret de 32 octets, messages chiffrés
+  AES-256-GCM. Chat de groupe et privé, présence, échecs face à face (« vs ») ou ensemble contre un bot (« team », coups alternés, bot calculé par le
+  PC qui a lancé la partie), validation de chaque coup par python-chess sur chaque PC, annulation locale si l'envoi échoue. Le build Friends embarque
+  le code d'invitation du réseau du propriétaire (`friends_invite.json`, lu dans `data/friends_net.json`) : les amis sont reliés au premier lancement.
+- **Chercheur de clé** (`nasko_keys.py`, `static/keys.js`) : sous chaque case de clé (assistant d'installation et Réglages → CLÉS API), bouton
+  « OBTENIR MA CLÉ » qui ouvre la page officielle (Groq, ElevenLabs, Google Cloud) ; l'utilisateur crée et colle sa clé, testée avant enregistrement.
+- **Vérificateur** (`nasko_checkup.py`, Réglages → VÉRIFICATION, bouton VÉRIFICATEUR du menu) : clés testées pour de vrai, MSYS2 / gcc / exercices de la
+  Piscine, Python / bash / Node / Java / VS Code, Stockfish, ffmpeg, WebView2, son, disque, réseau Friends ; réparations en un clic par liste fermée
+  (winget, pacman MSYS2, téléchargement de Stockfish).
+- Corrections : la visite guidée ne s'ouvre plus par-dessus l'assistant d'installation au premier lancement ; Setup Animation, CinePulse et Abonnements
+  n'avaient aucune capacité (refusés à Friends) ; `/api/crash/log` refusé à Friends ; au démarrage d'un profil Friends, le refus de `/api/projects`
+  interrompait le chargement (réseau, fichiers) et des appels Terna partaient toutes les 5 s pour rien.
+- **Démarrage du serveur** : `CryptoMiddleware` lisait `scope["path"]` sur le message « lifespan » (KeyError) → uvicorn coupait le lifespan
+  (« ASGI 'lifespan' protocol appears unsupported ») et AUCUNE tâche `@app.on_event("startup")` ne tournait (réseau Friends, démarrages
+  automatiques LoL / coach / entraînement, relais de mise à jour, réouverture du canal de chat). Corrigé + test `Startup` dans `tests/test_friends.py`.
+- **ffmpeg 8+** (supprime `-filter_complex_script`) : mixage audio de Chess Edit et exports longs de CinePulse en échec → `-/filter_complex`
+  quand ffmpeg ≥ 7 (`filter_script_opt`). CinePulse : une image (PNG / JPEG) n'est plus classée « vidéo » quand ffprobe est installé ;
+  annuler un export pendant le démarrage d'ffmpeg l'arrête vraiment.
+- **ENOS Eye** (`godot_eye`) moins gourmand pour le GPU (gels « LiveKernelEvent 141 » observés chez le propriétaire avec la fenêtre transparente) :
+  60 images/s seulement quand quelque chose bouge, 30 au repos ; 3D calculée à 2× la taille affichée (420 px au lieu de 512) ; plus aucun rendu
+  3D quand l'œil est caché (persona ETO).
+- Tests : `tests/test_friends.py` (nouveau), `tests/test_roles.py`, `tests/test_editions.py`.
+
 ## 1.161 — Les bots ne parlent plus l'un sur l'autre
 
 - Signalé par le propriétaire (enregistrement d'écran, E.N.O.S. contre G.R.I.N.) : « Ils écrasent leurs propres paroles ». Cause : dès les premiers coups, un « temps mort » de rivalité partait PENDANT la rencontre d'ouverture (le délai de 12 demi-coups se comptait depuis un point de départ fictif à −99, donc toujours atteint), et rien ne mettait les voix en file : la rencontre et l'échange étaient dits en même temps.

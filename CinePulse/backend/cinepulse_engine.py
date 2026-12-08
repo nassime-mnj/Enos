@@ -13,6 +13,7 @@ commande FFmpeg est un nombre validé. Aucune chaîne venue de l'EDL n'atteint l
 import collections
 import math
 import os
+import re
 import subprocess
 import threading
 import time
@@ -26,6 +27,25 @@ MIN_DUR = 0.1
 PRESETS = {"480p": (854, 480), "540p": (960, 540), "720p": (1280, 720), "1080p": (1920, 1080)}
 RANGES = {"opacity": (0.0, 1.0, 1.0), "volume": (0.0, 2.0, 1.0), "scale": (0.05, 4.0, 1.0), "x": (-2.0, 2.0, 0.0), "y": (-2.0, 2.0, 0.0)}
 ADJ = 0.05                                    # tolérance (s) pour dire que deux clips sont collés
+
+
+_SCRIPT_OPT = {}
+
+
+def filter_script_opt(ffmpeg):
+    """Option qui lit le graphe de filtres dans un fichier : « -/filter_complex » depuis ffmpeg 7 (« -filter_complex_script » est supprimée en ffmpeg 8)."""
+    if ffmpeg not in _SCRIPT_OPT:
+        opt = "-/filter_complex"
+        try:
+            out = subprocess.run([ffmpeg, "-hide_banner", "-version"], capture_output=True, timeout=20,
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.decode("utf-8", "replace")
+            m = re.match(r"\s*ffmpeg version n?(\d+)\.", out)
+            if m and int(m[1]) < 7:
+                opt = "-filter_complex_script"
+        except (OSError, subprocess.SubprocessError):
+            pass
+        _SCRIPT_OPT[ffmpeg] = opt
+    return _SCRIPT_OPT[ffmpeg]
 
 
 class EdlError(ValueError):
@@ -294,7 +314,7 @@ class RenderManager:
                 script = os.path.join(self.dir, jid + ".graph.txt")
                 with open(script, "w", encoding="utf-8") as fh:
                     fh.write(graph)
-                cmd[cmd.index("-filter_complex")] = "-filter_complex_script"
+                cmd[cmd.index("-filter_complex")] = filter_script_opt(self.ffmpeg)
                 cmd[cmd.index(graph)] = script
             plan_s = sanitize(edl, self.resolve, [])["settings"]
             job = {"id": jid, "status": "queued", "progress": 0.0, "duration": dur, "elapsed": 0.0, "eta": None, "speed": None, "error": None, "warnings": warnings,
@@ -313,6 +333,8 @@ class RenderManager:
         except OSError as e:
             return self._finish(job, "error", f"FFmpeg n'a pas pu démarrer : {e}")
         job["_proc"] = proc
+        if job["_cancel"]:                                                              # annulé pendant le démarrage d'FFmpeg : cancel() n'avait pas encore de processus à arrêter
+            proc.terminate()
         errs = threading.Thread(target=lambda: [job["_log"].append(l.decode("utf-8", "replace").rstrip()) for l in proc.stderr], daemon=True)
         errs.start()
         for raw in proc.stdout:

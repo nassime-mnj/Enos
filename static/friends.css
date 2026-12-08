@@ -1,0 +1,68 @@
+/* RÉSEAU FRIENDS (panneau #fr) + CLÉS API et VÉRIFICATEUR (onglets des Réglages, assistant d'installation). Styles de base : team.css (tm-*). */
+#fr[hidden],#fr [hidden]{display:none!important}
+#fr{position:fixed;inset:0;z-index:284;display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 94%,var(--panel));color:var(--neon);animation:tmIn .25s ease-out}
+#fr .tm-body{max-width:1240px}
+.fr-msg{min-height:16px;font-size:12px;color:var(--neon)}.fr-msg.bad{color:var(--mg)}
+.fr-adv summary{cursor:pointer;color:var(--mid);font-size:12px;margin-top:10px}
+.fr-opts select{flex:0 0 auto;min-width:110px}
+.fr-mem .fr-dot{width:10px;height:10px;border-radius:50%;background:var(--dim);flex:0 0 auto}
+.fr-mem.on .fr-dot{background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+.fr-mem .btn{white-space:nowrap}
+
+/* chat */
+.fr-chat{display:grid;grid-template-columns:220px 1fr;gap:12px;min-height:60vh}
+.fr-convs{display:flex;flex-direction:column;gap:6px}
+.fr-conv,.fr-game{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:9px 11px;background:var(--panel);border:1px solid var(--dim);color:var(--u);font:13px var(--font-ui,Consolas,monospace);cursor:pointer;position:relative}
+.fr-conv.on,.fr-game.on{border-color:var(--neon);box-shadow:0 0 10px color-mix(in srgb,var(--neon) 25%,transparent)}
+.fr-conv .dot{position:absolute;right:8px;top:9px;min-width:16px;padding:0 5px;border-radius:9px;background:var(--mg);color:#fff;font-size:10px;line-height:16px;text-align:center}
+.fr-chatmain{display:flex;flex-direction:column;gap:10px;min-width:0}
+#fr-log{flex:1;min-height:300px;max-height:62vh;overflow-y:auto;padding:12px;border:1px solid var(--dim);background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.fr-line{display:flex;flex-direction:column;max-width:78%;align-self:flex-start;padding:7px 10px;border:1px solid var(--dim);background:var(--panel)}
+.fr-line.me{align-self:flex-end;border-color:color-mix(in srgb,var(--neon) 55%,var(--dim))}
+.fr-line.failed{opacity:.55;border-style:dashed}
+.fr-line small{color:var(--mid);font-size:10px;letter-spacing:1px}.fr-line span{color:var(--u);font-size:13px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+
+/* échecs */
+.fr-chess{display:grid;grid-template-columns:280px 1fr;gap:14px}
+.fr-games{display:flex;flex-direction:column;gap:6px;max-height:75vh;overflow-y:auto}
+.fr-game small{color:var(--mid);font-size:11px}.fr-game.hot b::after{content:" ●";color:var(--mg)}
+.fr-gmain{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.fr-side{font:700 13px var(--font-ui,Consolas,monospace);color:var(--u);margin:4px 0}.fr-side em{font-style:normal;color:var(--neon);font-size:11px;letter-spacing:1px;margin-left:6px}
+.fr-board{display:grid;grid-template-columns:repeat(8,1fr);width:min(560px,72vh,100%);aspect-ratio:1;border:2px solid var(--dim);user-select:none}
+.fr-sq{position:relative;background:#eeeed2;display:grid;place-items:center;cursor:pointer}
+.fr-sq.d{background:#769656}
+.fr-sq img{width:92%;height:92%;pointer-events:none}
+.fr-sq.last{box-shadow:inset 0 0 0 999px rgba(255,214,0,.33)}
+.fr-sq.sel{box-shadow:inset 0 0 0 999px rgba(20,140,255,.45)}
+.fr-sq.chk{box-shadow:inset 0 0 0 999px rgba(255,40,40,.5)}
+.fr-sq.tgt::after{content:"";width:28%;height:28%;border-radius:50%;background:rgba(0,0,0,.28);position:absolute}
+.fr-sq.cap::after{content:"";position:absolute;inset:4%;border-radius:50%;border:5px solid rgba(0,0,0,.28)}
+.fr-sq i{position:absolute;font:700 10px Consolas,monospace;font-style:normal;color:rgba(0,0,0,.55);pointer-events:none}
+.fr-sq i.rk{left:3px;top:2px}.fr-sq i.fl{right:3px;bottom:1px}
+.fr-status{margin-top:8px;font:700 13px var(--font-ui,Consolas,monospace);letter-spacing:1px;color:var(--mid)}.fr-status.me{color:var(--neon)}
+#fr-promo{display:flex;gap:6px;align-items:center;margin-top:8px;color:var(--u);font-size:12px}
+.fr-pr{width:48px;height:48px;padding:2px;background:var(--panel);border:1px solid var(--dim);cursor:pointer}.fr-pr img{width:100%;height:100%}
+.fr-sans{font:12px Consolas,monospace;color:var(--u);line-height:1.8;max-width:560px;word-break:break-word}.fr-sans .n{color:var(--mid)}
+@media (max-width:900px){.fr-chat,.fr-chess{grid-template-columns:1fr}}
+
+/* CLÉS API (Réglages) */
+.ky-card .ky-st{font-size:10px;letter-spacing:1px;padding:2px 8px;border:1px solid var(--mid);color:var(--mid);margin-left:8px}
+.ky-card .ky-st.ok{border-color:#3ddc84;color:#3ddc84}
+.ky-find{margin-top:10px;padding:10px 12px;border:1px dashed var(--dim);background:var(--bg)}
+.ky-find ol{margin:8px 0 0 18px;padding:0;font-size:12px;line-height:1.6;color:var(--mid)}
+.ky-find .btn{width:auto;margin:0}
+.ky-voice{margin-top:8px}
+/* le même chercheur dans l'assistant d'installation */
+.ob-find{margin:-4px 0 14px;padding:10px 12px;border:1px dashed #3a3a42;background:#0a0a0c}
+.ob-find ol{margin:8px 0 0 18px;padding:0;font-size:12px;line-height:1.6;color:#8b8b94}
+
+/* VÉRIFICATEUR */
+.ck-sum{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ck-sum b{font:800 13px var(--font-ui,Consolas,monospace);letter-spacing:1px}
+.ck-grp{margin:14px 0 6px;font:800 12px var(--font-ui,Consolas,monospace);letter-spacing:3px;color:var(--neon)}
+.ck-item{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--dim);background:var(--bg);margin-bottom:6px}
+.ck-item .ck-ic{flex:0 0 22px;font-weight:800;text-align:center}
+.ck-item.ok .ck-ic{color:#3ddc84}.ck-item.warn .ck-ic{color:#ffb020}.ck-item.bad .ck-ic{color:var(--mg)}.ck-item.info .ck-ic{color:var(--mid)}
+.ck-item.bad{border-color:color-mix(in srgb,var(--mg) 60%,var(--dim))}
+.ck-item .grow{flex:1;min-width:0}.ck-item b{color:var(--u)}.ck-item small{display:block;color:var(--mid);font-size:12px;line-height:1.5;margin-top:2px}
+.ck-item .btn{width:auto;margin:0;padding:5px 10px;font-size:11px;white-space:nowrap}

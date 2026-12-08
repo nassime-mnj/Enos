@@ -70,6 +70,9 @@ import nasko_crash
 import nasko_gamecoach
 import nasko_train
 import nasko_onboarding
+import nasko_keys
+import nasko_checkup
+import nasko_friends
 import nasko_pairing
 import nasko_ota
 import nasko_update_signal
@@ -345,7 +348,7 @@ class CryptoMiddleware:
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        path = scope["path"]
+        path = scope.get("path", "")                    # « lifespan » n'a pas de chemin : avant, KeyError -> AUCUNE tâche de démarrage ne s'exécutait
         if scope["type"] != "http" or not path.startswith("/api/") or path.startswith(TICKET_PREFIX):
             return await self.app(scope, receive, send)
         hdr = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
@@ -1256,7 +1259,7 @@ def ping():
 
 
 _VENDOR = {"codemirror.bundle.js": "codemirror.bundle.js", "wavesurfer.min.js": "wavesurfer.min.js", "wavesurfer.regions.min.js": "wavesurfer.regions.min.js"}
-_STATIC_FILES = {"chess_ui.js": "text/javascript", "crashlog.js": "text/javascript", "chess_ui.css": "text/css", "subs.js": "text/javascript", "subs.css": "text/css", "roles.js": "text/javascript", "cloud.js": "text/javascript", "gaming.js": "text/javascript", "depot.js": "text/javascript", "depot.css": "text/css", "updatebar.js": "text/javascript", "updatebar.css": "text/css", "roles.css": "text/css", "accent.css": "text/css", "tour.js": "text/javascript", "tour.css": "text/css", "deeplink.js": "text/javascript", "pair.js": "text/javascript", "pair.css": "text/css", "onboarding.js": "text/javascript", "onboarding.css": "text/css", "home.js": "text/javascript", "home.css": "text/css", "agenda.js": "text/javascript", "agenda.css": "text/css", "study.js": "text/javascript", "learn_launch.js": "text/javascript", "animsetup.js": "text/javascript", "purge_launch.js": "text/javascript", "purge.js": "text/javascript", "scan_launch.js": "text/javascript", "study.css": "text/css", "cm_base.css": "text/css", "theme.js": "text/javascript", "team.js": "text/javascript", "team.css": "text/css", "themes.css": "text/css", "theme_coreboard.css": "text/css", "sysdash.js": "text/javascript", "sysdash.css": "text/css", "sysdiag.js": "text/javascript", "motion.js": "text/javascript", "motion.css": "text/css", "sec.js": "text/javascript", "security.js": "text/javascript", "security.css": "text/css", "f6.js": "text/javascript", "f6.css": "text/css", "power.js": "text/javascript",
+_STATIC_FILES = {"friends.js": "text/javascript", "friends.css": "text/css", "keys.js": "text/javascript", "chess_ui.js": "text/javascript", "crashlog.js": "text/javascript", "chess_ui.css": "text/css", "subs.js": "text/javascript", "subs.css": "text/css", "roles.js": "text/javascript", "cloud.js": "text/javascript", "gaming.js": "text/javascript", "depot.js": "text/javascript", "depot.css": "text/css", "updatebar.js": "text/javascript", "updatebar.css": "text/css", "roles.css": "text/css", "accent.css": "text/css", "tour.js": "text/javascript", "tour.css": "text/css", "deeplink.js": "text/javascript", "pair.js": "text/javascript", "pair.css": "text/css", "onboarding.js": "text/javascript", "onboarding.css": "text/css", "home.js": "text/javascript", "home.css": "text/css", "agenda.js": "text/javascript", "agenda.css": "text/css", "study.js": "text/javascript", "learn_launch.js": "text/javascript", "animsetup.js": "text/javascript", "purge_launch.js": "text/javascript", "purge.js": "text/javascript", "scan_launch.js": "text/javascript", "study.css": "text/css", "cm_base.css": "text/css", "theme.js": "text/javascript", "team.js": "text/javascript", "team.css": "text/css", "themes.css": "text/css", "theme_coreboard.css": "text/css", "sysdash.js": "text/javascript", "sysdash.css": "text/css", "sysdiag.js": "text/javascript", "motion.js": "text/javascript", "motion.css": "text/css", "sec.js": "text/javascript", "security.js": "text/javascript", "security.css": "text/css", "f6.js": "text/javascript", "f6.css": "text/css", "power.js": "text/javascript",
                  "imgproc.js": "text/javascript", "imgproc.css": "text/css", "anim.js": "text/javascript", "anim.css": "text/css",
                  "sync.js": "text/javascript", "sync.css": "text/css", "chill.js": "text/javascript", "chill.css": "text/css", "voicemod.js": "text/javascript", "voicemod.css": "text/css",
                  "tabs.js": "text/javascript", "tabs.css": "text/css", "env.js": "text/javascript", "env.css": "text/css", "audio.js": "text/javascript", "audio.css": "text/css", "compress.js": "text/javascript", "compress.css": "text/css", "pdfed.js": "text/javascript", "pdfed.css": "text/css", "studio.js": "text/javascript", "studio.css": "text/css", "syllabus.js": "text/javascript", "syllabus.css": "text/css", "quick.js": "text/javascript", "background.js": "text/javascript", "background.css": "text/css", "quick.css": "text/css", "quicklib.js": "text/javascript", "talk.js": "text/javascript", "talk.css": "text/css", "colis.js": "text/javascript", "colis.css": "text/css", "search.js": "text/javascript", "search.css": "text/css",
@@ -5686,6 +5689,162 @@ def onboarding_finish(b: OnbDone):
     return {"ok": True}
 
 
+# --- CLÉS API : catalogue + « chercheur de clé » (ouvre la page officielle de création ; l'utilisateur crée et colle sa clé lui-même)
+class KeyId(BaseModel):
+    id: str
+
+
+@app.get("/api/keys", dependencies=_LOCAL)
+def keys_list():
+    return {"keys": nasko_keys.catalog()}
+
+
+@app.post("/api/keys/open", dependencies=_LOCAL)
+def keys_open(b: KeyId):
+    try:
+        return nasko_keys.open_page(b.id)
+    except nasko_keys.KeyError_ as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/keys/forget", dependencies=_LOCAL)
+def keys_forget(b: KeyId):
+    try:
+        r = nasko_keys.forget(b.id)
+    except nasko_keys.KeyError_ as e:
+        raise HTTPException(400, str(e))
+    _cfg_cache["t"] = 0
+    return r
+
+
+# --- VÉRIFICATEUR D'INSTALLATION : tout est-il en place sur ce PC (clés, Code Academy, échecs, son, réseau Friends) ?
+@app.get("/api/checkup", dependencies=_LOCAL)
+async def checkup():
+    return await run_in_threadpool(nasko_checkup.run_all)
+
+
+@app.post("/api/checkup/fix", dependencies=_LOCAL)
+async def checkup_fix(b: KeyId):
+    try:
+        return await run_in_threadpool(nasko_checkup.fix, b.id)
+    except nasko_checkup.CheckError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:                                          # noqa: BLE001 — ex. téléchargement de Stockfish impossible
+        raise HTTPException(500, str(e)[:200])
+
+
+# --- RÉSEAU FRIENDS : échecs et chat entre l'E.N.O.S. du propriétaire et ceux de ses amis (relais chiffré, voir nasko_friends)
+class FrCreate(BaseModel):
+    network: str = ""
+    name: str = ""
+    relay: str = ""
+
+
+class FrJoin(BaseModel):
+    code: str
+    name: str = ""
+
+
+class FrName(BaseModel):
+    name: str
+
+
+class FrSay(BaseModel):
+    text: str
+    to: str = ""
+
+
+class FrInvite(BaseModel):
+    to: str
+    mode: str = "vs"
+    color: str = "w"
+    elo: int = 1800
+
+
+class FrGame(BaseModel):
+    gid: str
+    accept: bool = True
+    uci: str = ""
+    why: str = ""
+
+
+async def _fr(fn, *a):
+    try:
+        return await run_in_threadpool(fn, *a)
+    except nasko_friends.FriendsError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/friends", dependencies=_LOCAL)
+def friends_state():
+    return nasko_friends.status()
+
+
+@app.get("/api/friends/messages", dependencies=_LOCAL)
+def friends_messages(after: float = 0):
+    return {"items": nasko_friends.messages(after)}
+
+
+@app.get("/api/friends/code", dependencies=_LOCAL)
+async def friends_code():
+    return {"code": await _fr(nasko_friends.invite_code)}
+
+
+@app.post("/api/friends/create", dependencies=_LOCAL)
+async def friends_create(b: FrCreate):
+    return await _fr(nasko_friends.create, b.network, b.name, b.relay)
+
+
+@app.post("/api/friends/join", dependencies=_LOCAL)
+async def friends_join(b: FrJoin):
+    return await _fr(nasko_friends.join, b.code, b.name)
+
+
+@app.post("/api/friends/leave", dependencies=_LOCAL)
+async def friends_leave():
+    return await _fr(nasko_friends.leave)
+
+
+@app.post("/api/friends/rename", dependencies=_LOCAL)
+async def friends_rename(b: FrName):
+    return await _fr(nasko_friends.rename, b.name)
+
+
+@app.post("/api/friends/ping", dependencies=_LOCAL)
+async def friends_ping():
+    return {"sent": await _fr(nasko_friends.ping)}
+
+
+@app.post("/api/friends/say", dependencies=_LOCAL)
+async def friends_say(b: FrSay):
+    return await _fr(nasko_friends.say, b.text, b.to)
+
+
+@app.post("/api/friends/invite", dependencies=_LOCAL)
+async def friends_invite(b: FrInvite):
+    return await _fr(nasko_friends.invite, b.to, b.mode, b.color, b.elo)
+
+
+@app.post("/api/friends/respond", dependencies=_LOCAL)
+async def friends_respond(b: FrGame):
+    return await _fr(nasko_friends.respond, b.gid, b.accept)
+
+
+@app.post("/api/friends/move", dependencies=_LOCAL)
+async def friends_move(b: FrGame):
+    return await _fr(nasko_friends.play, b.gid, b.uci)
+
+
+@app.post("/api/friends/end", dependencies=_LOCAL)
+async def friends_end(b: FrGame):
+    return await _fr(nasko_friends.end, b.gid, b.why)
+
+
+@app.post("/api/friends/draw", dependencies=_LOCAL)
+async def friends_draw(b: FrGame):
+    return await _fr(nasko_friends.draw, b.gid, b.accept)
+
+
 @app.post("/api/pair/start", dependencies=_PCONLY)
 async def pair_start():
     """Bouton « APPAIRER LE TÉLÉPHONE » : paquet chiffré + QR code + code à 10 caractères (voir nasko_pairing)."""
@@ -5862,6 +6021,7 @@ def agenda_sync(b: AgendaSync):
 
 
 atexit.register(nasko_chess.close)
+atexit.register(nasko_friends.shutdown)
 atexit.register(nasko_mirror.shutdown)
 atexit.register(nasko_embed.stop)
 atexit.register(nasko_pet.stop)
@@ -6444,6 +6604,7 @@ async def _chat_startup():
     threading.Thread(target=nasko_gamecoach.autostart_if_enabled, daemon=True).start()
     threading.Thread(target=nasko_train.autostart_if_enabled, daemon=True).start()   # Super Enos : relance de l'entraînement si l'option « au démarrage » est cochée
     threading.Thread(target=_gs_relay_on, daemon=True).start()   # écoute permanente des alertes de mise à jour (relais par dossier partagé, local)
+    threading.Thread(target=nasko_friends.start, daemon=True).start()   # réseau Friends (échecs et chat avec les amis) : se relie tout seul
     if load_config().get("chat_channel_open"):                  # le canal était ouvert : il se rouvre tout seul
         def reopen():
             try:

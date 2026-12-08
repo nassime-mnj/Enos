@@ -11,6 +11,9 @@
   }
   const secret = (id, label, ph) => `<div class="ob-f"><label for="${id}">${label}</label><div class="ob-in"><input id="${id}" type="password" placeholder="${ph || ""}" autocomplete="off" spellcheck="false"><button type="button" class="ob-b sm ghost" data-eye="${id}">VOIR</button></div></div>`;
 
+  // CHERCHEUR DE CLÉ : juste sous la case, ouvre la page officielle de création dans le navigateur ; l'utilisateur crée la clé lui-même puis la colle.
+  const finder = (id, name, steps) => `<div class="ob-find"><button type="button" class="ob-b sm" data-find="${id}">🔑 OBTENIR MA CLÉ ${name} ↗</button><ol>${steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>`;
+
   // Chaque étape : id (= clé de /api/onboarding/state), titre, rendu HTML, hooks. `validate()` retourne un message de réussite ou lève une Error.
   const STEPS = [
     { id: "welcome", title: "Initialisation", kicker: "Bienvenue", html: () => `<h2>Salut, on configure ton E.N.O.S.</h2><p class="ob-p">Cet assistant va <b>tester et enregistrer</b> tes clés et tes liens, étape par étape. Rien ne part ailleurs que vers les services concernés : tout reste sur <b>ce PC</b>. Chaque étape est facultative : <b>PASSER</b> et tu la retrouveras plus tard.</p>
@@ -18,9 +21,9 @@
       async validate() { await api("/api/onboarding/name", { name: $("ob-name").value }); return { msg: "Enchanté." }; } },
     ...["enos", "eto"].map((p) => ({
       id: "eleven_" + p, title: p === "enos" ? "Voix E.N.O.S." : "Voix ETO", kicker: "ElevenLabs",
-      html: () => `<h2>Clé ElevenLabs · voix ${p === "enos" ? "E.N.O.S." : "ETO"}</h2><p class="ob-p">${p === "enos" ? "C'est la voix principale de l'assistant." : "ETO est la personnalité zen : <b>sa propre clé et sa propre voix</b> (tu peux réutiliser la même clé)."}</p>
+      html: () => `<h2>Clé ElevenLabs · voix ${p === "enos" ? "E.N.O.S." : "ETO"}</h2><p class="ob-p">${p === "enos" ? "C'est la voix principale de l'assistant." : "ETO est le professeur : <b>sa propre clé et sa propre voix</b> (tu peux réutiliser la même clé)."}</p>
         <div class="ob-note">Crée-la sur <code>elevenlabs.io</code> → ton profil → <b>API Keys</b>. Une voix doit exister dans ton compte (onglet <b>Voices</b>).</div>
-        ${secret("ob-key", "Clé API ElevenLabs", "sk_…")}<div class="ob-f" id="ob-voicebox" hidden><label for="ob-voice">Voix à utiliser</label><select id="ob-voice"></select></div>`,
+        ${secret("ob-key", "Clé API ElevenLabs", "sk_…")}${finder("eleven_" + p, "ELEVENLABS", ["Connecte-toi sur ElevenLabs (compte gratuit possible).", "Clique sur « Create API Key » (laisse toutes les permissions).", "Copie la clé, colle-la au-dessus, puis TESTER LA CLÉ."])}<div class="ob-f" id="ob-voicebox" hidden><label for="ob-voice">Voix à utiliser</label><select id="ob-voice"></select></div>`,
       primary: "TESTER LA CLÉ",
       async validate(ctx) {
         const key = $("ob-key").value.trim();
@@ -35,7 +38,7 @@
       },
     })),
     { id: "groq", title: "Cerveau IA", kicker: "Groq", html: () => `<h2>Clé API Groq</h2><p class="ob-p">Le cerveau d'E.N.O.S. : réponses du chat, alertes de l'IA proactive, dictée vocale. Gratuit à l'usage normal.</p>
-        <div class="ob-note">Crée-la sur <code>console.groq.com</code> → <b>API Keys</b> (elle commence par <code>gsk_</code>).</div>${secret("ob-key", "Clé API Groq", "gsk_…")}`,
+        <div class="ob-note">Crée-la sur <code>console.groq.com</code> → <b>API Keys</b> (elle commence par <code>gsk_</code>).</div>${secret("ob-key", "Clé API Groq", "gsk_…")}${finder("groq", "GROQ", ["Connecte-toi (compte Google ou e-mail, gratuit).", "Clique sur « Create API Key », donne-lui un nom (ex. ENOS).", "Copie la clé (gsk_…) : elle n'est montrée qu'une fois. Colle-la au-dessus puis VALIDER."])}`,
       primary: "VALIDER", async validate() { const r = await api("/api/onboarding/groq", { key: $("ob-key").value.trim() }); return { msg: "Groq connecté · modèle " + r.model }; } },
     { id: "agenda", title: "Agenda", kicker: "Zeus · Moodle", html: () => `<h2>Liens d'export de l'agenda</h2><p class="ob-p">E.N.O.S. lira ton emploi du temps et tes rendus pour te prévenir <b>avant</b> les échéances.</p>
         <div class="ob-note"><b>Zeus</b> : Mon planning → Exporter (lien .ics). <b>Moodle</b> : Calendrier → Importer ou exporter → Exporter → copier l'URL. Un seul des deux suffit.</div>
@@ -55,7 +58,7 @@
       } },
     { id: "youtube", title: "YouTube", kicker: "Autorisation OAuth", html: () => `<h2>Autoriser l'upload YouTube</h2><p class="ob-p">Pour publier des vidéos depuis E.N.O.S. Google impose <b>ton propre identifiant OAuth</b> (« Application de bureau »), créé dans ta console Google Cloud.</p>
         <div class="ob-note">1) Importe le fichier <code>client_secret.json</code> téléchargé depuis Google Cloud. 2) Connecte-toi : une page Google s'ouvre, accepte l'accès.</div>
-        <div class="ob-bar" style="margin:0 0 14px"><button class="ob-b" id="ob-yt-imp">IMPORTER client_secret.json</button><button class="ob-b" id="ob-yt-con">SE CONNECTER À GOOGLE</button></div>`,
+        ${finder("youtube", "GOOGLE CLOUD", ["Crée un projet, active « YouTube Data API v3 ».", "Identifiants → Créer → ID client OAuth → « Application de bureau ».", "Télécharge le JSON, puis IMPORTER ci-dessous."])}<div class="ob-bar" style="margin:0 0 14px"><button class="ob-b" id="ob-yt-imp">IMPORTER client_secret.json</button><button class="ob-b" id="ob-yt-con">SE CONNECTER À GOOGLE</button></div>`,
       primary: "VALIDER",
       hook(ctx) {
         $("ob-yt-imp").onclick = async () => { try { const r = await api("/api/youtube/import-secret", {}); msg(r.ok ? "Identifiants importés." : "Aucun fichier choisi.", r.ok ? "good" : "wait"); } catch (e) { msg(e.message, "bad"); } };
@@ -63,9 +66,11 @@
       },
       async validate() { const s = await api("/api/youtube/state"); if (!s.authorized) throw new Error(s.configured ? "Pas encore connecté : termine la connexion Google puis clique à nouveau." : "Importe d'abord client_secret.json."); return { msg: "YouTube autorisé." }; } },
     { id: "end", title: "Terminé", kicker: "Prêt", html: (ctx) => `<h2>Configuration terminée</h2><p class="ob-p">Récapitulatif — ce qui manque se règle plus tard dans les réglages ou en relançant l'assistant (Applications → Assistant).</p>
-        <ul class="ob-sum">${STEPS.slice(1, -1).map((s) => `<li><b>${esc(s.title)}</b><span class="${ctx.status[s.id] === "ok" ? "ok" : "no"}">${ctx.status[s.id] === "ok" ? "✓ configuré" : "à faire plus tard"}</span></li>`).join("")}</ul>`, primary: "ENTRER DANS E.N.O.S.", noValidate: true, last: true },
+        <div class="ob-bar" style="margin:0 0 12px"><button class="ob-b" id="ob-check">✔ VÉRIFIER MON INSTALLATION</button></div><ul class="ob-sum">${STEPS.slice(1, -1).map((s) => `<li><b>${esc(s.title)}</b><span class="${ctx.status[s.id] === "ok" ? "ok" : "no"}">${ctx.status[s.id] === "ok" ? "✓ configuré" : "à faire plus tard"}</span></li>`).join("")}</ul>`, primary: "ENTRER DANS E.N.O.S.", noValidate: true, last: true },
   ];
 
+  // Profil Friends : l'étape « Projet Godot » concerne Terna (réservé à l'équipe) ; elle n'est pas proposée.
+  if (!document.body.classList.contains("role-ceo") && !document.body.classList.contains("role-dev")) { const k = STEPS.findIndex((x) => x.id === "godot"); if (k > 0) STEPS.splice(k, 1); }
   const ctx = { i: 0, status: {}, busy: false };
   let root, stage;
   function msg(t, cls) { const m = $("ob-msg"); if (m) { m.textContent = t || ""; m.className = "ob-msg" + (cls ? " " + cls : ""); } }
@@ -96,6 +101,8 @@
     stage.appendChild(pane);
     if (old) { old.classList.add("out-" + dir); setTimeout(() => old.remove(), 450); }
     requestAnimationFrame(() => requestAnimationFrame(() => pane.classList.remove("pre-" + dir)));
+    pane.querySelectorAll("[data-find]").forEach((b) => (b.onclick = async () => { try { await api("/api/keys/open", { id: b.dataset.find }); msg("Page ouverte dans ton navigateur : crée la clé, copie-la, colle-la ici.", "good"); } catch (e) { msg(e.message, "bad"); } }));
+    if ($("ob-check")) $("ob-check").onclick = async () => { await finish(); if (window.enosCheckup) window.enosCheckup.open(); };
     pane.querySelectorAll("[data-eye]").forEach((b) => (b.onclick = () => { const i = $(b.dataset.eye); i.type = i.type === "password" ? "text" : "password"; b.textContent = i.type === "password" ? "VOIR" : "CACHER"; }));
     if ($("ob-back")) $("ob-back").onclick = () => go(n - 1, "back");
     if ($("ob-skip")) $("ob-skip").onclick = () => { if (!ctx.status[s.id]) ctx.status[s.id] = "skip"; go(n + 1, "fwd"); };
@@ -126,15 +133,17 @@
     setTimeout(() => { root.remove(); root = null; }, 480);
   }
 
+  let decided = false;                                                                 // tant que l'assistant n'a pas décidé de s'ouvrir ou non, la visite guidée attend
   async function open(force) {
     if (document.getElementById("ob")) return;
     let st;
-    try { st = await api("/api/onboarding/state"); } catch (e) { return; }               // pas ce PC / pas authentifié : pas d'assistant
-    if (st.done && !force) return;
+    try { st = await api("/api/onboarding/state"); } catch (e) { decided = true; return; }   // pas ce PC / pas authentifié : pas d'assistant
+    if (st.done && !force) { decided = true; return; }
     for (const [k, v] of Object.entries(st.steps)) if (v) ctx.status[k] = "ok";           // déjà renseigné : étape cochée
     build();
     go(0, "fwd");
+    decided = true;
   }
-  window.enosOnboarding = { open: () => open(true) };
+  window.enosOnboarding = { open: () => open(true), pending: () => !decided };
   window.addEventListener("load", () => setTimeout(() => open(false), 1200));
 })();

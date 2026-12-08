@@ -1,8 +1,8 @@
 /* PROFILS D'UTILISATION : CEO · Dev · Friends.
-   Classes : friends-ok (visible par tous), dev-ok (CEO + Dev), ceo-only (CEO seul). Le profil est posé sur <body class="role-…"> par le serveur.
+   Classes : friends-ok / dev-ok (visibles par tous : les amis ont tout), staff-only (CEO + Dev : Terna, chat des développeurs), ceo-only (CEO seul). Le profil est posé sur <body class="role-…"> par le serveur.
    Sans profil choisi (« role-pending ») la page se comporte comme Friends. Ce masquage est un confort : la garde réelle est côté serveur (RoleGate). */
-body.role-friends .dev-ok,body.role-friends .ceo-only,
-body.role-pending .dev-ok,body.role-pending .ceo-only,
+body.role-friends .staff-only,body.role-friends .ceo-only,
+body.role-pending .staff-only,body.role-pending .ceo-only,
 body.role-dev .ceo-only{display:none!important}
 
 /* sélecteur de profil */

@@ -105,7 +105,8 @@ class FFmpeg:
         video = next((s for s in streams if s.get("codec_type") == "video"
                       and not s.get("disposition", {}).get("attached_pic")), None)
         audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
-        info["kind"] = "video" if video else "audio" if audio else None
+        if info["kind"] != "image":                        # ffprobe voit un PNG / JPEG comme un flux « vidéo » d'une image : l'extension fait foi
+            info["kind"] = "video" if video else "audio" if audio else None
         info["has_audio"] = audio is not None
         try:
             info["duration"] = float(data.get("format", {}).get("duration"))

@@ -27,6 +27,25 @@ _lock = threading.Lock()
 _proc = {"p": None, "dir": "", "out": ""}
 
 
+_SCRIPT_OPT = {}
+
+
+def filter_script_opt(ffmpeg):
+    """Option qui lit le graphe de filtres dans un fichier : « -/filter_complex » depuis ffmpeg 7 (« -filter_complex_script » est supprimée en ffmpeg 8)."""
+    if ffmpeg not in _SCRIPT_OPT:
+        opt = "-/filter_complex"
+        try:
+            out = subprocess.run([ffmpeg, "-hide_banner", "-version"], capture_output=True, timeout=20,
+                                 creationflags=CREATE_NO_WINDOW if os.name == "nt" else 0).stdout.decode("utf-8", "replace")
+            m = re.match(r"\s*ffmpeg version n?(\d+)\.", out)
+            if m and int(m[1]) < 7:
+                opt = "-filter_complex_script"
+        except (OSError, subprocess.SubprocessError):
+            pass
+        _SCRIPT_OPT[ffmpeg] = opt
+    return _SCRIPT_OPT[ffmpeg]
+
+
 class ChessEditError(Exception):
     pass
 
@@ -299,7 +318,7 @@ def build_mix(manifest, workdir, music=""):
     with open(script, "w", encoding="utf-8") as f:
         f.write(graph + ";" + final if graph else final)
     out = os.path.join(workdir, "mix.wav")
-    cmd += ["-filter_complex_script", script, "-map", "[out]", "-ar", str(SR), "-ac", "2", out]
+    cmd += [filter_script_opt(cmd[0]), script, "-map", "[out]", "-ar", str(SR), "-ac", "2", out]
     try:
         r = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=900, creationflags=CREATE_NO_WINDOW if os.name == "nt" else 0)
         if r.returncode != 0:

@@ -11,7 +11,8 @@ extends Control
 
 const EYE_SHADER: Shader = preload("res://avatar/eye3d.gdshader")
 const POST_SHADER: Shader = preload("res://avatar/avatar_post.gdshader")
-const VIEW: int = 512
+const VIEW_MAX: int = 512
+const SUPERSAMPLE: float = 2.0          # rendu 3D à 2× la taille affichée (+ MSAA 4×) : net, sans calculer 6× trop de pixels
 
 var speak: float = 0.0
 var flare: float = 0.0
@@ -69,7 +70,8 @@ func set_shader_parameter(param: StringName, value: Variant) -> void:
 # ------------------------------------------------------------------------------------------------ construction
 func _build_viewport() -> void:
 	_vp = SubViewport.new()
-	_vp.size = Vector2i(VIEW, VIEW)
+	var px: int = clampi(int(ceil(maxf(size.x, size.y) * SUPERSAMPLE)), 256, VIEW_MAX)   # 210 px affichés -> 420 px calculés
+	_vp.size = Vector2i(px, px)
 	_vp.transparent_bg = true
 	_vp.own_world_3d = true                              # monde 3D privé : n'interfère avec rien d'autre
 	_vp.msaa_3d = Viewport.MSAA_4X
@@ -278,8 +280,14 @@ func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: V
 
 
 # ------------------------------------------------------------------------------------------------ animation
+## Avatar caché (persona ETO) : la scène 3D n'est plus calculée du tout (avant : 60 rendus 3D par seconde invisibles).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and _vp != null:
+		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_visible_in_tree() else SubViewport.UPDATE_DISABLED
+
+
 func _process(delta: float) -> void:
-	if _vp == null:
+	if _vp == null or not is_visible_in_tree():
 		return
 	_t += delta
 	_voice = lerpf(_voice, speak, clampf(delta * 4.0, 0.0, 1.0))      # enveloppe lente (~0,25 s) : pulsation « au rythme de la voix »

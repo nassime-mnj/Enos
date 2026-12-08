@@ -283,9 +283,28 @@ func _process(dt: float) -> void:
 		bubble_hold -= dt
 		if bubble_hold <= 0.0:
 			create_tween().tween_property(bubble, "modulate:a", 0.0, 0.5)
+	_pace(look.distance_to(goal) > 0.004)
 	if selftest_dir == "":
 		_keep_on_top(dt)
 		_net()
+
+
+## Cadence adaptative : 60 images/s dès que quelque chose bouge vraiment (regard, glisser, voix, écoute, bulle, survol, aspirateur),
+## 30 au repos complet (seules les rotations lentes des anneaux et le battement continuent : invisibles à 30). Divise par deux le travail
+## du GPU et du compositeur de Windows la plupart du temps — une fenêtre transparente toujours au premier plan est recomposée à chaque image.
+const FPS_ACTIVE := 60
+const FPS_IDLE := 30
+var calm_t := 0.0
+func _pace(looking: bool) -> void:
+	var busy := looking or dragging or vacuum_busy or vel != Vector2.ZERO or state != "idle" or text_active or player.playing \
+		or bubble_hold > 0.0 or bubble.modulate.a > 0.01 or hover > 0.02 or flare > 0.01 or typer.visible
+	if busy:
+		calm_t = 0.0
+	else:
+		calm_t += get_process_delta_time()
+	var want := FPS_ACTIVE if calm_t < 0.6 else FPS_IDLE                    # 0,6 s de calme avant de ralentir : pas d'à-coup en fin de geste
+	if Engine.max_fps != want:
+		Engine.max_fps = want
 
 
 var keep_t := 0.0

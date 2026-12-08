@@ -5,13 +5,12 @@ n'ouvre plus rien tant que le profil actif ne l'autorise pas.
 
   CEO      accès total (seul profil ayant « API Control Panel » et « Notes de frais »).
   Dev      tout sauf API Control Panel et Notes de frais (cleaner, Google, agenda, Terna… agissent sur SON PC).
-  Friends  Agenda (le leur, séparé), Éditeur PDF, Studio média, Outils rapides, Syllabus Scanner, assistant IA de base, réglages d'apparence,
-           Code Academy (cours, compilation et correcteur de la Piscine sur SON PC), et tout ce qui touche aux JEUX : échecs (Apprentissage, Défi,
-           Coach ETO, Arène, Chess Edit…), jeux E.N.O.S., outils gaming (copilote de jeu, LoL, clipper, anti-tilt, AFK, BRB, voice changer).
-           Tout le reste est refusé (liste blanche : une route inconnue est refusée).
+  Friends  (les amis du propriétaire, de confiance) TOUT, sauf l'administratif et Terna : ni API Control Panel, ni Notes de frais, ni la
+           capacité « terna » (projet de jeu Terna : tests F6, Godot, environnement, synchro du projet, colis / entrepôt, site, assistant de
+           développement, appareils de l'équipe, Hub équipe et chat entre développeurs). Une route inconnue reste refusée (liste blanche).
 
 Application côté serveur par RoleGate (middleware ASGI : HTTP ET WebSocket) d'après la table PREFIX_CAPS ci-dessous ; côté interface par des classes CSS
-(`ceo-only`, `dev-ok`, `friends-ok`) posées sur <body class="role-…">. Seule la garde serveur compte : le masquage visuel est un confort.
+(`ceo-only`, `staff-only` = CEO + Dev, `dev-ok`, `friends-ok`) posées sur <body class="role-…">. Seule la garde serveur compte : le masquage visuel est un confort.
 
 Stockage : data/role.json (rôle SIGNÉ par HMAC avec data/role.key + codes PIN hachés PBKDF2) — propre à chaque machine, jamais partagé
 (contrairement à enos_profiles.json, conçu pour être partagé entre associés). Un rôle altéré à la main est refusé (retour au choix de profil).
@@ -33,15 +32,17 @@ log = logging.getLogger("nasko.roles")
 ROLES = ("ceo", "dev", "friends")
 LABELS = {"ceo": "CEO", "dev": "Dev", "friends": "Friends"}
 DESCRIPTIONS = {"ceo": "Accès total", "dev": "Tout sauf API Control Panel et Notes de frais",
-                "friends": "Agenda, Éditeur PDF, Studio média, Outils rapides, assistant IA, Dépôt Intranet, Code Academy, échecs et jeux"}
+                "friends": "Tout E.N.O.S. sauf l'administratif, Terna et le chat des développeurs"}
 PIN_MIN = 4
 PIN_ITER = 200_000
 MAX_FAILS, LOCK_S = 5, 60
 
 # ------------------------------------------------------------------ capacités
 ALL_CAPS = ("core", "ai", "agenda", "syllabus", "pdf", "studio", "quick", "settings_basic", "update",
-            "receipts", "apimon", "google", "system", "devtools", "depot", "leisure", "creator", "cloud", "mirror", "gaming", "academy")
-FRIENDS_CAPS = frozenset({"core", "ai", "agenda", "syllabus", "pdf", "studio", "quick", "settings_basic", "update", "cloud", "depot", "academy", "leisure", "gaming"})
+            "receipts", "apimon", "google", "system", "devtools", "depot", "leisure", "creator", "cloud", "mirror", "gaming", "academy",
+            "terna", "friendsnet")
+ADMIN_CAPS = frozenset({"receipts", "apimon", "terna"})            # administratif (Notes de frais, API Control Panel) + Terna / équipe / chat des développeurs
+FRIENDS_CAPS = frozenset(ALL_CAPS) - ADMIN_CAPS                    # amis de confiance : tout le reste
 DEV_CAPS = frozenset(ALL_CAPS) - {"receipts", "apimon"}
 CEO_CAPS = frozenset(ALL_CAPS)
 ROLE_CAPS = {"ceo": CEO_CAPS, "dev": DEV_CAPS, "friends": FRIENDS_CAPS}
@@ -50,7 +51,7 @@ ROLE_CAPS = {"ceo": CEO_CAPS, "dev": DEV_CAPS, "friends": FRIENDS_CAPS}
 PREFIX_CAPS = (
     # --- socle (tous les profils)
     ("/api/status", "core"), ("/api/edition", "core"), ("/api/ping", "core"), ("/api/app", "core"), ("/api/shutdown", "core"), ("/api/security/ticket", "core"),
-    ("/api/device", "core"), ("/api/role", "core"),
+    ("/api/device", "core"), ("/api/role", "core"), ("/api/crash", "core"),          # journal des erreurs de l'interface : pour tous
     # --- assistant IA de base et voix
     ("/api/chat", "ai"), ("/api/history", "ai"), ("/api/stt", "ai"), ("/api/voice", "ai"), ("/api/tts", "ai"),
     # --- agenda (le leur) et notifications
@@ -63,6 +64,9 @@ PREFIX_CAPS = (
     ("/api/settings/language", "settings_basic"), ("/api/settings/persona", "settings_basic"), ("/api/settings/welcome", "settings_basic"),
     ("/api/onboarding", "settings_basic"),
     ("/api/settings", "system"),                       # profil / chemins des outils (Godot, projets…)
+    ("/api/keys", "settings_basic"), ("/api/checkup", "core"),     # clés API (Groq, ElevenLabs…) + vérificateur d'installation
+    # --- réseau Friends (échecs et chat entre les E.N.O.S. du propriétaire et de ses amis)
+    ("/api/friends", "friendsnet"),
     ("/api/update", "update"), ("/api/ota", "update"),
     # --- clés facturées
     ("/api/apimon", "apimon"),
@@ -71,20 +75,21 @@ PREFIX_CAPS = (
     # --- système et PC
     ("/api/sys", "system"), ("/api/cleaner", "system"), ("/api/power", "system"), ("/api/org", "system"), ("/api/mobile", "system"),
     ("/api/discord", "system"), ("/api/network", "system"), ("/api/trusted-ips", "system"), ("/api/devices", "system"), ("/api/pair", "system"),
-    ("/api/security", "system"), ("/api/sync", "system"), ("/api/team", "system"),
-    # --- développement et projet de jeu (Terna)
-    ("/api/projects", "devtools"), ("/api/files", "devtools"), ("/api/file", "devtools"), ("/api/godot", "devtools"), ("/api/f6", "devtools"),
-    ("/api/env", "devtools"), ("/api/tasks", "devtools"), ("/api/git", "devtools"), ("/api/godotsync", "devtools"), ("/api/pack", "devtools"),
-    ("/api/colis", "devtools"), ("/api/warehouse", "devtools"), ("/api/devchat", "devtools"), ("/api/channel", "devtools"),
-    ("/api/site", "devtools"), ("/api/assistant", "devtools"), ("/api/imgproc", "devtools"), ("/api/anim", "devtools"), ("/api/audio", "devtools"),
-    ("/api/screen", "devtools"), ("/api/narration", "devtools"), ("/ws/chat", "devtools"),
-    # --- Dépôt Intranet / Dev Manager (dépôts Git, éditeur, terminal WSL, clang-format) : capacité PROPRE, donnée aussi à Friends (étudiants). Le reste de « devtools » ne l'est pas.
+    ("/api/security", "system"), ("/api/sync", "system"), ("/api/team", "system"),   # appareils de confiance de CE PC
+    # --- projet de jeu Terna, équipe de développement et chat entre développeurs : JAMAIS pour Friends (capacité « terna »)
+    ("/api/projects", "terna"), ("/api/files", "terna"), ("/api/file", "terna"), ("/api/godot", "terna"), ("/api/f6", "terna"),
+    ("/api/env", "terna"), ("/api/tasks", "terna"), ("/api/git", "terna"), ("/api/godotsync", "terna"), ("/api/pack", "terna"),
+    ("/api/colis", "terna"), ("/api/warehouse", "terna"), ("/api/devchat", "terna"), ("/api/channel", "terna"),
+    ("/api/site", "terna"), ("/api/assistant", "terna"), ("/api/screen", "terna"), ("/api/narration", "terna"), ("/ws/chat", "terna"),
+    # --- outils de création génériques (sélecteur de dossier, traitement d'image, animation, labo audio) : pour tous
+    ("/api/projects/browse", "devtools"), ("/api/imgproc", "devtools"), ("/api/anim", "devtools"), ("/api/audio", "devtools"),
+    # --- Dépôt Intranet / Dev Manager (dépôts Git, éditeur, terminal WSL, clang-format)
     ("/api/depot", "depot"), ("/api/dev", "depot"), ("/ws/depot-term", "depot"),
-    ("/api/dev/uninstall-launcher", "devtools"),
+    ("/api/dev/uninstall-launcher", "terna"),
     # --- Code Academy (cours, exécution du code de l'élève, correcteur de la Piscine, terminal Linux d'entraînement) : sur la machine de l'élève, comme le Dépôt Intranet
     ("/api/academy", "academy"),               # nettoyage des builds de test du Launcher : outil du développeur, pas des étudiants
     # --- création avancée, jeux et loisirs
-    ("/api/cloud", "cloud"), ("/api/mirror", "mirror"), ("/api/clipper", "gaming"), ("/api/afk", "gaming"), ("/api/babel", "gaming"), ("/api/tilt", "gaming"), ("/api/brb", "gaming"), ("/api/compress", "creator"), ("/api/youtube", "creator"),
+    ("/api/cloud", "cloud"), ("/api/mirror", "mirror"), ("/api/clipper", "gaming"), ("/api/afk", "gaming"), ("/api/babel", "gaming"), ("/api/tilt", "gaming"), ("/api/brb", "gaming"), ("/api/compress", "creator"), ("/api/youtube", "creator"), ("/api/animsetup", "creator"), ("/api/cinepulse", "creator"), ("/api/subs", "google"),
     ("/api/chess", "leisure"), ("/api/study", "leisure"), ("/api/pet", "leisure"), ("/api/jeux", "leisure"), ("/api/chill", "leisure"), ("/ws/chess", "leisure"), ("/ws/pet", "leisure"),
     ("/api/mobile/chess", "leisure"), ("/api/train", "leisure"), ("/api/mobile/train", "leisure"),
     ("/api/chessedit", "leisure"),

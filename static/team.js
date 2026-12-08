@@ -327,7 +327,7 @@
   // ============================================================== badges + ouverture du hub
   async function updateBadges() {
     let n = 0;
-    if (isDev()) { try { n = (await api("/api/warehouse/badge")).new || 0; } catch (e) {} }
+    if (isDev() && /\brole-(ceo|dev)\b/.test(document.body.className)) { try { n = (await api("/api/warehouse/badge")).new || 0; } catch (e) {} }
     const set = (el, v) => { el.textContent = v || ""; el.hidden = !v; };
     set($("hb-wh-n"), n); set($("hb-ch-n"), unread); set($("hb-badge"), n + unread);
   }
@@ -474,7 +474,7 @@
       }
     };
     const tick = async () => {
-      if (!E.local) return;
+      if (!E.local || !/\brole-(ceo|dev)\b/.test(document.body.className)) return;      // synchro du projet Terna : équipe seulement
       try { draw(await api("/api/godotsync/status")); } catch (e) {}
     };
     const fast = () => { clearInterval(timer); timer = setInterval(tick, 1500); setTimeout(() => { clearInterval(timer); timer = setInterval(tick, 5000); }, 90000); };

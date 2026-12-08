@@ -172,6 +172,7 @@
 
   // premier lancement : après le choix du profil et l'assistant de configuration, une seule fois par profil et par appareil
   function blocking() {
+    if (window.enosOnboarding && window.enosOnboarding.pending && window.enosOnboarding.pending()) return true;   // l'assistant d'installation n'a pas encore décidé : on l'attend
     return ["rl", "ob", "pr", "sy"].some((id) => { const e = $(id); return e && !e.hidden && visible(e); });
   }
   function auto() {
@@ -182,7 +183,7 @@
       if (++tries > 240 || store.get(doneKey())) return clearInterval(t);
       if (!document.body.dataset.role || on || blocking()) return;
       clearInterval(t);
-      setTimeout(() => { if (!store.get(doneKey())) start(false); }, 500);
+      setTimeout(() => { if (store.get(doneKey())) return; if (blocking()) return auto(); start(false); }, 500);
     }, 750);
   }
 

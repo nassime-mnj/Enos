@@ -45,8 +45,10 @@ class Routes(unittest.TestCase):
 
     def test_all_gaming_paths_are_role_gated(self):
         for p in ("/api/clipper/status", "/api/babel/say", "/api/tilt/death", "/api/brb/start", "/api/afk/status", "/api/pet/options"):
-            self.assertFalse(nasko_roles.allowed("friends", p)[0] and p != "/api/pet/options", p)
+            self.assertIsNotNone(nasko_roles.capability_for(p), p)                     # classée explicitement (rien n'échappe à la table)
+            self.assertTrue(nasko_roles.allowed("friends", p)[0], p)                      # outils gaming ouverts aux amis (souhait du propriétaire)
             self.assertTrue(nasko_roles.allowed("dev", p)[0], p)
+            self.assertFalse(nasko_roles.allowed("friends", p.replace("/api/", "/api/x"))[0], p)
 
     def test_configs_and_validation(self):
         self.assertFalse(self.c.get("/api/clipper/config").json()["clipper_enabled"])

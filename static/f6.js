@@ -432,12 +432,13 @@
     }
   }
   $("f6-zone-main").onclick = (e) => openF6(e);
+  const staff = () => /\brole-(ceo|dev)\b/.test(document.body.className);       // tests F6 (Terna) : équipe seulement
   async function zonePoll() {
-    if (S.open || document.hidden) return;
+    if (S.open || document.hidden || !staff()) return;
     try { const st = await api("/api/f6/state"); S.st = st; S.offset = st.now * 1000 - Date.now(); S.zoneOff = false; }
     catch (e) { S.zoneOff = true; }
     zoneRender();
   }
-  loadScenes().then(zoneRender); setTimeout(() => loadScenes().then(zoneRender), 3000);
+  if (staff()) { loadScenes().then(zoneRender); setTimeout(() => loadScenes().then(zoneRender), 3000); }
   zonePoll(); setInterval(zonePoll, 5000); setInterval(() => { if (!S.open && S.st && S.st.running && S.st.running[0]) zoneRender(); }, 1000);
 })();

@@ -1,7 +1,6 @@
 """Éditions d'E.N.O.S. : un build PAR PROFIL, physiquement isolé (utilisé par build_release.py --edition).
 
-  friends : utilitaires (Agenda, PDF, Studio média, Outils rapides, IA, Syllabus, Dépôt, Code Academy) + échecs et jeux (loisirs, gaming) — ni Système/PC,
-            ni Terna/Dev, ni Google, ni création avancée.
+  friends : tout, sauf l'administratif (API Control Panel, Notes de frais) et Terna (tests F6, Godot, synchro du projet, colis, Hub équipe, chat des développeurs).
   dev     : tout sauf API Control Panel et Notes de frais.
   ceo     : tout.
 
@@ -21,12 +20,13 @@ CHANNEL = {"friends": "stable", "dev": "dev", "ceo": "ceo"}
 EXCLUDED_CAPS = {
     "ceo": set(),
     "dev": {"receipts", "apimon"},
-    "friends": {"receipts", "apimon", "system", "devtools", "creator", "google", "mirror"},          # échecs et jeux livrés aussi aux amis (souhait du propriétaire)
+    "friends": {"receipts", "apimon", "terna"},          # amis de confiance : tout sauf l'administratif et Terna (souhait du propriétaire)
 }
 PY_MODULES = {                                    # modules Python propres à une capacité (remplacés par une coquille dans les éditions qui l'excluent)
     "receipts": ["nasko_receipts"],
     "apimon": ["nasko_apimon"],
-    "devtools": ["nasko_env", "nasko_git", "nasko_godotsync", "nasko_godotdiag", "nasko_anim", "nasko_audio"],
+    "terna": ["nasko_env", "nasko_git", "nasko_godotsync", "nasko_godotdiag"],
+    "devtools": ["nasko_anim", "nasko_audio"],
     "depot": ["nasko_wsl", "nasko_devmanager", "nasko_depot", "nasko_depot_git", "nasko_depot_study", "nasko_depot_forge", "nasko_depot_term"],   # Dépôt Intranet + Dev Manager : donnés aussi à Friends
     "leisure": ["nasko_chess", "nasko_chessbridge", "nasko_mobchess", "nasko_nodraw", "nasko_train", "nasko_pet", "nasko_jeux", "opening_manager"],
     "creator": ["nasko_compress", "nasko_youtube"],
