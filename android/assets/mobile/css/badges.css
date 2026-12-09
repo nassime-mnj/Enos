@@ -6,3 +6,8 @@
 @media (prefers-reduced-motion:reduce){.hdr-badge{animation:none}}
 .fx-badge:has(.hdr-badge){background:none!important;box-shadow:none!important;padding:0;min-width:0;width:40%;height:40%;right:-6%;top:-6%}
 .ce-badge2:has(.hdr-badge){background:none!important;box-shadow:none!important;animation:ceBadgePop .4s cubic-bezier(.2,1.6,.4,1) both}
+/* BRILLANT (1.164) : le badge « !! » passe du vert d'eau au CYAN, halo HDR plus fort (souhait du propriétaire) — teinte décalée vers le cyan, saturation et luminosité poussées */
+.hdr-badge.b-cyan{--g:#00e8ff;filter:hue-rotate(9deg) saturate(1.9) brightness(1.4) drop-shadow(0 0 4px var(--g)) drop-shadow(0 0 14px var(--g));animation-name:hdrPulseC}
+@keyframes hdrPulseC{0%,100%{filter:hue-rotate(9deg) saturate(1.9) brightness(1.35) drop-shadow(0 0 4px var(--g)) drop-shadow(0 0 12px var(--g))}50%{filter:hue-rotate(9deg) saturate(2.2) brightness(1.75) drop-shadow(0 0 7px var(--g)) drop-shadow(0 0 26px var(--g))}}
+.hdr-badge.b-cyan.mk{animation:none;filter:hue-rotate(9deg) saturate(1.9) brightness(1.35) drop-shadow(0 0 5px var(--g))}
+@media (dynamic-range:high){.hdr-badge.b-cyan{filter:hue-rotate(9deg) saturate(2.2) brightness(2) drop-shadow(0 0 6px var(--g)) drop-shadow(0 0 20px var(--g))}@keyframes hdrPulseC{0%,100%{filter:hue-rotate(9deg) saturate(2.2) brightness(1.9) drop-shadow(0 0 6px var(--g)) drop-shadow(0 0 16px var(--g))}50%{filter:hue-rotate(9deg) saturate(2.5) brightness(2.8) drop-shadow(0 0 10px var(--g)) drop-shadow(0 0 34px var(--g))}}}

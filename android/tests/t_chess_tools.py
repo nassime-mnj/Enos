@@ -78,6 +78,11 @@ with sync_playwright() as pw:
     pg.evaluate("ENOS.board.brilliantFx(document.querySelector('#ch-board'), 'c3', ['d5'])")
     check(pg.evaluate("!!document.querySelector('#ch-board .bfx .bfx-fill') && document.querySelectorAll('#ch-board .bfx-wave').length >= 20 && document.querySelector('#ch-board .bfx-lab b').textContent === 'Brillant !'"), "effet Brillant : case remplie, onde de cases, pastille « Brillant ! »")
     check(pg.evaluate("document.querySelectorAll('#ch-board .bfx-ray').length === 2 && document.querySelectorAll('#ch-board .bfx-tgt').length === 1"), "effet Brillant : rayon vers la pièce attaquée")
+    # 1.164 : la case s'allume SOUS les pièces (rien ne couvre la pièce), aucun trait blanc, les pièces touchées par l'onde tremblent
+    check(pg.evaluate("!!document.querySelector('#ch-board .cb-tr .bfx-fill') && !document.querySelector('#ch-board .cb-fx .bfx-fill') && !document.querySelector('#ch-board .cb-fx .bfx-wave')"), "effet Brillant : case et onde sous les pièces")
+    check(pg.evaluate("[...document.querySelectorAll('#ch-board .bfx-ray')].every((l) => !/^#?f{3,6}$/i.test(l.getAttribute('stroke'))) && getComputedStyle(document.querySelector('#ch-board .bfx-lab b')).backgroundColor !== 'rgb(255, 255, 255)'"), "effet Brillant : rayons et pastille cyan, pas de blanc")
+    pg.wait_for_timeout(450)
+    check(pg.evaluate("document.querySelectorAll('#ch-board .pce.bfx-shake').length >= 1"), "effet Brillant : les pièces touchées par l'onde tremblent")
     time.sleep(1.2); shot(pg, "brilliant_fx")
     check(pg.evaluate("ENOS.board.attacks(ENOS.board.parse('4k3/8/8/3q4/8/2N5/8/4K3 w - - 0 1').m, 'c3').join()") == "d5", "B.attacks : le cavalier c3 vise la dame d5")
 

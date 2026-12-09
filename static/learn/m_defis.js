@@ -104,9 +104,9 @@
       // ARÈNES des combats de bots : un personnage a la sienne (thème + musique). Deux combattants qui en ont chacun une : le joueur choisit (feuille du combat).
       const ARENA_NAME = { enos: "Arène E.N.O.S.", eto: "Arène ETO", grin: "Arène G.R.I.N." };
       const ARENAS = [["auto", "Automatique (celle d'un combattant)"], ["enos", "Arène E.N.O.S. · HUD rouge + son thème"], ["eto", "Arène ETO · néon noir et bleu (ou ciel : Réglages) + son thème"],
-        ["grin", "Arène G.R.I.N. · cirque + sa musique"], ["none", "Sans arène (plateau classique, sans musique)"]];
+        ["grin", "Arène G.R.I.N. · cirque + sa musique"], ["ost", "Arène classique · OST « Lethe » (suit l'intensité de la partie)"], ["none", "Sans arène (plateau classique, sans musique)"]];
       /** arène retenue : celle choisie, sinon (auto) celle des Blancs, puis celle des Noirs ; "" = aucune */
-      const arenaOf = (o) => (o.arena === "none" ? "" : ARENA_NAME[o.arena] ? o.arena : [o.cw, o.cb].find((k) => ARENA_NAME[k]) || "");
+      const arenaOf = (o) => (o.arena === "none" ? "" : o.arena === "ost" ? "ost" : ARENA_NAME[o.arena] ? o.arena : [o.cw, o.cb].find((k) => ARENA_NAME[k]) || "");
       const PRESETS = [["nasko", "penoire", "Nasko vs Pénoire"], ["lelex", "eto", "Lelex vs ETO"], ["penoire", "eto", "Pénoire vs ETO"], ["lelex", "penoire", "Lelex vs Pénoire"], ["nasko", "lelex", "Nasko vs Lelex"],
         ["penoire", "enos", "Pénoire vs E.N.O.S."], ["naskurieux", "penoire", "Naskurieux vs Pénoire"], ["naskolit", "penoire", "Naskolit vs Pénoire"], ["jester", "eto", "Le Jester vs ETO"], ["jester", "naskolit", "Le Jester vs Naskolit"], ["ghorghor", "eto", "GhorGhor vs ETO"], ["ghorghor", "nasko", "GhorGhor vs Nasko"], ["nasko", "nasko", "Nasko vs Nasko"], ["penoire", "penoire", "Pénoire vs Pénoire"], ["eto", "stockfish", "ETO vs Stockfish 19"]];
 
@@ -251,10 +251,12 @@
         const hostPick = !(m.duel || id === "combat" || id === "boss");                // parties où le joueur joue : qui donne le bilan et vient voir les gaffes
         if (hostPick) body += `<label class="fld" style="margin-top:14px">Compagnon (bilan, gaffes)</label><select id="su-host" class="sel">${[["enos", "E.N.O.S. · roasts sans pitié"], ["eto", "ETO · le professeur, thème néon"]].map(([v, n]) => `<option value="${v}" ${v === E.settings.get("chess.host", "enos") ? "selected" : ""}>${n}</option>`).join("")}</select>
           <label class="fld" style="margin-top:10px">Thème d'ETO</label><select id="su-skin" class="sel">${[["neon", "Néon · noir, cyan et bleu"], ["ciel", "Ciel · blanc et azur"], ["off", "Aucun quand il est compagnon (plateau normal)"]].map(([v, n]) => `<option value="${v}" ${v === (E.settings.get("eto.hostTheme", true) === false ? "off" : E.settings.get("eto.skin", "neon")) ? "selected" : ""}>${n}</option>`).join("")}</select>`;      // le PC n'a pas la page Réglages du téléphone : le choix est aussi ici
+        if (id !== "combat") body += `<label class="fld" style="margin-top:14px">Musique de la partie</label><select id="su-ost" class="sel">${[["on", "OST « Lethe » · suit l'intensité de la partie"], ["off", "Coupée"]].map(([v, n]) => `<option value="${v}" ${(E.settings.get("chess.ost", true) !== false ? "on" : "off") === v ? "selected" : ""}>${n}</option>`).join("")}</select><p class="muted" style="font-size:12px;margin-top:6px;line-height:1.4">Calme en ouverture, elle monte quand ça chauffe (échecs, prises, brillants, gaffes, mat en vue). Le thème d'E.N.O.S., d'ETO ou de G.R.I.N. passe avant.</p>`;
         body += `<label class="fld" style="margin-top:14px">Cadence (comme Chess.com)</label><select id="su-tc" class="sel">${Object.values(K.TC).map((x) => `<option value="${x.id}" ${x.id === tcSaved ? "selected" : ""}>${x.name}</option>`).join("")}</select><p class="muted" style="font-size:12px;margin-top:6px;line-height:1.4">Bullet et blitz : jeu rapide. Différé : sans pendule, partie reprise plus tard.</p>`;
         const s = E.ui.sheet({ title: m.t, html: body, options: [{ label: "COMMENCER", cls: "pri", fn: () => {
           if (id === "enos") E.settings.set("chess.power", pow);
           if (s.querySelector("#su-host")) E.settings.set("chess.host", s.querySelector("#su-host").value);
+          if (s.querySelector("#su-ost")) E.settings.set("chess.ost", s.querySelector("#su-ost").value === "on");
           if (s.querySelector("#su-skin")) { const v = s.querySelector("#su-skin").value; E.settings.set("eto.hostTheme", v !== "off"); if (v !== "off") E.settings.set("eto.skin", v); }
           if (s.querySelector("#su-elo")) { elo = +s.querySelector("#su-elo").value; E.settings.set("defi.elo", elo); }
           if (s.querySelector("#su-boss")) boss = s.querySelector("#su-boss").value;
@@ -272,7 +274,7 @@
         // arène du combat : dit laquelle sera prise en « Automatique », et prévient quand les deux combattants ont la leur
         const arHint = () => { const h = s.querySelector("#su-arh"); if (!h) return; const cw = s.querySelector("#su-cw").value, cb = s.querySelector("#su-cb").value, v = s.querySelector("#su-ar").value;
           const own = [cw, cb].filter((k, i, a) => ARENA_NAME[k] && a.indexOf(k) === i), pick = arenaOf({ arena: v, cw, cb });
-          h.textContent = (pick ? "→ " + ARENA_NAME[pick] : "→ Aucune arène : plateau classique, sans musique") + (v === "auto" && own.length > 1 ? " (Blancs). Les deux ont leur arène : choisis celle du combat ci-dessus." : v === "auto" ? "." : ""); };
+          h.textContent = (pick === "ost" ? "→ Plateau classique, OST « Lethe » : calme en ouverture, elle monte quand ça chauffe" : pick ? "→ " + ARENA_NAME[pick] : "→ Aucune arène : plateau classique, sans musique") + (v === "auto" && own.length > 1 ? " (Blancs). Les deux ont leur arène : choisis celle du combat ci-dessus." : v === "auto" ? "." : ""); };
         ["#su-cw", "#su-cb", "#su-ar"].forEach((q) => { const el = s.querySelector(q); if (el) el.addEventListener("change", arHint); }); arHint();
         s.querySelectorAll(".df-presets button").forEach((b) => (b.onclick = () => { const p = PRESETS[+b.dataset.p]; s.querySelector("#su-cw").value = p[0]; s.querySelector("#su-cb").value = p[1]; arHint(); E.vibrate(8); }));
         const pw = s.querySelector("#su-pw");
@@ -346,8 +348,9 @@
         chatSetup();
         buttons(); paint();
         if (enosOpp()) enosMode(true); else if (etoOpp()) etoMode(true); else if (grinOpp()) grinMode(true);
-        else if (id === "combat") { g.arena = arenaOf(o); if (g.arena) ({ enos: enosMode, eto: etoMode, grin: grinMode })[g.arena](true, true); }   // combat de bots : l'arène choisie (spectateur)
+        else if (id === "combat") { g.arena = arenaOf(o); if (g.arena === "ost") { if (E.chessOst) E.chessOst.start(g, true); } else if (g.arena) ({ enos: enosMode, eto: etoMode, grin: grinMode })[g.arena](true, true); }   // combat de bots : l'arène choisie (spectateur)
         else if (hostTheme()) etoMode(true, true);                              // ETO compagnon des parties (réglage « chess.host ») : son thème sur toutes les parties du joueur
+        else if (E.chessOst) E.chessOst.start(g);                               // OST « Lethe » (réglage « chess.ost ») : elle suit l'intensité de la partie (js/chess_ost.js)
         const tok = g.token;
         (async () => {
           if (id === "combat") await vsIntro(tok);                       // écran « VS » : les deux combattants entrent
@@ -782,6 +785,7 @@
         if (humanMove || g.mode.duel) llm(mv, humanMove);
         chatEvents(mv);
         if (g.persona && E.personaPlay) E.personaPlay.onMove(g, mv, meta);                     // dialogues contextuels du roster principal (js/persona_talk.js)
+        if (E.chessOst) E.chessOst.feed(g, mv);                                                // l'OST suit la tension de la partie
       }
       // la chat box réagit à chaque coup : ouverture (annonce, sortie de livre, refus), coups forts, brillants, gaffes, échecs, menaces de mat, frustration
       function chatEvents(mv) {
@@ -919,13 +923,14 @@
         return sleep(ms).then(() => { ov.classList.add("out"); setTimeout(() => ov.remove(), 900); });
       }
       function fish(on, src, vol) {
-        try { if (!on) { const a = E._fish; E._fish = null; if (!a) return; let v = a.volume; const iv = setInterval(() => { v -= 0.05; if (v <= 0) { clearInterval(iv); a.pause(); } else a.volume = v; }, 60); return; }
+        try { if (E.chessOst) E.chessOst.stop();                                 // une musique de thème passe avant l'OST ; toute coupure l'arrête aussi
+          if (!on) { const a = E._fish; E._fish = null; if (!a) return; let v = a.volume; const iv = setInterval(() => { v -= 0.05; if (v <= 0) { clearInterval(iv); a.pause(); } else a.volume = v; }, 60); return; }
           if (E._fish || !E.settings.get("chess.sound", true)) return; const a = (E._fish = new Audio((E.assetBase || "") + (src || "audio/raph/fish.mp3"))); a.loop = true; a.volume = 0; a.base = vol || 0.5; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {});
           let v = 0; const iv = setInterval(() => { v += 0.03; const top = a.base * (a.duck ? DUCK : 1); if (v >= top || E._fish !== a) { clearInterval(iv); if (E._fish === a) a.volume = top; } else a.volume = v; }, 80); } catch (e) { /* audio indisponible */ }
       }
       // la musique s'efface quand un bot parle (voix du roster : js/persona_voice.js), puis revient
       const DUCK = 0.3;
-      E.musicDuck = (on) => { const a = E._fish; if (!a) return; a.duck = !!on; if (a.rage) return;
+      E.musicDuck = (on) => { if (E.chessOst) E.chessOst.duck(on); const a = E._fish; if (!a) return; a.duck = !!on; if (a.rage) return;
         clearInterval(a.dk); const to = a.base * (on ? DUCK : 1);
         a.dk = setInterval(() => { const v = a.volume + (to > a.volume ? 0.03 : -0.06); if (E._fish !== a || Math.abs(to - a.volume) <= 0.06) { clearInterval(a.dk); if (E._fish === a) a.volume = to; } else a.volume = Math.max(0, Math.min(1, v)); }, 50); };
       E.raphFish = fish;
@@ -1037,6 +1042,7 @@
       function finish(result, stopped) {
         if (!g) return;
         g.over = result; g.busy = false; g.token++; clearInterval(g.clkI);
+        if (E.chessOst) E.chessOst.end();                                                    // l'OST redescend
         if (E.mind && g.mode.human) { const w = /Blancs gagnent/.test(result) ? "w" : /Noirs gagnent/.test(result) ? "b" : ""; E.mind.end(g, stopped ? "" : !w ? "draw" : w === g.me ? "win" : "lose"); } if (g.tc && g.tc.days) saveDaily();
         { const rb = ["w", "b"].map((c) => g.pl[c] && g.pl[c].roster && E.botRoster && E.botRoster.byId[g.pl[c].roster]).find((b) => b && b.adapt);                // bot adaptatif : il suit ton niveau
           if (rb && g.me && !stopped) { const win = /Blancs gagnent/.test(result) ? "w" : /Noirs gagnent/.test(result) ? "b" : ""; E.botRoster.adapted(win === g.me, !!win && win !== g.me); } }

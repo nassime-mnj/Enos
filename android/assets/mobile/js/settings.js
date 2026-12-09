@@ -35,6 +35,7 @@
       <div class="f"><label for="st-rv-roast">Le compagnon me juge (roasts d'E.N.O.S., leçons d'ETO, compliments)</label><div class="r"><input id="st-rv-roast" type="checkbox" ${E.settings.get("review.roast", true) !== false ? "checked" : ""}></div></div>
       <div class="f"><label for="st-rv-peek">Le compagnon vient voir mes gaffes pendant la partie</label><div class="r"><input id="st-rv-peek" type="checkbox" ${E.settings.get("review.peek", true) !== false ? "checked" : ""}></div></div>
       <div class="f"><label for="st-bot-voice">Voix des bots aux échecs (E.N.O.S., ETO, Vinymo &amp; Nasko)</label><div class="r"><input id="st-bot-voice" type="checkbox" ${E.settings.get("chess.botvoice", true) !== false ? "checked" : ""}></div></div>
+      <div class="f"><label for="st-ost">OST des parties d'échecs (« Lethe », suit l'intensité de la partie)</label><div class="r"><input id="st-ost" type="checkbox" ${E.settings.get("chess.ost", true) !== false ? "checked" : ""}></div></div>
       <div class="f"><label for="st-gm-talk">ETO et E.N.O.S. commentent mes actions dans les jeux</label><div class="r"><input id="st-gm-talk" type="checkbox" ${E.settings.get("games.talk", true) !== false ? "checked" : ""}></div></div>
       <div class="f"><label for="st-gm-voice">Ils le disent à voix haute (jeux)</label><div class="r"><input id="st-gm-voice" type="checkbox" ${E.settings.get("games.voice", true) !== false ? "checked" : ""}></div></div>
 
@@ -87,6 +88,7 @@
     if ($("#st-rv-voice")) { E.settings.set("review.voice", $("#st-rv-voice").value); E.settings.set("review.roast", $("#st-rv-roast").checked); E.settings.set("review.peek", $("#st-rv-peek").checked); }
     if ($("#st-host")) { E.settings.set("chess.host", $("#st-host").value); E.settings.set("eto.skin", $("#st-eto-skin").value); E.settings.set("eto.hostTheme", $("#st-eto-host-theme").checked); }
     if ($("#st-bot-voice")) E.settings.set("chess.botvoice", $("#st-bot-voice").checked);
+    if ($("#st-ost")) E.settings.set("chess.ost", $("#st-ost").checked);
     if ($("#st-gm-talk")) { E.settings.set("games.talk", $("#st-gm-talk").checked); E.settings.set("games.voice", $("#st-gm-voice").checked); }
     const pairs = [["st-groq", "groq"], ["st-el1", "eleven_enos"], ["st-el2", "eleven_eto"], ["st-zeus", "ics_zeus"], ["st-moodle", "ics_moodle"]];
     for (const [id, k] of pairs) {

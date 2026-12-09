@@ -42,8 +42,8 @@
   // VRAIS badges (feuille fournie : img/badges/*.png) — affichés avec un halo « HDR » (css/badges.css). B.BADGES garde glyphe + couleur (texte de secours, couleur du halo).
   B.BADGE_IMG = { brilliant: "brilliant", great: "great", best: "best", excellent: "excellent", good: "good", book: "book", inaccuracy: "inaccuracy", mistake: "mistake", blunder: "blunder", miss: "miss", forced: "next", mate: "mate", draw: "half", fork: "fork", check: "lightning", gift: "gift" };
   B.badgeSrc = (key) => (B.BADGE_IMG[key] ? (E.assetBase || "") + "img/badges/" + B.BADGE_IMG[key] + ".png" : "");
-  B.badgeImg = (key, cls) => { const s = B.badgeSrc(key), c = (B.BADGES[key] || [])[1] || "#fff"; return s ? `<img class="hdr-badge ${cls || ""}" src="${s}" alt="" style="--g:${c}">` : (B.BADGES[key] ? B.BADGES[key][0] : ""); };
-  B.BADGES = { illegal: ["⚠", "#ff3b52"], forced: ["»", "#9aa7bd"], miss: ["✖", "#ff6b7d"], brilliant: ["!!", "#1acfd6"], great: ["!", "#5c8bb0"], best: ["★", "#7bd64d"], excellent: ["👍", "#9ecc38"], good: ["✓", "#739e66"], book: ["📖", "#a8896c"], inaccuracy: ["?!", "#f5c542"], mistake: ["?", "#f5a524"], blunder: ["??", "#ff4d63"] };
+  B.badgeImg = (key, cls) => { const s = B.badgeSrc(key), c = (B.BADGES[key] || [])[1] || "#fff"; return s ? `<img class="hdr-badge ${key === "brilliant" ? "b-cyan " : ""}${cls || ""}" src="${s}" alt="" style="--g:${c}">` : (B.BADGES[key] ? B.BADGES[key][0] : ""); };
+  B.BADGES = { illegal: ["⚠", "#ff3b52"], forced: ["»", "#9aa7bd"], miss: ["✖", "#ff6b7d"], brilliant: ["!!", "#00e8ff"], great: ["!", "#5c8bb0"], best: ["★", "#7bd64d"], excellent: ["👍", "#9ecc38"], good: ["✓", "#739e66"], book: ["📖", "#a8896c"], inaccuracy: ["?!", "#f5c542"], mistake: ["?", "#f5a524"], blunder: ["??", "#ff4d63"] };
   const fxCell = (st, sq) => { const c = document.createElement("div"); c.className = "fxs"; place(c, sq, st.flip); st.fx.append(c); return c; };
   /** Traînée du coup : une bande lumineuse de la case de départ à la case d'arrivée, sous les pièces, qui se dessine pendant le trajet puis s'efface. */
   B.trail = (el, from, to, ms) => {
@@ -117,28 +117,41 @@
     return out.sort((a, b) => VAL[map[b].toLowerCase()] - VAL[map[a].toLowerCase()]).slice(0, 3);
   };
 
-  /** Effet « COUP BRILLANT » du PC : case d'arrivée remplie de bleu, onde sur les cases de même couleur, pastille « Brillant ! » qui surgit puis glisse à côté du « !! », rayon vers chaque pièce attaquée. */
+  /**
+   * Effet « COUP BRILLANT » (1.164) : sous les pièces, la case d'arrivée s'allume en cyan HDR et une onde éclaire le centre des autres cases en partant d'elle ;
+   * chaque pièce touchée par l'onde TREMBLE (les pièces attaquées plus fort). Au-dessus : rayons cyan vers les pièces attaquées et pastille « Brillant ! »
+   * posée au-dessus de la case. Rien ne couvre la pièce ni sa case entière, aucun trait blanc.
+   */
   B.brilliantFx = (el, sq, targets) => {
     const st = el && el._cb; if (!st || !sq) return;
-    const holder = document.createElement("div"); holder.className = "bfx"; st.fx.append(holder);
-    const f0 = sq.charCodeAt(0) - 97, r0 = +sq[1] - 1, [cx, cy] = pos(sq, st.flip);
-    const cell = (s, cls, delay) => { const c = document.createElement("div"); c.className = "fxs " + cls; place(c, s, st.flip); if (delay) c.style.animationDelay = delay + "ms"; holder.append(c); return c; };
-    for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) if ((f + r) % 2 === (f0 + r0) % 2 && !(f === f0 && r === r0)) {
-      const s = "abcdefgh"[f] + (r + 1), [x, y] = pos(s, st.flip);
-      cell(s, "bfx-wave", Math.round(Math.hypot(x - cx, y - cy) * 85));
+    if (!st.tr || !st.tr.isConnected) { st.tr = document.createElement("div"); st.tr.className = "cb-tr"; el.insertBefore(st.tr, st.pc); }
+    const under = document.createElement("div"), top = document.createElement("div"); under.className = "bfx"; top.className = "bfx bfx-top";
+    st.tr.append(under); st.fx.append(top);
+    const [cx, cy] = pos(sq, st.flip), tg = new Set(targets || []);
+    const cell = (host, s, cls, delay) => { const c = document.createElement("div"); c.className = "fxs " + cls; place(c, s, st.flip); if (delay) c.style.setProperty("--d", delay + "ms"); host.append(c); return c; };
+    const shake = (s, delay, hit) => {                                                       // la pièce de la case tremble quand l'onde l'atteint
+      setTimeout(() => { const n = st.nodes.get(s); if (!n || !n.isConnected) return; n.classList.remove("bfx-shake", "hit"); void n.offsetWidth; n.classList.add("bfx-shake"); if (hit) n.classList.add("hit");
+        setTimeout(() => n.classList.remove("bfx-shake", "hit"), hit ? 850 : 550); }, delay);
+    };
+    for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
+      const s = "abcdefgh"[f] + (r + 1); if (s === sq) continue;
+      const [x, y] = pos(s, st.flip), d = Math.round(Math.hypot(x - cx, y - cy) * 85);
+      cell(under, s, "bfx-wave", d);
+      if (st.nodes.has(s) && !tg.has(s)) shake(s, d + 120, false);
     }
-    cell(sq, "bfx-fill");
-    const lab = cell(sq, "bfx-lab"), b = document.createElement("b"); b.textContent = "Brillant !"; lab.append(b);
-    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 8 8"); svg.setAttribute("class", "bfx-rays"); holder.append(svg);
-    (targets || []).forEach((t, i) => {
-      const [x1, y1] = ctr(sq, st.flip), [x2, y2] = ctr(t, st.flip), d = 100 + i * 110;
-      for (const [w, o, cl] of [[0.22, 0.28, "#6fdcff"], [0.1, 0.95, "#ffffff"]]) {
+    cell(under, sq, "bfx-fill");
+    const lab = cell(top, sq, "bfx-lab"), b = document.createElement("b"); b.textContent = "Brillant !"; lab.append(b);
+    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 8 8"); svg.setAttribute("class", "bfx-rays"); top.append(svg);
+    tg.forEach((t) => {
+      const i = [...tg].indexOf(t), [x1, y1] = ctr(sq, st.flip), [x2, y2] = ctr(t, st.flip), d = 100 + i * 110;
+      for (const [w, o, cl] of [[0.26, 0.35, "#00b8ff"], [0.09, 1, "#3ff4ff"]]) {          // halo bleu + cœur cyan (plus de cœur blanc)
         const ln = document.createElementNS(NS, "line"); ln.setAttribute("x1", x1); ln.setAttribute("y1", y1); ln.setAttribute("x2", x2); ln.setAttribute("y2", y2);
         ln.setAttribute("stroke", cl); ln.setAttribute("stroke-width", w); ln.setAttribute("stroke-linecap", "round"); ln.setAttribute("opacity", o); ln.setAttribute("class", "bfx-ray"); ln.style.animationDelay = d + "ms"; svg.append(ln);
       }
-      cell(t, "bfx-tgt", d + 300);
+      cell(under, t, "bfx-tgt", d + 300);
+      shake(t, d + 330, true);
     });
-    setTimeout(() => holder.remove(), 3300);
+    setTimeout(() => { under.remove(); top.remove(); }, 3400);
   };
 
   B.render = (el, map, opts) => {
