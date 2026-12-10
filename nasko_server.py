@@ -6756,7 +6756,7 @@ async def academy_piscine_pdf(request: Request):
     return await asyncio.to_thread(nasko_piscine.open_pdf, b.get("id", ""))
 
 
-_LEARN_MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2"}
+_LEARN_MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".mp3": "audio/mpeg"}
 
 
 @app.get("/static/learn/{path:path}")

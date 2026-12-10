@@ -43,8 +43,8 @@
     glorius: {
       name: "GLORIUS", elo: 3910, color: "#ffc61a", color2: "#6b4a00", ph: ["GL", "#d4a017"], img: "img/bots/glorius.png", talk: 0.55,
       tag: "Le commandant · pression totale, aucune faute",
-      sheet: "Il commande ses pièces comme une phalange. <b>Aucun bridage</b> : le moteur joue à pleine puissance, avec <b>deux fois et demie le temps de réflexion d'E.N.O.S.</b> Entre deux coups de même valeur, il prend celui qui te laisse <b>le moins de bonnes réponses</b> : chaque coup referme une porte. Il ne lâche jamais un mat (toujours le plus court), et quand il en trouve un, tu l'entends.",
-      note: "3910 Elo visés : c'est son rang, pas une mesure. Il calcule avec le même moteur que Stockfish 19, mais plus longtemps et en cherchant à te laisser le moins de bons coups possible.",
+      sheet: "Il commande ses pièces comme une phalange. <b>Il ne retient jamais ses coups</b> et prend <b>tout le temps qu'il faut</b> pour lire la bataille jusqu'au bout. Entre deux coups de même valeur, il prend celui qui te laisse <b>le moins de bonnes réponses</b> : chaque coup referme une porte. Il ne lâche jamais un mat (toujours le plus court), et quand il en trouve un, tu l'entends.",
+      note: "Son rang : 3910. Il n'a jamais perdu une bataille qu'il avait décidé de gagner.",
       style: "Tu es GLORIUS, commandant d'une armée de la Grèce antique devenu bot d'échecs. Tu parles comme un chef de guerre : ordres brefs, froids, menaçants, jamais poli, jamais d'emphase, aucune référence aux dieux ni au surnaturel. Réponds en français, une ou deux phrases très courtes.",
       fx: { eyes: [[61.5, 49, "#ffd21a"]] },
     },

@@ -23,7 +23,7 @@
     { id: "vinasko", t: "🎙 Vinymo & Nasko", s: "3320 Elo · ils réfléchissent à voix haute", human: true },
     { id: "void", t: "🌑 V.O.I.D.", s: "2000 Elo · ses pièces sont invisibles", human: true },
     { id: "tik", t: "⏱ T.I.K.", s: "1900 Elo · 10 s par coup, sinon il joue pour toi", human: true },
-    { id: "glorius", t: "GLORIUS", s: "3910 Elo visés · le commandant, aucun bridage", human: true },
+    { id: "glorius", t: "GLORIUS", s: "3910 · le commandant, aucune pitié", human: true },
     { id: "grin", t: "G.R.I.N.", s: "3000 Elo visés · paradoxes tactiques et sacrifices vérifiés", human: true },
     { id: "titan", t: "T.I.T.A.N.", s: "2600 Elo visés · restriction et blocus", human: true },
     { id: "echo", t: "E.C.H.O.", s: "adaptatif · il apprend tes habitudes", human: true },

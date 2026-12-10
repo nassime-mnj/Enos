@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     ev(A + ".setup('glorius')")
     pg.wait_for_selector("#su-th", timeout=5000)
     txt = pg.inner_text(".sheet")
-    check("3910" in txt and "pas une mesure" in txt, "fiche : 3910 Elo visés, présentés comme un rang et pas une mesure")
+    check("3910" in txt and "rang" in txt and not any(w in txt.lower() for w in ("stockfish", "moteur", "bridage")), "fiche : rang 3910, aucune mention du moteur (personnage préservé)")
     opts = pg.eval_on_selector_all("#su-th option", "o => o.map(x => x.value)")
     check(opts == ["auto", "ost", "glorius", "enos", "eto", "grin", "off"], "musique et thème : %s" % opts)
     pg.select_option("#su-th", "glorius")

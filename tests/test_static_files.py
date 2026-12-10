@@ -31,6 +31,17 @@ class Static(unittest.TestCase):
         gone = sorted(n for n in served() if not os.path.isfile(os.path.join(ROOT, "static", n)))
         self.assertEqual(gone, [], gone)
 
+    def test_every_learn_file_type_is_served(self):
+        """static/learn/ (version PC des échecs) : toute extension présente doit être dans _LEARN_MIME (sinon 404, ex. les .mp3 de GLORIUS, Lethe, G.R.I.N.)"""
+        src = open(os.path.join(ROOT, "nasko_server.py"), encoding="utf-8").read()
+        i = src.index("{", src.index("_LEARN_MIME = {"))
+        mime = ast.literal_eval(src[i:src.index("}", i) + 1])
+        exts = set()
+        for d, _, files in os.walk(os.path.join(ROOT, "static", "learn")):
+            exts |= {os.path.splitext(f)[1].lower() for f in files}
+        missing = sorted(exts - set(mime) - {".txt", ""})
+        self.assertEqual(missing, [], "types de fichiers de static/learn NON servis : %s" % missing)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

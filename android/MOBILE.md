@@ -1181,6 +1181,11 @@ Version PC (aucun changement de l'application mobile).
 - Tests : `android/tests/t_ost.py` (sections, décodage des 8 pistes, calme → climax → retombée, atténuation, arrêt en sortie, réglage coupé, priorité des thèmes, arène OST), `t_chess_tools.py` (lumière sous les pièces, aucun blanc, tremblement), `t_arena.py`.
 - Musique à usage personnel : à remplacer avant toute diffusion publique.
 
+## 1.166 — Sons de la version PC ; GLORIUS garde son mystère
+
+- **PC : les sons et musiques de la page échecs étaient muets** (GLORIUS : entrée, mat forcé, mat, « Thermopylae » ; OST « Lethe » ; musique de G.R.I.N.) : la route `/static/learn/` de `nasko_server.py` n'acceptait pas les `.mp3` (`_LEARN_MIME`). Ajouté, avec un test qui vérifie que chaque type de fichier de `static/learn/` est servi (`tests/test_static_files.py`).
+- **GLORIUS ne cite plus son moteur** (souhait du propriétaire : garder le personnage) : fiche, note et sous-titre de la liste sans « Stockfish », « moteur » ni « bridage » ; la note dit « Son rang : 3910 » (rang du personnage, toujours pas une mesure : ne pas l'annoncer comme un Elo mesuré). `t_glorius.py` vérifie l'absence de ces mots.
+
 ## 1.165 — GLORIUS, le commandant (3910 Elo visés) ; musique et thème visuel au choix avant la partie
 
 - **Nouveau bot GLORIUS** (section « Roster » des Défis, combats de bots, équipes) : commandant d'une armée de la Grèce antique, plus menaçant qu'E.N.O.S. et ETO. Il donne des ordres, il ne se vante pas. Ses répliques sont courtes et sans référence religieuse (`js/persona_bots.js`, 47 répliques). Portrait = l'illustration du casque fournie par le propriétaire (`img/bots/glorius.png`) ; son **œil gauche brûle d'or** (pulsation, éclat en croix) ; « command » = l'œil s'embrase, « wrath » = l'œil vire au rouge-or et le casque s'assombrit ; sons synthétisés : bouclier de bronze frappé, cor de guerre grave.
