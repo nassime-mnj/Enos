@@ -1,0 +1,63 @@
+/* IDENTITÉ DES OUTILS (static/toolart.js) : en-tête illustré et animation d'ouverture des fenêtres d'outils. --ta = couleur de l'outil. */
+section.ta-on{--ta:#ef1748}
+section.ta-on>[class$="-top"]>h2,section.ta-on>.tm-top>h2{display:none}                    /* le nom passe dans l'en-tête illustré */
+/* la barre du haut (boutons FERMER, DOSSIER…) se pose en surimpression, en haut à droite de l'en-tête illustré */
+section.ta-on>[class$="-top"],section.ta-on>.tm-top{position:absolute;top:12px;right:16px;left:auto;z-index:6;width:auto;max-width:60%;margin:0;padding:0;border:0!important;background:none!important;box-shadow:none!important;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding:6px!important;border-radius:14px;background:rgba(5,6,9,.55)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+
+/* ---------------------------------------------------------------- en-tête illustré */
+.ta-hero{position:relative;flex:none;height:clamp(124px,18vh,180px);margin:0 0 12px;border-radius:0;overflow:hidden;isolation:isolate;
+  background:#06070a;border:0;border-bottom:1px solid color-mix(in srgb,var(--ta) 30%,#1c1d24);box-shadow:0 18px 40px -24px color-mix(in srgb,var(--ta) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.05)}
+.ta-art{position:absolute;inset:-6% -2% -6% 26%;z-index:-3;background-size:cover;background-position:62% 50%;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 32%);mask-image:linear-gradient(90deg,transparent 0%,#000 32%);animation:taDrift 26s ease-in-out infinite alternate}
+.ta-hero::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(60% 140% at 0% 50%,#06070a 30%,transparent 75%),linear-gradient(180deg,transparent 55%,#06070acc)}
+.ta-hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.35;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+.ta-sweep{position:absolute;top:-40%;bottom:-40%;left:0;width:22%;z-index:-1;pointer-events:none;
+  background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--ta) 22%,transparent) 45%,rgba(255,255,255,.16) 50%,transparent 58%);transform:translateX(-120%) skewX(-12deg);animation:taSweep 9s 1.2s ease-in-out infinite}
+.ta-dust{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.ta-dust i{position:absolute;left:var(--x);bottom:-6px;width:var(--s);height:var(--s);border-radius:50%;background:var(--ta);box-shadow:0 0 8px var(--ta);opacity:0;animation:taDust var(--t) var(--d) linear infinite}
+.ta-line{position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--ta),color-mix(in srgb,var(--ta) 40%,transparent) 55%,transparent);box-shadow:0 0 12px var(--ta)}
+.ta-txt{position:absolute;left:clamp(18px,2.4vw,34px);top:50%;transform:translateY(-50%);max-width:min(54%,640px);display:flex;flex-direction:column;gap:4px}
+.ta-txt small{font:800 11px var(--hm-ui,system-ui);letter-spacing:.34em;text-transform:uppercase;color:var(--ta);text-shadow:0 0 12px color-mix(in srgb,var(--ta) 60%,transparent)}
+.ta-txt b{font:800 clamp(24px,2.6vw,38px)/1.05 var(--hm-ui,system-ui);letter-spacing:-.01em;color:#fff;white-space:nowrap}
+.ta-txt b span{display:inline-block}
+.ta-txt p{margin:2px 0 0;font:500 clamp(12px,1vw,14px)/1.45 var(--hm-ui,system-ui);color:#b9b7c2;max-width:52ch}
+/* entrée de l'en-tête (à chaque ouverture) */
+.ta-hero.in .ta-art{animation:taArtIn 1.1s cubic-bezier(.2,.8,.2,1) both,taDrift 26s 1.1s ease-in-out infinite alternate}
+.ta-hero.in .ta-txt small{animation:taUp .6s .15s cubic-bezier(.2,.9,.2,1) both}
+.ta-hero.in .ta-txt b span{animation:taLet .6s calc(.22s + var(--i) * .025s) cubic-bezier(.2,1,.3,1) both}
+.ta-hero.in .ta-txt p{animation:taUp .7s .45s cubic-bezier(.2,.9,.2,1) both}
+.ta-hero.in .ta-line{animation:taLine .9s .1s cubic-bezier(.7,0,.2,1) both}
+@keyframes taDrift{0%{transform:scale(1.04) translateX(0)}100%{transform:scale(1.12) translateX(-2.5%)}}
+@keyframes taArtIn{0%{opacity:0;clip-path:inset(0 0 0 100%);filter:brightness(2.2) saturate(1.4)}100%{opacity:1;clip-path:inset(0 0 0 0);filter:none}}
+@keyframes taSweep{0%,62%{transform:translateX(-120%) skewX(-12deg)}100%{transform:translateX(560%) skewX(-12deg)}}
+@keyframes taDust{0%{transform:translateY(0);opacity:0}12%{opacity:.85}80%{opacity:.5}100%{transform:translateY(-190px);opacity:0}}
+@keyframes taUp{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+@keyframes taLet{0%{opacity:0;transform:translateY(.45em);filter:blur(6px)}100%{opacity:1;transform:none;filter:none}}
+@keyframes taLine{0%{transform:scaleX(0);transform-origin:0 50%}100%{transform:scaleX(1);transform-origin:0 50%}}
+
+/* ---------------------------------------------------------------- animation d'ouverture (première ouverture de la session) */
+.ta-intro{position:absolute;inset:0;z-index:9000;display:grid;place-items:center;overflow:hidden;cursor:pointer;background:#030305;animation:taIn .25s ease-out both}
+.ta-iart{position:absolute;inset:-4%;background-size:cover;background-position:62% 50%;opacity:.0;animation:taIArt 1.6s cubic-bezier(.2,.8,.2,1) both}
+.ta-intro::before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(70% 70% at 50% 50%,rgba(3,3,5,.35),#030305 85%)}
+.ta-iflash{position:absolute;left:50%;top:50%;z-index:2;width:120vmax;height:2px;transform:translate(-50%,-50%) scaleX(0);background:linear-gradient(90deg,transparent,var(--ta),#fff,var(--ta),transparent);box-shadow:0 0 30px var(--ta);animation:taFlash .9s .1s cubic-bezier(.7,0,.2,1) both}
+.ta-itxt{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.ta-itxt small{font:800 12px var(--hm-ui,system-ui);letter-spacing:.6em;padding-left:.6em;text-transform:uppercase;color:var(--ta);animation:taSub .8s .35s cubic-bezier(.2,.8,.2,1) both}
+.ta-itxt b{font:800 clamp(34px,5.4vw,76px)/1 var(--hm-ui,system-ui);letter-spacing:-.01em;color:#fff;text-shadow:0 0 40px color-mix(in srgb,var(--ta) 55%,transparent)}
+.ta-itxt b span{display:inline-block;animation:taILet .7s calc(.3s + var(--i) * .035s) cubic-bezier(.2,1.1,.3,1) both}
+.ta-ibar{display:block;width:min(46vw,520px);height:2px;margin-top:6px;background:linear-gradient(90deg,transparent,var(--ta),transparent);transform:scaleX(0);animation:taLine2 .9s .55s cubic-bezier(.2,.8,.2,1) both}
+.ta-intro.out{animation:taOut .6s cubic-bezier(.6,0,.2,1) both}
+.ta-intro.out .ta-itxt{animation:taOutTxt .6s cubic-bezier(.6,0,.2,1) both}
+@keyframes taIn{from{opacity:0}}
+@keyframes taIArt{0%{opacity:0;transform:scale(1.18);filter:blur(10px) brightness(.6)}100%{opacity:.85;transform:scale(1.02);filter:none}}
+@keyframes taFlash{0%{transform:translate(-50%,-50%) scaleX(0);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-50%) scaleX(1);opacity:0}}
+@keyframes taSub{0%{opacity:0;letter-spacing:1.4em}100%{opacity:1;letter-spacing:.6em}}
+@keyframes taILet{0%{opacity:0;transform:translateY(.5em) scale(1.25);filter:blur(10px)}100%{opacity:1;transform:none;filter:none}}
+@keyframes taLine2{to{transform:scaleX(1)}}
+@keyframes taOut{0%{opacity:1;clip-path:inset(0 0 0 0)}100%{opacity:0;clip-path:inset(0 0 82% 0)}}
+@keyframes taOutTxt{to{transform:translateY(-34vh) scale(.55);opacity:0}}
+
+/* écrans bas : l'en-tête se fait discret, très bas : il disparaît */
+@media (max-height:760px){.ta-hero{height:96px}.ta-txt p{display:none}}
+@media (max-height:600px){.ta-hero{display:none}section.ta-on>[class$="-top"]>h2,section.ta-on>.tm-top>h2{display:revert}section.ta-on>[class$="-top"],section.ta-on>.tm-top{position:static;max-width:none;justify-content:space-between}}
+@media (prefers-reduced-motion:reduce){.ta-hero *,.ta-intro,.ta-intro *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}.ta-sweep,.ta-dust{display:none}}

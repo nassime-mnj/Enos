@@ -30,6 +30,13 @@ def main() -> int:
             if not os.path.exists(b) or os.path.getsize(a) != os.path.getsize(b) or f == "index.js":
                 shutil.copyfile(a, b)
             n += 1
+    # illustrations (img/ : bannière de l'accueil, animation d'ouverture)
+    ims, imd = os.path.join(SRC, "img"), os.path.join(DST, "img")
+    if os.path.isdir(ims):
+        os.makedirs(imd, exist_ok=True)
+        for f in sorted(os.listdir(ims)):
+            if f.endswith((".webp", ".png")):
+                shutil.copyfile(os.path.join(ims, f), os.path.join(imd, f)); n += 1
     print(f"{n} fichiers copiés vers {DST}")
     return 0
 

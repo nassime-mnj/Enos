@@ -31,6 +31,16 @@ class Static(unittest.TestCase):
         gone = sorted(n for n in served() if not os.path.isfile(os.path.join(ROOT, "static", n)))
         self.assertEqual(gone, [], gone)
 
+    def test_every_tool_identity_has_its_window_and_art(self):
+        """static/toolart.js : chaque outil déclaré correspond à une fenêtre de index.html et a son illustration static/apps/<art>.webp"""
+        js = open(os.path.join(ROOT, "static", "toolart.js"), encoding="utf-8").read()
+        html = open(os.path.join(ROOT, "static", "index.html"), encoding="utf-8").read()
+        tools = re.findall(r'^\s{4}([a-z]+): \{ art: "([a-z_]+)"', js, re.M)
+        self.assertGreaterEqual(len(tools), 10, tools)
+        bad = [(k, a) for k, a in tools if ('<section id="%s"' % k) not in html or not os.path.isfile(os.path.join(ROOT, "static", "apps", a + ".webp"))]
+        self.assertEqual(bad, [], "outil sans fenêtre ou sans illustration : %s" % bad)
+        self.assertIn("/static/toolart.js", html)
+
     def test_every_learn_file_type_is_served(self):
         """static/learn/ (version PC des échecs) : toute extension présente doit être dans _LEARN_MIME (sinon 404, ex. les .mp3 de GLORIUS, Lethe, G.R.I.N.)"""
         src = open(os.path.join(ROOT, "nasko_server.py"), encoding="utf-8").read()

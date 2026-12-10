@@ -63,15 +63,20 @@
     G.sound("mat_force", 0.95);
     flash(2200);
     document.querySelectorAll(".pv-glorius").forEach((el) => { el.classList.remove("flare"); void el.offsetWidth; el.classList.add("flare"); setTimeout(() => el.classList.remove("flare"), 2600); });
-    const host = document.getElementById("df-board"), box = host && host.parentElement;
+    // le plateau VISIBLE (le PC monte plusieurs modules) ; la bannière est centrée sur LUI, pas sur la carte (sur PC la carte fait plus que l'écran)
+    const host = [...document.querySelectorAll("#df-board")].find((e) => e.offsetParent) || document.getElementById("df-board"), box = host && host.parentElement;
     if (!box) return;
     box.querySelectorAll(".glo-mate").forEach((x) => x.remove());
     const b = document.createElement("div");
     b.className = "glo-mate";
-    b.innerHTML = `${laurel("l")}<div><small>Mat forcé</small><b>MAT EN ${+n || "?"}</b></div>${laurel("r")}`;
+    const word = `MAT EN ${+n || "?"}`;
+    b.innerHTML = `<i class="gm-band"></i><i class="gm-line t"></i><i class="gm-line b"></i>${laurel("l")}<div class="gm-txt"><small>Mat forcé</small><b data-t="${word}">${[...word].map((c, i) => `<span style="--i:${i}">${c === " " ? "&nbsp;" : c}</span>`).join("")}</b></div>${laurel("r")}`;
     if (getComputedStyle(box).position === "static") box.style.position = "relative";
+    b.style.left = host.offsetLeft + host.offsetWidth / 2 + "px";
+    b.style.top = host.offsetTop + host.offsetHeight * 0.42 + "px";
     box.appendChild(b);
-    setTimeout(() => b.classList.add("out"), 2600); setTimeout(() => b.remove(), 3200);
+    const hold = reduced() ? 1800 : 2700;
+    setTimeout(() => b.classList.add("out"), hold); setTimeout(() => b.remove(), hold + 750);
   };
 
   // ------------------------------------------------------------------ frappes sur le plateau
@@ -99,7 +104,7 @@
 
   // ------------------------------------------------------------------ dessins : branche de laurier, couronne
   function laurel(side) {
-    const leaves = Array.from({ length: 6 }, (_, i) => { const y = 34 - i * 5.2, x = 10 + Math.sin(i / 2) * 3; return `<ellipse cx="${x - 4}" cy="${y}" rx="5" ry="2" transform="rotate(-35 ${x - 4} ${y})"/><ellipse cx="${x + 4}" cy="${y - 2}" rx="5" ry="2" transform="rotate(35 ${x + 4} ${y - 2})"/>`; }).join("");
+    const leaves = Array.from({ length: 6 }, (_, i) => { const y = 34 - i * 5.2, x = 10 + Math.sin(i / 2) * 3; return `<ellipse style="--i:${i}" cx="${x - 4}" cy="${y}" rx="5" ry="2" transform="rotate(-35 ${x - 4} ${y})"/><ellipse style="--i:${i}" cx="${x + 4}" cy="${y - 2}" rx="5" ry="2" transform="rotate(35 ${x + 4} ${y - 2})"/>`; }).join("");
     return `<svg class="gm-laurel ${side}" viewBox="0 0 22 40"><path d="M11 39 Q8 20 12 2" fill="none" stroke="currentColor" stroke-width="1.3"/>${leaves}</svg>`;
   }
   function wreath() {

@@ -10,6 +10,7 @@
   // ------------------------------------------------------------------ icônes (viewBox 24, trait)
   const IC = {
     term: '<path d="M4 17l6-6-6-6M12 19h8"/>',
+    code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/>',
     image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
     play: '<path d="M6 4l14 8-14 8z"/>',
     film: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/>',
@@ -46,7 +47,7 @@
     "b-assist": ["term", "dev"], "b-site": ["globe", "dev"], "b-pk": ["box", "dev"], "b-mob": ["phone", "sys"], "b-pet": ["eye", "ia"], "b-vac": ["eye", "ia"],
     "b-dev": ["wrench", "dev"], "b-dep": ["git", "dev"], "b-st": ["chess", "ia"], "b-df": ["chess", "ia"], "b-gs": ["git", "dev"], "b-rg": ["gear", "sys"], "b-se": ["shield", "sys"],
     "b-au": ["music", "crea"], "b-yt": ["yt", "crea"], "b-api": ["gauge", "sys"], "b-sys": ["cpu", "sys"], "b-dc": ["trash", "sys"], "b-og": ["folder", "sys"], "b-cp": ["box", "crea"], "b-cine": ["film", "crea"], "b-subs": ["gauge", "sys"], "b-pdf": ["file", "crea"], "b-sm": ["film", "crea"], "b-syl": ["cal", "school"], "b-qt": ["wrench", "sys"],
-    "b-colis": ["box", "crea"], "b-vm": ["music", "crea"], "b-friends": ["users", "ia"], "b-checkup": ["shield", "sys"],
+    "b-colis": ["box", "crea"], "b-vm": ["music", "crea"], "b-academy": ["code", "school"], "b-animsetup": ["film", "crea"], "b-friends": ["users", "ia"], "b-checkup": ["shield", "sys"],
   };
   const CHESS = new Set(["b-st", "b-learn", "b-royale", "b-variants", "b-chessedit", "b-clips", "b-backup", "b-arena", "b-adv"]);    // regroupés derrière « Échecs »
   const CATS = [["all", "TOUT"], ["fav", "FAVORIS"], ["school", "ÉCOLE"], ["dev", "DÉVELOPPEMENT"], ["crea", "CRÉATION"], ["sys", "SYSTÈME"], ["ia", "IA & LOISIRS"]];

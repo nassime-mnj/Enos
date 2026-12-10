@@ -131,16 +131,54 @@ html.glo-flash .glo-frz i{animation-duration:1.1s}
 @keyframes geEm{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-85vh)}}
 
 /* =============================================== MAT FORCÉ TROUVÉ : bannière d'or entre deux branches de laurier, au-dessus du plateau */
-.glo-mate{position:absolute;left:50%;top:38%;z-index:40;display:flex;align-items:center;gap:8px;padding:10px 18px;transform:translate(-50%,-50%);pointer-events:none;
-  background:linear-gradient(160deg,#1f1604f0,#0a0702f0);border:1.5px solid #ffc21a;box-shadow:0 0 22px #ffc21a99,inset 0 0 18px #ffc21a33;
-  clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%);animation:gmIn .55s cubic-bezier(.2,1.4,.4,1) both}
-.glo-mate.out{opacity:0;transform:translate(-50%,-50%) scale(.9);transition:opacity .5s,transform .5s}
-.glo-mate div{text-align:center;white-space:nowrap}
-.glo-mate small{display:block;font:700 10px var(--ui);letter-spacing:.42em;padding-left:.42em;color:#d9a21c;text-transform:uppercase}
-.glo-mate b{display:block;font:700 clamp(22px,7vw,32px) Cinzel,"Trajan Pro",Georgia,serif;letter-spacing:.14em;background:linear-gradient(180deg,#fff6d0,#ffd24a 45%,#b67a05 70%,#ffe58a);-webkit-background-clip:text;background-clip:text;color:transparent}
-.gm-laurel{width:26px;height:48px;flex:none;color:#ffc21a;fill:#ffc21a;filter:drop-shadow(0 0 4px #ffb000)}
-.gm-laurel.r{transform:scaleX(-1)}
-@keyframes gmIn{0%{opacity:0;transform:translate(-50%,-50%) scale(1.6);filter:brightness(3)}100%{opacity:1;transform:translate(-50%,-50%) scale(1);filter:none}}
+.glo-mate{position:absolute;left:50%;top:42%;z-index:40;display:flex;align-items:center;gap:12px;padding:16px 30px;transform:translate(-50%,-50%);pointer-events:none;isolation:isolate}
+/* éclat derrière la bannière à l'impact */
+.glo-mate::before{content:"";position:absolute;left:50%;top:50%;width:140%;aspect-ratio:3/1;z-index:-2;transform:translate(-50%,-50%) scale(0);border-radius:50%;
+  background:radial-gradient(closest-side,#fff3c4 0%,#ffc21acc 22%,#ffb00033 55%,transparent 72%);mix-blend-mode:screen;animation:gmBurst 1.1s .42s cubic-bezier(.15,.8,.3,1) both}
+/* bande noire : un trait d'or qui s'ouvre en largeur, puis en hauteur */
+.gm-band{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#1d1503f5,#0a0702f7 55%,#140e02f5);
+  clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%);transform-origin:50% 50%;animation:gmBand .62s cubic-bezier(.7,0,.2,1) both, gmBreath 2.4s 1.2s ease-in-out infinite}
+.gm-line{position:absolute;left:10px;right:10px;height:2px;z-index:1;background:linear-gradient(90deg,transparent,#ffc21a 18%,#fff2b8 50%,#ffc21a 82%,transparent);box-shadow:0 0 10px #ffb000,0 0 2px #fff6d0;
+  transform:scaleX(0);animation:gmLine .5s cubic-bezier(.2,.9,.2,1) both}
+.gm-line.t{top:-1px}.gm-line.b{bottom:-1px;animation-delay:.06s}
+.gm-line::after{content:"";position:absolute;top:50%;width:46px;height:6px;margin-top:-3px;border-radius:50%;background:radial-gradient(closest-side,#fff,#ffd24a88,transparent);animation:gmRun 2.6s .9s linear infinite}
+.gm-line.b::after{animation-direction:reverse}
+.glo-mate .gm-txt{text-align:center;white-space:nowrap}
+.glo-mate small{display:block;font:700 10px var(--ui);letter-spacing:.42em;padding-left:.42em;color:#e0a91f;text-transform:uppercase;animation:gmSub .7s .5s cubic-bezier(.2,.8,.2,1) both}
+.glo-mate b{position:relative;display:block;font:700 clamp(24px,6.6vw,38px)/1.15 Cinzel,"Trajan Pro",Georgia,serif;font-variant-numeric:lining-nums;letter-spacing:.14em;padding-left:.14em}
+.glo-mate b span{display:inline-block;background:linear-gradient(180deg,#fff8dc 0%,#ffd24a 42%,#b67a05 68%,#ffe58a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 8px #ffb00066);animation:gmLet .55s calc(.55s + var(--i) * .045s) cubic-bezier(.2,1.25,.35,1) both}
+/* reflet qui balaie le texte une fois posé */
+.glo-mate b::after{content:attr(data-t);position:absolute;inset:0;padding-left:.14em;letter-spacing:inherit;color:transparent;pointer-events:none;
+  background:linear-gradient(105deg,transparent 38%,#fffbe8 50%,transparent 62%) no-repeat;background-size:260% 100%;-webkit-background-clip:text;background-clip:text;animation:gmShine 1.5s 1.25s ease-in-out both}
+.gm-laurel{width:28px;height:52px;flex:none;color:#ffc21a;fill:#ffc21a;filter:drop-shadow(0 0 5px #ffb000);animation:gmLaurL .7s .45s cubic-bezier(.2,1.2,.3,1) both}
+.gm-laurel.r{transform:scaleX(-1);animation-name:gmLaurR}
+.gm-laurel path{stroke-dasharray:44;stroke-dashoffset:44;animation:gmDraw .5s .5s ease-out forwards}
+.gm-laurel ellipse{opacity:0;animation:gmLeaf .3s calc(.6s + var(--i) * .07s) ease-out forwards}
+/* sortie : les lettres s'envolent en braises, la bande se referme en un trait puis disparaît */
+.glo-mate.out::before{animation:none;opacity:0}
+.glo-mate.out .gm-band{animation:gmBandOut .55s .12s cubic-bezier(.7,0,.3,1) both}
+.glo-mate.out .gm-line{animation:gmLineOut .45s .3s ease-in both}
+.glo-mate.out b span{animation:gmLetOut .45s calc(var(--i) * .03s) cubic-bezier(.5,0,.8,.4) both}
+.glo-mate.out small,.glo-mate.out .gm-laurel{animation:gmFade .3s ease-in both}
+.glo-mate.out b::after{animation:none;opacity:0}
+@keyframes gmBand{0%{transform:scale(0,.05);opacity:0}10%{opacity:1}55%{transform:scale(1,.05)}100%{transform:scale(1,1)}}
+@keyframes gmBreath{0%,100%{filter:none}50%{filter:drop-shadow(0 0 14px #ffb00088)}}
+@keyframes gmLine{0%{transform:scaleX(0);opacity:0}100%{transform:scaleX(1);opacity:1}}
+@keyframes gmRun{0%{left:-10%;opacity:0}10%{opacity:1}90%{opacity:1}100%{left:100%;opacity:0}}
+@keyframes gmBurst{0%{transform:translate(-50%,-50%) scale(0);opacity:1}100%{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
+@keyframes gmSub{0%{opacity:0;letter-spacing:1.1em}100%{opacity:1;letter-spacing:.42em}}
+@keyframes gmLet{0%{opacity:0;transform:translateY(-.7em) scale(1.8);filter:blur(10px) brightness(3)}60%{opacity:1;filter:blur(0) brightness(1.8)}100%{opacity:1;transform:none;filter:drop-shadow(0 0 8px #ffb00066)}}
+@keyframes gmShine{0%{background-position:120% 0}100%{background-position:-20% 0}}
+@keyframes gmLaurL{0%{opacity:0;transform:translateX(26px) rotate(-30deg) scale(.4)}100%{opacity:1;transform:none}}
+@keyframes gmLaurR{0%{opacity:0;transform:scaleX(-1) translateX(26px) rotate(-30deg) scale(.4)}100%{opacity:1;transform:scaleX(-1)}}
+@keyframes gmDraw{to{stroke-dashoffset:0}}
+@keyframes gmLeaf{0%{opacity:0;filter:brightness(3)}100%{opacity:1;filter:none}}
+@keyframes gmBandOut{0%{transform:scale(1,1)}45%{transform:scale(1,.05)}100%{transform:scale(0,.05);opacity:0}}
+@keyframes gmLineOut{to{transform:scaleX(0);opacity:0}}
+@keyframes gmLetOut{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-1.1em) scale(.6);filter:blur(6px) brightness(2.4)}}
+@keyframes gmFade{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.glo-mate *,.glo-mate::before,.glo-mate b::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
 
 /* =============================================== LE MAT : couronne de laurier qui se dessine autour du casque, nom, pluie d'or */
 .glo-win{position:fixed;inset:0;z-index:430;display:grid;place-items:center;overflow:hidden;background:radial-gradient(60% 45% at 50% 45%,#2a1c03ee 0%,#0a0701f2 60%,#000f 100%);animation:geIn .5s ease-out both}

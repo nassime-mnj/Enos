@@ -95,6 +95,18 @@
     lobby.querySelectorAll(".ar-mini").forEach((g) => (g.onclick = (e) => { const b = e.target.closest(".ar-bot"); if (b) api.setup(b.dataset.b); }));     // fiche du bot (couleur, cadence)
     lobby.querySelectorAll(".ar-others").forEach((g) => (g.onclick = (e) => { const b = e.target.closest("button[data-m]"); if (b) api.setup(b.dataset.m); }));
 
+    // PARTIE EN TROIS COLONNES INDÉPENDANTES : portrait + coups à gauche, plateau au centre, second bot + journal à droite.
+    // Chaque colonne a son propre conteneur : la hauteur du portrait ne repousse plus le plateau (avant : une grille commune, le nom du bot
+    // se retrouvait dans une case de 600 px de haut et le plateau sous l'écran). m_defis.js retrouve ses éléments par identifiant : rien d'autre ne change.
+    const card = game.querySelector(".card");
+    if (card && !card.querySelector(".ar-col")) {
+      const col = (cls, ids) => { const d = document.createElement("div"); d.className = "ar-col " + cls; ids.forEach((s) => { const x = card.querySelector(s); if (x) d.appendChild(x); }); return d; };
+      const L = col("l", ["#df-botchat", "#df-moves"]), R = col("r", ["#df-botchat2", "#df-botlog"]);
+      const M = document.createElement("div"); M.className = "ar-col m";
+      [...card.children].forEach((x) => M.appendChild(x));
+      card.append(L, M, R);
+    }
+
     // le lobby est visible quand la liste des défis de m_defis l'est (retour d'une partie) ; la partie occupe tout l'écran
     const sync = () => { const inGame = !game.hidden; lobby.hidden = inGame; host.classList.toggle("in-game", inGame); document.body.classList.toggle("arena-game", inGame); };
     new MutationObserver(sync).observe(game, { attributes: true, attributeFilter: ["hidden"] });

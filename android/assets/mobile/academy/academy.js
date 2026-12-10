@@ -181,7 +181,7 @@ setTimeout(()=>postMessage({out:_o.join('\\n')+(_o.length?'\\n':''),err:_e}),300
     const ls_ = L(), l = A.langs.find((x) => x.id === lang), d = ls_.filter((x) => P.done[key(x)]).length;
     setTimeout(() => $$("[data-go]").forEach((b) => (b.onclick = () => openLesson(+b.dataset.go))), 0);
     const next = sorted().find(({ x }) => !P.done[key(x)]);
-    return `<div class="scroll"><div class="card"><h2>${l.ic} Deviens expert en ${esc(l.n)}</h2>
+    return `<div class="scroll"><div class="card acad-hero"><i class="ah-sweep" aria-hidden="true"></i><h2>${l.ic} Deviens expert en ${esc(l.n)}</h2>
       <p class="muted">${ls_.length} chapitres courts. Chaque chapitre : un code qui <b>grandit par étapes</b>, un panneau qui explique <b>chaque ligne</b> pendant l'exécution, la <b>mémoire</b> animée (pile, tas, variables), puis un exercice noté par le correcteur automatique.</p>
       <div class="tags"><span class="tag why">Parcours : ${P.order === "asc" ? "du plus facile au plus dur" : "du plus dur au plus facile"}</span><span class="tag">${d}/${ls_.length} terminés</span></div>
       <div class="bar" style="width:100%;height:9px"><i style="width:${ls_.length ? Math.round(d / ls_.length * 100) : 0}%"></i></div>
@@ -451,6 +451,16 @@ setTimeout(()=>postMessage({out:_o.join('\\n')+(_o.length?'\\n':''),err:_e}),300
   $("#b-set").onclick = settings;
   if (par) { const c = $("#close"); c.hidden = false; c.onclick = () => par.postMessage({ enos: "learn-close" }, "*"); }
   header(); renderLangs(); loadTools(); setView("learn");
+  // animation d'ouverture (une fois par session) : illustration, logo </> qui s'allume, nom lettre par lettre ; un clic la passe
+  try {
+    if (!sessionStorage.getItem("acad_intro") && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      sessionStorage.setItem("acad_intro", "1");
+      const o = document.createElement("div"); o.className = "acad-intro";
+      o.innerHTML = `<div class="ai-art"></div><i class="ai-flash"></i><div class="ai-in"><span class="ai-logo">&lt;/&gt;</span><b>${[..."CODE ACADEMY"].map((c, i) => `<span style="--i:${i}">${c === " " ? "&nbsp;" : c}</span>`).join("")}</b><small>devenir expert, vite</small></div>`;
+      const end = () => { if (!o.isConnected) return; o.classList.add("out"); setTimeout(() => o.remove(), 650); };
+      o.onclick = end; document.body.appendChild(o); setTimeout(end, 1700);
+    }
+  } catch (e) { /* stockage indisponible : pas d'animation */ }
   // lien direct : #python/func (ou #c/ptr/exercice)
   { const h = location.hash.slice(1).split("/"); const i = h[0] && A.lessons[h[0]] ? A.lessons[h[0]].findIndex((x) => x.id === h[1]) : -1; if (i >= 0) { lang = h[0]; P.lang = lang; renderLangs(); openLesson(i); if (h[2]) { PL.tab = h[2]; lessonView(); } } }
   window.ACADEMY = { P, api, runCode, $, $$, esc, md, toast, confetti, addXP, mkEditor, ensureMonaco, disposeEditors, ls, MOBILE, setView, renderSide, view: () => view };

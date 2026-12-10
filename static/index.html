@@ -75,7 +75,7 @@ h3.clickable .chev{margin-left:auto;transition:transform .15s}h3.clickable.close
 .box{border:2px solid var(--dim);background:#00000066;animation:border 3.2s ease-in-out infinite;display:flex;flex-direction:column;min-height:0;min-width:0}
 @keyframes border{50%{border-color:var(--mid);box-shadow:0 0 14px hsl(var(--h) calc(100% * var(--sat)) 50% / 0.13)}}
 .box h3{margin:0;padding:8px 12px;font-size:13px;letter-spacing:1px;border-bottom:1px solid var(--dim);color:var(--mid)}
-#side{overflow-y:auto}
+#side{overflow-y:auto}#side>*{flex-shrink:0}   /* la colonne défile : ses éléments ne s'écrasent jamais (le bouton MISE À JOUR tombait à 22 px sur les écrans bas) */
 .sec{padding:10px 12px;border-bottom:1px solid hsl(calc(var(--h) + 2) calc(73% * var(--sat)) 8.6%)}
 .btn{display:block;width:100%;text-align:left;margin:0 0 8px;padding:10px 14px;background:var(--bg);color:var(--neon);
  border:2px solid var(--dim);font:700 14px Consolas,monospace;cursor:pointer;position:relative;overflow:hidden;
@@ -214,6 +214,7 @@ pre#ascii.is-speaking{animation:speak-glow .7s ease-in-out infinite alternate}
 <link rel="stylesheet" href="/static/accent.css?v=1">
 <link rel="stylesheet" href="/static/tour.css?v=1">
 <link rel="stylesheet" href="/static/home.css?v=1">
+<link rel="stylesheet" href="/static/toolart.css?v=1">
 <link rel="stylesheet" href="/static/agenda.css?v=2">
 <link rel="stylesheet" href="/static/onboarding.css?v=1">
 <link rel="stylesheet" href="/static/pair.css?v=1">
@@ -1342,6 +1343,7 @@ pre#ascii.is-speaking{animation:speak-glow .7s ease-in-out infinite alternate}
 <script src="/static/notify.js?v=2"></script>
 <script src="/static/agenda.js?v=2"></script>
 <script src="/static/home.js?v=2"></script>
+<script src="/static/toolart.js?v=1"></script>
 <script src="/static/onboarding.js?v=2"></script>
 <script src="/static/keys.js?v=1"></script>
 <script src="/static/friends.js?v=1"></script>
