@@ -1180,3 +1180,32 @@ Version PC (aucun changement de l'application mobile).
 - **Coup brillant retravaillé** (`B.brilliantFx` dans `js/board.js`, `css/chess.css`, `css/badges.css`) : plus aucun trait blanc ; couleur **cyan** (`#00e8ff`, display-p3 quand l'écran le permet) avec un halo HDR plus fort ; la lumière passe **sous les pièces** (calque `.cb-tr`) : la pièce et l'étiquette « Brillant ! » (au-dessus de la case) restent lisibles ; sur les autres cases, la vague n'éclaire que le **centre** (lueur ronde) et **fait trembler les pièces** qu'elle touche (plus fort sur les cases visées). Badge brillant teinté cyan (`.hdr-badge.b-cyan`).
 - Tests : `android/tests/t_ost.py` (sections, décodage des 8 pistes, calme → climax → retombée, atténuation, arrêt en sortie, réglage coupé, priorité des thèmes, arène OST), `t_chess_tools.py` (lumière sous les pièces, aucun blanc, tremblement), `t_arena.py`.
 - Musique à usage personnel : à remplacer avant toute diffusion publique.
+
+## 1.165 — GLORIUS, le commandant (3910 Elo visés) ; musique et thème visuel au choix avant la partie
+
+- **Nouveau bot GLORIUS** (section « Roster » des Défis, combats de bots, équipes) : commandant d'une armée de la Grèce antique, plus menaçant qu'E.N.O.S. et ETO. Il donne des ordres, il ne se vante pas. Ses répliques sont courtes et sans référence religieuse (`js/persona_bots.js`, 47 répliques). Portrait = l'illustration du casque fournie par le propriétaire (`img/bots/glorius.png`) ; son **œil gauche brûle d'or** (pulsation, éclat en croix) ; « command » = l'œil s'embrase, « wrath » = l'œil vire au rouge-or et le casque s'assombrit ; sons synthétisés : bouclier de bronze frappé, cor de guerre grave.
+- **Comment il est plus redoutable** (`P.STYLES.glorius`, `js/persona_engine.js`) :
+  - **aucun bridage** : recherche au temps et non à profondeur fixe, avec **2,5 fois le temps d'E.N.O.S.** (4 s par coup sans pendule) ;
+  - limite de perte quasi nulle (6 cp en ouverture, 10 au milieu, 0 en finale) ;
+  - son arme est la **pression pratique** (`narrow`) : entre des coups de même valeur, il cherche dans chaque position combien de bonnes réponses il reste à l'adversaire (réponses à moins de 70 cp de la meilleure) et prend le coup qui en laisse le moins. Ensuite viennent la restriction, l'attaque du roi et l'initiative ; en avance, il échange. Quand une seule réponse tient et que l'adversaire n'est pas déjà perdu, il le dit : « Un seul coup te garde en vie. Trouve-le. » ;
+  - mat : toujours le plus court, vérifié plus profond.
+  - 3910 Elo = son rang affiché, **pas une mesure** (même moteur que Stockfish 19, plus de temps, plus de pression) ; la fiche le dit.
+- **Thème noir et or** (`css/glorius.css`, `html.glotheme`, `js/glorius.js`) : fond noir, rayons d'or qui tournent lentement, braises qui montent, panneaux à liseré d'or martelé, **frises grecques** (méandres) en haut et en bas de l'écran avec un reflet qui les parcourt, plateau noir et bronze au cadre en frise. Les animations continues sont des transformations (aucun repeint).
+- **Entrée en scène** (son d'entrée fourni, 5,3 s) : casque qui surgit, reflet qui le balaie, œil qui s'embrase, bandes de frise, nom « GLORIUS ». Ensuite démarre « Thermopylae » (`audio/glorius/ost.mp3`).
+- **Mat forcé trouvé** : son « Quest Completed », bannière « MAT EN n » entre deux branches de laurier, frises qui flamboient, œil en feu. Une fois par partie.
+- **Il donne le mat** : la musique se coupe, jingle, onde d'or sur tout le plateau, couronne de laurier qui se dessine autour du casque.
+- Ses prises et ses échecs frappent le plateau (`B.goldFx` dans `js/board.js`, sous les pièces) : onde d'or, pièces voisines ébranlées, plateau qui encaisse sur un échec.
+- **Musique et thème visuel au choix avant la partie** (feuille de lancement, réglage `defi.theme`), à la place du simple choix de l'OST :
+  - Automatique (comme avant) ;
+  - Classique · OST « Lethe » ;
+  - GLORIUS · noir et or, frises grecques ;
+  - E.N.O.S. · HUD rouge ;
+  - ETO · néon noir et bleu ;
+  - G.R.I.N. · cirque ;
+  - Aucun.
+
+  Combats : nouvelle **arène GLORIUS**.
+- Rencontres entre bots : GLORIUS a sa ligne (`HOUSE`) et son registre (`REG`) dans `js/bot_meet.js`.
+- Pas de voix enregistrée pour l'instant : texte seul.
+- Sons et musique fournis par le propriétaire : **usage perso**, à remplacer avant toute diffusion publique.
+- Tests : `android/tests/t_glorius.py` (fichiers et sons, fiche, entrée, thème, musique, œil animé, premier coup, effets, moteur : mat le plus court, coups légaux, perte ≤ 10 cp, thèmes imposés, arène, répliques) ; `t_arena.py`, `t_persona.py`, `t_defis.py` mis à jour.

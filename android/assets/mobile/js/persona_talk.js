@@ -13,7 +13,7 @@
   const E = window.ENOS, PT = (E.personaTalk = {});
   const B = () => (E.personaBots ? E.personaBots.BOTS : {}), LN = () => (E.personaBots ? E.personaBots.LINES : {});
   const PRIO = { end: 100, start: 95, mate: 90, sac: 85, trap_hit: 80, predict_hit: 76, predict_miss: 75, brilliant_me: 72, brilliant_you: 71, trap_dodged: 68, blunder_you: 66, blunder_me: 65,
-    reversal_up: 62, reversal_down: 61, under_me: 57, under_you: 57, promo_me: 55, promo_you: 55, endgame: 50, endgame_weak: 50, opening: 45, level: 44, squeeze: 42, sig: 41, lock: 40 };
+    reversal_up: 62, reversal_down: 61, "sig.narrow": 58, under_me: 57, under_you: 57, promo_me: 55, promo_you: 55, endgame: 50, endgame_weak: 50, opening: 45, level: 44, squeeze: 42, sig: 41, lock: 40 };
   const MAJOR = 60;
   // probabilités propres (un événement majeur peut être tu : T.I.T.A.N. ne commente pas tout)
   const PROB = { titan: { blunder_you: 0.6, brilliant_you: 0.6, promo_you: 0.5, under_you: 0.6, reversal_down: 0.6, blunder_me: 0.7 },
@@ -25,10 +25,13 @@
       "end.win_combo": ["laugh", 1300, "still", 4000], blunder_me: ["rage", 3800], "end.loss": ["rage", 6500], "end.draw": ["rage", 3200], reversal_down: ["rage", 3400], brilliant_you: ["rage", 3000],
       "start.revenge": ["rage", 4200], trap_dodged: ["rage", 2400], "sig.hang": ["laugh", 700, "still", 1800] },
     titan: { squeeze: ["lock", 1500], lock: ["lock", 1500], mate: ["lock", 1800], blunder_you: ["lock", 1200], "end.win": ["lock", 2000], start: ["lock", 1200] },
+    // GLORIUS : « command » = l'œil d'or s'embrase, le casque se redresse ; « wrath » = l'œil vire au rouge-or, le casque se fige dans l'ombre
+    glorius: { start: ["command", 1600], mate: ["command", 3200], sac: ["command", 1800], "sig.narrow": ["command", 1400], brilliant_me: ["command", 1800], blunder_you: ["command", 1200],
+      "end.win": ["command", 4500], blunder_me: ["wrath", 2600], reversal_down: ["wrath", 3000], brilliant_you: ["wrath", 2200], "end.loss": ["wrath", 6000], "end.draw": ["wrath", 2500] },
     echo: { start: ["learn", 1000], level: ["learn", 900], opening: ["learn", 1000], blunder_you: ["learn", 900], trap_hit: ["learn", 900], trap_dodged: ["learn", 900], brilliant_you: ["learn", 900],
       endgame_weak: ["tilt", 1400], reversal_up: ["tilt", 1200], reversal_down: ["tilt", 1200], "end.loss": ["learn", 1200] },
   };
-  const SOUND = { grin: { laugh: "bells", rage: "growl", hysteria: "bells" }, titan: { lock: "thud" }, echo: { learn: "ping" } };
+  const SOUND = { grin: { laugh: "bells", rage: "growl", hysteria: "bells" }, titan: { lock: "thud" }, echo: { learn: "ping" }, glorius: { command: "clash", wrath: "horn" } };
   // commentaires ordinaires : au moins 20 s entre deux répliques (direction d'écriture : 20 à 35 s) ; les événements majeurs passent toujours
   const GAP_MS = 20000;
   PT.GAP_MS = GAP_MS;
@@ -170,6 +173,11 @@
       if (kind === "bells") [0, 0.11, 0.2, 0.34].forEach((d, i) => { tone(2350 + (i % 2) * 380, t + d, 0.22, "triangle", 0.35); tone(4700 + (i % 2) * 760, t + d, 0.12, "sine", 0.12); });
       else if (kind === "thud") { const o = tone(70, t, 0.5, "sine", 0.9); o.frequency.exponentialRampToValueAtTime(38, t + 0.45); tone(140, t, 0.08, "square", 0.08); }
       else if (kind === "growl") { const o = tone(92, t, 0.9, "sawtooth", 0.22); o.frequency.exponentialRampToValueAtTime(41, t + 0.85); const o2 = tone(46, t, 0.9, "square", 0.08); o2.frequency.exponentialRampToValueAtTime(30, t + 0.85); }   // servo qui descend : il quitte son rôle
+      else if (kind === "clash") { [1, 2.76, 5.4, 8.93].forEach((m, i) => tone(196 * m, t, 0.9 - i * 0.15, "triangle", 0.4 / (i + 1)));   // bouclier de bronze frappé : partiels inharmoniques + souffle
+        const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * 0.25, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+        const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2200; const ng = ac.createGain(); ng.gain.value = 0.35; n.buffer = b; n.connect(hp); hp.connect(ng); ng.connect(out); n.start(t); }
+      else if (kind === "horn") { const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(300, t); lp.frequency.linearRampToValueAtTime(1400, t + 0.5); lp.frequency.linearRampToValueAtTime(500, t + 1.3); lp.connect(out);   // cor de guerre grave
+        [110, 110.6, 55].forEach((f) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "sawtooth"; o.frequency.value = f; g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.35); g.gain.exponentialRampToValueAtTime(0.001, t + 1.4); o.connect(g); g.connect(lp); o.start(t); o.stop(t + 1.45); }); }
       else if (kind === "ping") [0, 0.18, 0.36, 0.54].forEach((d, i) => tone(1320, t + d, 0.3, "sine", 0.45 * Math.pow(0.45, i)));
     } catch (e) { /* audio indisponible */ }
   }

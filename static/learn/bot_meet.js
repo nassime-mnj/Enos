@@ -17,6 +17,7 @@
     ghorghor: ["ado", "lelex", "le pote de Lelex qui cache sa force"], jester: ["jester", "", "le bouffon à la roue"],
     raph: ["raph", "enos", "co-fondateur de DualPulse"], eto: ["eto", "", "le professeur"], enos: ["enos", "enos", "l'IA qui ne pardonne rien"],
     grin: ["grin", "roster", "le clown aux sacrifices"], titan: ["titan", "roster", "le mur qui étouffe le jeu"], echo: ["echo", "roster", "celui qui étudie ses adversaires"],
+    glorius: ["glorius", "roster", "le commandant qui ne laisse aucune porte ouverte"],
     void: ["ia", "maison", "celui qui joue dans le brouillard"], tik: ["tik", "maison", "le bot qui ne laisse que dix secondes"],
     // bots IA (js/ai_bots.js)
     claude: ["ia", "llm", "une IA de conversation"], gpt: ["ia", "llm", "une IA de conversation"], gemini: ["ia", "llm", "une IA de conversation"], deepseek: ["ia", "llm", "une IA de conversation"],
@@ -115,6 +116,11 @@
     titan: { r_known: ["Exact."], r_polite: ["Bonne partie."], known: ["{opp}. {Trait}. Bien."], up: ["{opp}. Plus fort. On verra."], down: ["{opp}. Ce sera court."], eq: ["{opp}. Prends de la place. Tant qu'il en reste."],
       family: ["Un du roster. Pas de passage."], mirror: ["Un mur contre un mur."], mute: ["Il dort. Je ferme le centre."],
       r_up: ["On verra."], r_down: ["Parle. Je bloque."], r_eq: ["Bien."], r_family: ["Rien ne passe."], r_mirror: ["Rien ne passera."] },
+    // GLORIUS : chef de guerre ; il n'honore personne, il évalue l'adversaire comme une armée en face
+    glorius: { r_known: ["Ma réputation est juste. Les tombés peuvent en témoigner."], r_polite: ["Bonne partie. Elle sera brève."], known: ["{opp}. {Trait}, paraît-il. Mets-toi en ligne.", "{opp}. On dit de toi : {trait}. Ça ne t'ouvrira aucune porte."],
+      up: ["{opp}. Mieux classé ? Les classements ne tiennent pas un passage."], down: ["{opp}. Range tes pièces. Ça ira vite.", "{opp}. Je ne demande qu'une chose : ne recule pas trop tôt."], eq: ["{opp}. Enfin une armée en face. Tiens ta ligne."],
+      family: ["Du roster ou pas, personne ne traverse."], mirror: ["Un commandant contre un commandant. Un seul reste debout."], mute: ["Il dort. Je prends le terrain sans bruit."],
+      r_up: ["Je ne lève pas les yeux. Je calcule."], r_down: ["Parle. Mes rangs avancent."], r_eq: ["Silence. Joue."], r_family: ["Personne ne passe."], r_mirror: ["Alors que le meilleur tienne."] },
     echo: { r_known: ["Tu as lu ma fiche. Moi, je lirai tes coups."], r_polite: ["Bonne partie. Je vais apprendre beaucoup."], known: ["{opp}. {Trait}, d'après ta fiche. Je n'ai aucune de tes parties. Celle-ci sera la première.", "Bonjour {opp}. Je ne sais rien de ton jeu. Pas encore."],
       up: ["{opp}, tu es mieux classé. Je vais regarder comment."], down: ["{opp}. Je vais noter ce que tu fais quand tu es sous pression."], eq: ["{opp}. Niveau proche. Chaque coup comptera."],
       family: ["Un du roster. Je n'ai aucune partie de toi."], mirror: ["Je joue contre moi-même. Les données seront intéressantes."], mute: ["Il dort. Ce n'est pas une donnée utile."],

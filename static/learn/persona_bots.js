@@ -38,6 +38,16 @@
       style: "Tu es E.C.H.O., bot d'échecs qui étudie les habitudes de son adversaire. Ton calme, précis, un peu froid. Tu ne cites jamais un chiffre que tu n'as pas. Réponds en français, une phrase courte.",
       fx: { eyes: [[39.2, 37.6, "#35d6ff"], [65, 36.8, "#ff3048"]] },
     },
+    // GLORIUS (1.165, demandé par le propriétaire) : commandant d'une armée grecque antique. Plus menaçant qu'E.N.O.S. et ETO : il ne se vante pas, il donne des ordres.
+    // Thème noir et or animé (css/glorius.css, js/glorius.js), œil gauche qui brûle d'or, musique « Thermopylae » (usage perso), son d'entrée, son du mat forcé trouvé, jingle du mat.
+    glorius: {
+      name: "GLORIUS", elo: 3910, color: "#ffc61a", color2: "#6b4a00", ph: ["GL", "#d4a017"], img: "img/bots/glorius.png", talk: 0.55,
+      tag: "Le commandant · pression totale, aucune faute",
+      sheet: "Il commande ses pièces comme une phalange. <b>Aucun bridage</b> : le moteur joue à pleine puissance, avec <b>deux fois et demie le temps de réflexion d'E.N.O.S.</b> Entre deux coups de même valeur, il prend celui qui te laisse <b>le moins de bonnes réponses</b> : chaque coup referme une porte. Il ne lâche jamais un mat (toujours le plus court), et quand il en trouve un, tu l'entends.",
+      note: "3910 Elo visés : c'est son rang, pas une mesure. Il calcule avec le même moteur que Stockfish 19, mais plus longtemps et en cherchant à te laisser le moins de bons coups possible.",
+      style: "Tu es GLORIUS, commandant d'une armée de la Grèce antique devenu bot d'échecs. Tu parles comme un chef de guerre : ordres brefs, froids, menaçants, jamais poli, jamais d'emphase, aucune référence aux dieux ni au surnaturel. Réponds en français, une ou deux phrases très courtes.",
+      fx: { eyes: [[61.5, 49, "#ffd21a"]] },
+    },
   };
 
   // RÉPLIQUES : événement -> {clé: texte}. Les événements et leur priorité sont décrits dans js/persona_talk.js.
@@ -140,7 +150,34 @@
       reply_insult: { 1: "Je préfère évaluer tes coups. Ils sont plus instructifs." },
       reply_q: { 1: "Je peux juger une position. Je ne prétends pas lire dans tes pensées." },
     },
-  };;;
+    // GLORIUS : chef de guerre. Ordres secs, constats froids, jamais d'exclamation, jamais de dieux. Il ne se vante pas : il annonce.
+    glorius: {
+      "start.first": { 1: "Je suis Glorius. Mets tes pièces en ligne. Elles ne le resteront pas.", 2: "Personne ne traverse mes lignes. Tu peux essayer.", 3: "Prends position. Moi, je l'ai déjà prise." },
+      "start.rematch": { 1: "Partie {n}. Tu reviens au même endroit. Moi aussi.", 2: "Encore toi. Mes rangs n'ont pas bougé." },
+      "start.revenge": { 1: "Tu m'as pris une bataille. Pas la guerre.", 2: "Ta victoire, je l'ai étudiée. Elle ne se reproduira pas." },
+      sac: { 1: "Je donne {piece}. La ligne avance quand même.", 2: "Prends {piece}. Ce n'est pas un cadeau. C'est une porte.", 3: "{Piece} tombe. Compte ce qu'il te restera après." },
+      mate: { 1: "Mat en {n}. Les ordres sont donnés.", 2: "Mat en {n}. Tu peux encore bouger. Plus fuir.", 3: "Mat en {n}. Il n'y a plus de passage." },
+      "sig.narrow": { 1: "Un seul coup te garde en vie. Trouve-le.", 2: "Il te reste une réponse. Une seule.", 3: "Toutes les portes sont fermées. Sauf une." },
+      brilliant_me: { 1: "Retiens ce coup. Tu vas en payer le prix.", 2: "Voilà comment on brise un front." },
+      brilliant_you: { 1: "Bien frappé. Je ne l'oublierai pas.", 2: "Enfin un coup de soldat." },
+      blunder_you: { 1: "Tu as ouvert ta garde.", 2: "Une brèche. J'y entre.", 3: "Cette faute-là, on ne la fait qu'une fois." },
+      blunder_me: { 1: "J'ai cédé du terrain. Je vais le reprendre.", 2: "Faute dans mes rangs. Elle sera réparée." },
+      reversal_up: { 1: "Le terrain change de camp. Le mien.", 2: "Tu as tenu. C'est terminé." },
+      reversal_down: { 1: "Tu prends l'avantage. Garde-le, si tu peux.", 2: "Bien. Tu m'obliges enfin à me battre." },
+      promo_me: { 1: "Un fantassin devient général." },
+      under_me: { 1: "{promo}. Le bon soldat au bon poste." },
+      promo_you: { 1: "Ton pion a traversé. Il ne régnera pas longtemps." },
+      under_you: { 1: "Un choix étrange. Je le note." },
+      endgame: { 1: "Le champ est dégagé. Plus d'endroit où te cacher.", 2: "Peu de soldats debout. Chaque case se paie." },
+      "end.win": { 1: "Ta ligne est tombée. Rentre chez toi.", 2: "Victoire. Comme prévu.", 3: "À genoux. La bataille est finie." },
+      "end.loss": { 1: "Tu as tenu le passage. Je n'oublierai pas ton nom.", 2: "Défaite. Savoure-la. Elle ne reviendra pas." },
+      "end.draw": { 1: "Personne ne passe. Personne ne tombe.", 2: "Égalité. La guerre n'est que suspendue." },
+      reply: { 1: "Silence dans les rangs. Joue.", 2: "Je n'ai pas demandé ton avis. Joue ton coup." },
+      reply_gg: { 1: "Les saluts, après la bataille." },
+      reply_insult: { 1: "Les mots ne prennent aucune case." },
+      reply_q: { 1: "Un commandant ne livre jamais ses plans." },
+    },
+  };
 
   // intégration au chat des bots (bulle, historique, champ de saisie) : les événements génériques sont ignorés, persona_talk.js décide de tout
   const BC = E.botChat ? E.botChat.bots : null, BL = (window.ENOS_BOT_LINES = window.ENOS_BOT_LINES || {});

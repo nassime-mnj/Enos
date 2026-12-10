@@ -182,6 +182,15 @@
       book: { "": ["d2d4"], "d2d4 d7d5": ["c2c4"], "d2d4 g8f6": ["c2c4"], "e2e4": ["c7c6", "e7e6"], "d2d4": ["d7d5"], "c2c4": ["e7e6"], "g1f3": ["d7d5"] } },
     echo: { id: "echo", elo: 0, depth: 9, multipv: 6, verifyDepth: 12, sacLoss: 40, maxLoss: { open: 30, mid: 50, end: 30 }, hardCap: 120, mateSlack: 0, temp: 0.05,
       w: { eval: 1, mobility: 0.15, tactical: 0.15, kingSafety: 0.15, opening: 0.6 }, book: {} },
+    // GLORIUS (1.165) : le commandant. PAS de limiteur de force : recherche au TEMPS (profondeur plafond 40, plafond de temps donné par persona_play.js : 2,5 fois celui
+    // d'E.N.O.S.), limite de perte quasi nulle (10 cp au milieu, 0 en finale). Son arme : la PRESSION PRATIQUE. Entre des coups de même valeur, il prend celui qui laisse
+    // le MOINS de bonnes réponses à l'adversaire (« narrow » : réponses à moins de `margin` cp de la meilleure, comptées par une recherche dans chaque position), puis
+    // celui qui retire des coups, attaque le roi et garde l'initiative ; en avance, il échange (simplify). Mat : toujours le plus court. Elo 3910 = cible, pas une mesure.
+    glorius: { id: "glorius", elo: 3910, depth: 40, multipv: 4, verifyDepth: 30, sacLoss: 12, maxLoss: { open: 6, mid: 10, end: 0 }, hardCap: 12, mateSlack: 0, temp: 0.01,
+      narrow: { n: 3, depth: 16, ms: 380, margin: 70 },
+      w: { eval: 1, narrow: 0.9, restrict: 0.4, kingAttack: 0.35, initiative: 0.3, territory: 0.2, sacrifice: 0.3, simplify: 0.25, opening: 0.5 },
+      book: { "": ["e2e4"], "e2e4 e7e5": ["g1f3"], "e2e4 e7e5 g1f3 b8c6": ["f1b5"], "e2e4 c7c5": ["g1f3"], "e2e4 e7e6": ["d2d4"], "e2e4 c7c6": ["d2d4"],
+        "e2e4": ["c7c5"], "e2e4 c7c5 g1f3": ["d7d6"], "d2d4": ["g8f6"], "d2d4 g8f6 c2c4": ["g7g6"], "c2c4": ["e7e5"], "g1f3": ["g8f6"] } },
   };
   /** neutre : mêmes candidats, aucun goût (sert de témoin dans les mesures) */
   P.STYLES.neutral = { id: "neutral", depth: 9, multipv: 6, verifyDepth: 0, maxLoss: { open: 0, mid: 0, end: 0 }, hardCap: 0, temp: 0, w: { eval: 1 }, book: {} };
@@ -236,6 +245,20 @@
     }
     const live = F.filter((x) => !x.drop);
     if (!live.length) return { uci: top.uci, cp: top.cp, mate: top.mate, phase, loss: 0, tags: {}, best, cands: [], feat: null };
+    // PRESSION PRATIQUE (GLORIUS) : pour les meilleurs candidats, combien de bonnes réponses reste-t-il à l'adversaire ? (recherche MultiPV dans la position après le coup)
+    if (S.narrow && (S.w.narrow || 0) > 0 && live.length > 1) {
+      const N = S.narrow;
+      for (const x of live.slice().sort((a, b) => scoreOf(b.l) - scoreOf(a.l)).slice(0, N.n || 3)) {
+        const c2 = new C(fen); if (!c2.move(asMove(x.l.uci)) || c2.game_over()) continue;
+        const nl = c2.moves().length;
+        if (nl <= 1) { x.good = nl; x.replies = nl; continue; }                                      // un seul coup légal : forcé, mais pas un « choix » à trouver
+        const r2 = await o.analyse(c2.fen(), { multipv: Math.min(5, nl), depth: N.depth || 16, movetime: N.ms || 380 });
+        const ls = ((r2 && r2.lines) || []).filter((l) => l && l.uci);
+        if (!ls.length) continue;
+        const b0 = scoreOf(ls[0]);
+        x.good = ls.filter((l) => b0 - scoreOf(l) <= (N.margin || 70)).length; x.replies = Math.min(5, nl); x.oppBest = b0;
+      }
+    }
     const raw = live.map((x) => relOf(x.f, adv)), norm = {};
     REL.forEach((k) => { const vs = raw.map((v) => v[k]), lo = Math.min(...vs), hi = Math.max(...vs); norm[k] = vs.map((v) => (hi > lo ? (v - lo) / (hi - lo) : 0)); });
     const book = P.bookFor(S, o.path), w = S.w;
@@ -246,6 +269,7 @@
         paradox: Math.min(1.5, (f.movedHang >= 2 ? 1 : 0) + (f.promotion && f.promotion !== "q" ? 1 : 0) + (f.retreat && f.quietWhenCaptures ? 0.5 : 0)),
         bait: f.bait ? Math.min(1, f.bait.gain / 5) : 0,
         opening: book.includes(x.l.uci) ? 1 : 0,
+        narrow: x.good != null && x.replies >= 2 ? (5 - Math.min(5, x.good)) / 4 : 0,
       };
       let s = -(w.eval || 1) * loss / Math.max(10, maxL);
       REL.forEach((k) => { if (w[k]) s += w[k] * norm[k][i]; });
@@ -259,6 +283,8 @@
     if (pick.ab.paradox >= 1) tags.paradox = { hang: f.movedHang, under: !!(f.promotion && f.promotion !== "q") };
     if (f.bait) tags.bait = f.bait;
     if (pick.ab.opening) tags.book = true;
+    // « un seul coup te garde en vie » : vrai seulement si UNE réponse tient (les autres perdent plus de `margin` cp) ET que l'adversaire n'est pas déjà perdu
+    if (pick.good === 1 && pick.replies >= 2 && pick.oppBest >= -150) tags.narrow = { good: 1, of: pick.replies };
     if (f.promotion) tags.promo = f.promotion;
     return { uci: pick.l.uci, cp: pick.l.cp, mate: pick.l.mate, phase, loss: pick.loss, tags, best, cands: live.map((x) => ({ uci: x.l.uci, san: x.f.san, loss: x.loss, score: Math.round(x.score * 1000) / 1000 })), feat: f };
   };

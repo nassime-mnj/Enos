@@ -154,6 +154,30 @@
     setTimeout(() => { under.remove(); top.remove(); }, 3400);
   };
 
+  /**
+   * GLORIUS (1.165) : frappes dorées sur le plateau, SOUS les pièces (calque .cb-tr) ; seul le liseré passe au-dessus.
+   * kind : "cap" (prise : onde de choc d'or, pièces voisines ébranlées), "check" (échec : le roi visé brûle d'or, le plateau encaisse), "mate" (mat : l'onde traverse tout le plateau, tout tremble).
+   */
+  B.goldFx = (el, sq, kind) => {
+    const st = el && el._cb; if (!st || !sq) return;
+    if (!st.tr || !st.tr.isConnected) { st.tr = document.createElement("div"); st.tr.className = "cb-tr"; el.insertBefore(st.tr, st.pc); }
+    const under = document.createElement("div"), top = document.createElement("div"); under.className = "gfx gfx-" + kind; top.className = "gfx gfx-top gfx-" + kind;
+    st.tr.append(under); st.fx.append(top);
+    const [cx, cy] = pos(sq, st.flip), reach = kind === "mate" ? 9 : kind === "check" ? 2.2 : 1.6;
+    const cell = (host, s, cls, delay) => { const c = document.createElement("div"); c.className = "fxs " + cls; place(c, s, st.flip); if (delay) c.style.setProperty("--d", delay + "ms"); host.append(c); return c; };
+    cell(under, sq, "gfx-core"); cell(top, sq, "gfx-ring");
+    for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
+      const s = "abcdefgh"[f] + (r + 1); if (s === sq) continue;
+      const [x, y] = pos(s, st.flip), dist = Math.hypot(x - cx, y - cy); if (dist > reach) continue;
+      const d = Math.round(dist * (kind === "mate" ? 70 : 60));
+      cell(under, s, "gfx-wave", d);
+      const n = st.nodes.get(s);
+      if (n) setTimeout(() => { if (!n.isConnected) return; n.classList.remove("gfx-shake"); void n.offsetWidth; n.classList.add("gfx-shake"); setTimeout(() => n.classList.remove("gfx-shake"), 700); }, d + 80);
+    }
+    if (kind !== "cap") { el.classList.remove("gfx-quake"); void el.offsetWidth; el.classList.add("gfx-quake"); setTimeout(() => el.classList.remove("gfx-quake"), kind === "mate" ? 1300 : 600); }
+    setTimeout(() => { under.remove(); top.remove(); }, kind === "mate" ? 3600 : 1700);
+  };
+
   B.render = (el, map, opts) => {
     opts = opts || {};
     const flip = !!opts.flip;

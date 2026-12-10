@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     pg.evaluate(A + ".setup('combat')")
     pg.wait_for_selector("#su-ar", timeout=5000)
     opts = pg.eval_on_selector_all("#su-ar option", "o => o.map(x => x.value)")
-    check(opts == ["auto", "enos", "eto", "grin", "ost", "none"], "choix d'arène : %s" % opts)
+    check(opts == ["auto", "enos", "eto", "grin", "glorius", "ost", "none"], "choix d'arène : %s" % opts)
     hint = pg.inner_text("#su-arh")
     check("G.R.I.N." in hint and "les deux" in hint.lower(), "G.R.I.N. contre E.N.O.S. en automatique : « %s »" % hint)
     pg.select_option("#su-ar", "enos")

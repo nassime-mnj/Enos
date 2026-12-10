@@ -173,3 +173,13 @@ Aucun fichier de leur logique n'est modifié. Vérifié par les tests existants 
 - Calibration sur un vrai téléphone et par des parties humaines ; niveau intermédiaire d'E.C.H.O. ≈ 2800.
 - Déplacer V.O.I.D. et T.I.K. dans les Variantes ; décider du sort d'A.P.E.X. / O.M.N.I.
 
+
+
+## GLORIUS (1.165)
+
+Personnage demandé par le propriétaire : le commandant, au-dessus d'E.N.O.S. Exception assumée au principe du limiteur : **aucun bridage**.
+Style `glorius` : recherche au temps (profondeur plafond 40, 4 s par coup sans pendule, 2,5 × le temps de la cadence), 4 candidats, limite de perte 6 / 10 / 0 cp,
+plafond 12 cp. Critère propre : **pression pratique** (`narrow`) — pour les 3 meilleurs candidats, recherche MultiPV 5 (380 ms) dans la position après le coup,
+nombre de réponses adverses à moins de 70 cp de la meilleure ; moins il en reste, mieux c'est (poids 0,9). Événement `sig.narrow` (priorité 58) seulement si une
+seule réponse tient et que l'adversaire n'est pas déjà perdu (meilleure réponse ≥ −150 cp). Elo 3910 = cible affichée, **non mesurée** (au-delà de l'échelle de
+Stockfish bridé utilisée par `persona_lab.js` ; une mesure demanderait un match contre Stockfish 19 complet à cadence égale).

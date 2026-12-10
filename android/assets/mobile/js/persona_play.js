@@ -68,7 +68,8 @@
     const path = g ? g.ch.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")) : [];
     let style = P.STYLES[p.persona], lossScale = 1;
     if (p.persona === "echo") { const es = P.echoStyle((st && st.prof) || PP.echoProfile(), path, col); style = es.style; lossScale = es.lossScale; }
-    const cap = o && o.tcMs ? Math.max(250, Math.min(3000, o.tcMs)) : 3000;                       // plafond de temps par recherche (la profondeur fixe la force, le plafond protège les téléphones lents)
+    const cap = p.persona === "glorius" ? (o && o.tcMs ? Math.max(300, Math.min(5000, o.tcMs * 2.5)) : 4000)          // GLORIUS : aucun bridage, 2,5 fois le temps d'E.N.O.S. (1 600 ms au plus haut niveau)
+      : o && o.tcMs ? Math.max(250, Math.min(3000, o.tcMs)) : 3000;                       // plafond de temps par recherche (la profondeur fixe la force, le plafond protège les téléphones lents)
     const r = await P.choose(fen, { style, lossScale, path, movetime: cap, analyse: (f, opts) => E.chessLocal.analyse(f, opts) });
     if (!r || !r.uci) throw new Error("Le moteur n'a pas répondu.");
     const out = { uci: r.uci, persona: r };
@@ -112,6 +113,12 @@
         const r = meta && meta.persona, t = (r && r.tags) || {}, f = r && r.feat;
         if (st.favWait) { const w = st.favWait; st.favWait = null; st.favDone = true; if (mv.uci === w.uci) emit(g, st, "start.fav", { san: w.san, pct: w.pct }); else start(st); }
         if (t.mate) emit(g, st, "mate", { n: t.mate.n });
+        if (st.id === "glorius" && E.glorius) {                                               // GLORIUS : mat forcé trouvé (son « quête accomplie », une fois par partie), frappes d'or sur ses prises et ses échecs
+          if (t.mate && !st.mateFx) { st.mateFx = 1; E.glorius.mateFound(t.mate.n); }
+          if (/#/.test(mv.san)) { /* le mat : PP.end */ } else if (/\+/.test(mv.san)) E.glorius.strike(kingSq(g.fen, c === "w" ? "b" : "w"), "check");
+          else if (/x/.test(mv.san)) E.glorius.strike(mv.uci.slice(2, 4), "cap");
+        }
+        if (t.narrow) emit(g, st, "sig.narrow");
         if (t.sac) {
           emit(g, st, "sac", { piece: POSS[t.sac.piece] || "ma pièce" });
           if (st.id === "grin" && !(st.combo && st.combo.ok)) { const snap = g.snaps[g.snaps.length - 1]; st.combo = { i: g.moves.length - 1, fen: snap ? snap.fen : "", ok: false, done: false }; }
@@ -159,6 +166,7 @@
       }
     }
   };
+  const kingSq = (fen, col) => { let k = ""; new Chess(fen).board().forEach((row, r) => row.forEach((p, f) => { if (p && p.type === "k" && p.color === col) k = "abcdefgh"[f] + (8 - r); })); return k; };
   PP.rewind = (g) => { if (g && g.persona) Object.values(g.persona).forEach((st) => { st.trap = null; st.lastPov = (g.evalW || 0) * (st.col === "w" ? 1 : -1); if (st.combo && st.combo.i >= g.moves.length) st.combo = null; }); };
 
   // ------------------------------------------------------------------ fin de partie : statistiques, dernier mot, combinaison
@@ -169,6 +177,7 @@
     Object.values(g.persona).forEach((st) => {
       if (stopped || (!st.human && !st.combat)) return;
       const res = !win ? "d" : win === st.col ? "l" : "w";
+      if (st.id === "glorius" && res === "l" && E.glorius && g.ch && g.ch.in_checkmate()) E.glorius.checkmate(kingSq(g.fen, st.col === "w" ? "b" : "w"));   // GLORIUS mate : jingle, onde d'or, triomphe
       if (st.combat) {                                                                         // combat de bots : son dernier mot, mais ni tes statistiques ni « sa combinaison » (elle n'est pas contre toi)
         if (!(st.id === "echo" && res === "l")) emit(g, st, res === "d" ? "end.draw" : res === "l" ? "end.win" : "end.loss");   // E.C.H.O. vainqueur promet de revenir mieux informé : faux contre un bot
         if (!rivalFlush(g, st)) PT.flush(st); return;
@@ -220,6 +229,7 @@
     let elo = id === "echo" ? "adaptatif : ton niveau estimé + 100" : `${b.elo} visés`;
     if (m) elo += ` · mesuré ≈ ${m.elo} (${m.lo}–${m.hi}, ${m.games} parties contre Stockfish bridé, échelle Stockfish)`;
     else if (id === "echo" && P.ECHO_LEVELS.every((x) => x.games)) elo += " · niveaux mesurés contre Stockfish bridé";
+    else if (b.note) elo += " · " + b.note;
     else elo += " · calibration en cours";
     let extra = "";
     if (id === "echo") {
