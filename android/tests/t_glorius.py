@@ -77,8 +77,9 @@ with sync_playwright() as pw:
     # ---- effets : mat forcé trouvé, frappes d'or, mat
     ev("ENOS.glorius.mateFound(3)")
     pg.wait_for_timeout(500)
-    check("MAT EN 3" in ev("() => (document.querySelector('.glo-mate') || {}).textContent || ''"), "bannière « MAT EN 3 »")
+    check("MAT EN 3" in ev("() => ((document.querySelector('.glo-mate') || {}).textContent || '').replace(/\\u00a0/g, ' ')"), "bannière « MAT EN 3 » (lettres une à une, espaces insécables)")
     check(ev("document.documentElement.classList.contains('glo-flash')"), "les frises flamboient")
+    pg.wait_for_timeout(1000)  # bande ouverte, lettres tombées
     pg.screenshot(path=SH + "glorius_matforce.png")
     ev("ENOS.glorius.strike('e4', 'cap')")
     n = ev("() => document.querySelectorAll('#df-board .cb-tr .gfx .gfx-wave').length")
