@@ -77,6 +77,8 @@ jobs:
           mkdir -p out
           cp ENOS.apk "out/ENOS-${{ steps.sign.outputs.mode }}.apk"
           cp ENOS.apk.json out/version.json
+          # commit, branche et date : le bouton « INSTALLER LA DERNIÈRE APK » de l'application compare ce commit au sien (assets/build_info.txt)
+          python -c "import json,sys,datetime;p='out/version.json';j=json.load(open(p));j.update(commit=sys.argv[1],branch=sys.argv[2],built=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'));json.dump(j,open(p,'w'))" "$GITHUB_SHA" "$GITHUB_REF_NAME"
       - name: Publier la pré-version
         env:
           GH_TOKEN: ${{ github.token }}

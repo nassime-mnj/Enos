@@ -162,6 +162,22 @@
   N.uninstallApp = (pkg) => !!(N.available && B.uninstallApp && B.uninstallApp(String(pkg || "")));
   N.webUpdateInfo = () => (N.available && B.webUpdateInfo ? parse(B.webUpdateInfo(), {}) : { label: "", branch: "main", auto: true });
   N.setWebUpdate = (branch, auto) => { if (N.available && B.setWebUpdate) B.setWebUpdate(String(branch || ""), !!auto); };
+  // Dernière APK publiée par la CI (pré-version GitHub « mobile-test » pour Eto TEST, « mobile-latest » sinon) : vérifier, télécharger, installer (ApkUpdate.java).
+  // Ancienne APK sans ce pont : lien DIRECT vers le fichier, ouvert dans le navigateur du téléphone (téléchargement puis installation, sans fouiller GitHub).
+  N.apk = {
+    can: () => !!(N.available && B.apkCheck),
+    url: () => "https://github.com/nassime-mnj/Enos/releases/download/" + (N.isTestBuild() ? "mobile-test/ENOS-test.apk" : "mobile-latest/ENOS-release.apk"),
+    check: () => oneShot("apk", (id) => B.apkCheck(id)),
+    install: (onEvt) => N.stream((id) => B.apkInstall(id), (evt, p) => { onEvt(evt, p || {}); return evt === "done"; }),
+    cancel: () => { if (N.available && B.apkCancel) B.apkCancel(); },
+    browser: () => {
+      if (!N.available) return window.open(N.apk.url(), "_blank");
+      const a = document.createElement("a");                       // navigation vers un autre site : MainActivity l'ouvre dans le navigateur
+      a.href = N.apk.url();
+      document.body.appendChild(a); a.click(); a.remove();
+      return true;
+    },
+  };
   // Super Enos : true = l'entraînement continue en arrière-plan (service de premier plan Android + verrou de réveil), false = relâche
   N.keepAlive = (on, text) => { try { if (N.available && B.keepAlive) B.keepAlive(!!on, text || ""); } catch (e) { /* ancienne coque sans service : l'entraînement s'arrête avec l'écran */ } };
   N.openPcUi = () => { if (N.available) B.openPcUi(); };

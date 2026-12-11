@@ -433,6 +433,23 @@ final class LocalBridge {
         return ok() ? act.webUpdateInfo() : "{}";
     }
 
+    /** Dernière APK publiée par la CI (pré-version GitHub) : comparaison avec celle-ci. Résultat via emit(id, "apk", …). */
+    @JavascriptInterface
+    public void apkCheck(long id) {
+        if (ok()) act.apkUpdate().check(id);
+    }
+
+    /** Télécharge (avec reprise), vérifie le SHA-256 et installe la dernière APK ; Android demande la confirmation. Événements prog / done. */
+    @JavascriptInterface
+    public void apkInstall(long id) {
+        if (ok()) act.apkUpdate().install(id);
+    }
+
+    @JavascriptInterface
+    public void apkCancel() {
+        if (ok()) act.apkUpdate().cancel();
+    }
+
     // ------------------------------------------------------------------ ENOS Cleaner (espace CEO) : versions d'E.N.O.S. / Eto installées sur le téléphone
     /** [{pkg, label, version, code, installed, updated, size, self}] pour les paquets com.nasko.* (application normale, version TEST, anciennes éditions) */
     @JavascriptInterface

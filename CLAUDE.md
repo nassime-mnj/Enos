@@ -9,6 +9,7 @@ Réponds et rédige en **français** (interface, commentaires, rapports). Livre 
 - Version : `android/version.txt` (= n° de build ; l'APK s'appelle 1.(n+1)). Journal détaillé de chaque version : **`android/MOBILE.md`** (lire les entrées 1.117 → 1.148 pour le contexte récent).
 - APK : construit par la CI à chaque push (`.github/workflows/mobile-apk.yml`), publié en pré-release `mobile-test` → `ENOS-test.apk` ; `assets/build_info.txt` (généré par la CI) contient la branche et le commit.
 - Mise à jour web sans réinstaller : `WebUpdater.java` superpose les fichiers web depuis GitHub (compare le commit de l'APK à celui de la branche).
+- **Nouvelle APK depuis l'application** (1.168) : Réglages › Mise à jour › INSTALLER LA DERNIÈRE APK (`ApkUpdate.java`, `N.apk`) lit `version.json` de la pré-release, compare le commit, télécharge (reprise), vérifie le SHA-256 et installe. Lien direct pour le propriétaire : `https://github.com/nassime-mnj/Enos/releases/download/mobile-test/ENOS-test.apk`. Test `t_apk_update.py`.
 
 ## Structure
 - `android/assets/mobile/` : l'application web (index.html, `js/`, `css/`, `img/`, `audio/`, `vendor/`). Java : `android/src/com/nasko/app/`.

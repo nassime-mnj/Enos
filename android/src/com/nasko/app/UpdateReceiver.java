@@ -18,7 +18,10 @@ public class UpdateReceiver extends BroadcastReceiver {
                 a.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 c.startActivity(a);                       // « Voulez-vous mettre à jour cette application ? » (une seule fois)
             }
-        } else if (st != PackageInstaller.STATUS_SUCCESS) {
+        } else if (st == PackageInstaller.STATUS_FAILURE_CONFLICT || st == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE) {
+            // ancienne APK signée avec une autre clé (premières « Eto TEST » : clé jetable) : Android refuse de la remplacer
+            Toast.makeText(c, "Android refuse : cette Eto n'a pas la même signature. Désinstalle-la une fois, puis installe la nouvelle APK (les suivantes passeront par le bouton).", Toast.LENGTH_LONG).show();
+        } else if (st != PackageInstaller.STATUS_SUCCESS && st != PackageInstaller.STATUS_FAILURE_ABORTED) {
             Toast.makeText(c, "Mise à jour impossible : " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), Toast.LENGTH_LONG).show();
         }
     }

@@ -120,7 +120,7 @@ final class Updater {
         }).start();
     }
 
-    private void install(File f) throws Exception {
+    void install(File f) throws Exception {                      // aussi utilisé par ApkUpdate (APK de GitHub)
         PackageInstaller pi = act.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);

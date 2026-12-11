@@ -17,6 +17,9 @@
       <div class="sec-t" id="st-updt">Mise à jour</div>
       <div class="f"><div class="r"><button class="btn pri" id="st-upd" style="flex:1">METTRE À JOUR</button></div>
         <small id="st-upd-msg">Récupère la dernière version depuis GitHub, sans réinstaller l'application${wu.label ? " · actuelle : " + esc(wu.label) : ""}.</small></div>
+      <div class="f" id="st-apk"><div class="r"><button class="btn" id="st-apk-btn" style="flex:1">INSTALLER LA DERNIÈRE APK</button></div>
+        <div id="st-apk-bar" hidden style="height:6px;border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden;margin:8px 0 2px"><i style="display:block;height:100%;width:0;background:currentColor;transition:width .3s"></i></div>
+        <small id="st-apk-msg">${N.apk.can() ? "Recherche de la dernière APK…" : "Télécharge directement la dernière APK (navigateur du téléphone), puis ouvre-la pour l'installer : plus besoin de chercher sur GitHub."}</small></div>
       <div class="f"><label for="st-upd-auto">Télécharger automatiquement au lancement</label><div class="r"><input id="st-upd-auto" type="checkbox" ${wu.auto ? "checked" : ""}></div></div>
       <div class="f"><label for="st-upd-br">Branche GitHub</label><div class="r"><input id="st-upd-br" type="text" value="${esc(wu.branch || "main")}" spellcheck="false" autocapitalize="off"></div></div>
 
@@ -71,12 +74,14 @@
       b.disabled = false;
       if (r.state === "applied") m.textContent = "Mise à jour installée, rechargement…";
       else m.textContent = r.msg || r.error || "Terminé.";
+      if (r.state === "needs_apk") { const a = $("#st-apk"); if (a) { a.scrollIntoView({ behavior: "smooth", block: "center" }); $("#st-apk-btn").classList.add("pri"); } }
     };
+    apkUi();
     $("#st-upd-auto").onchange = () => N.setWebUpdate($("#st-upd-br").value.trim() || "main", $("#st-upd-auto").checked);
     $("#st-fp-btn").onclick = verifyFp;
     $("#st-save").onclick = save;
     $("#st-import").onclick = () => { U.closeSheet(true); E.importer.paste(); };
-    if (section === "upd") setTimeout(() => { const b = $("#st-upd"); if (b) b.scrollIntoView({ behavior: "smooth", block: "center" }); }, 340);
+    if (section === "upd") setTimeout(() => { const b = $("#st-updt"); if (b) b.scrollIntoView({ behavior: "smooth", block: "start" }); }, 340);
     if (section === "pc") setTimeout(() => { const t = $("#st-pc"); if (t) t.scrollIntoView({ behavior: "smooth" }); }, 340);
   }
 
@@ -130,6 +135,80 @@
     if (ok) { N.pc.pin(addrs, r.fp); U.toast("Certificat validé", "ok"); E.emit("settings", "pcPaired"); }
   }
 
-  E.settingsUi = { open };
-  E.settingsInit = () => { $("#btn-settings").onclick = () => open(); };
+  // ------------------------------------------------------------------ dernière APK (pré-version GitHub de la CI) : bouton, progression, reprise
+  const MB = (n) => Math.round((n || 0) / 1048576);
+  const apk = { info: null, run: null };                              // run : {phase, got, total} pendant un téléchargement (survit à la fermeture des Réglages)
+
+  function apkPaint() {
+    const b = $("#st-apk-btn"), m = $("#st-apk-msg"), bar = $("#st-apk-bar");
+    if (!b || !m) return;
+    const r = apk.run, i = apk.info;
+    if (bar) bar.hidden = !r;
+    if (r) {
+      const pct = r.total ? Math.min(100, (r.got / r.total) * 100) : 0;
+      if (bar) bar.firstElementChild.style.width = (r.phase === "install" ? 100 : pct) + "%";
+      b.textContent = r.phase === "install" ? "INSTALLATION…" : "PAUSE";
+      b.disabled = r.phase === "install";
+      m.textContent = r.phase === "install" ? "APK vérifiée. Android va te demander de confirmer…" : `Téléchargement : ${MB(r.got)} / ${MB(r.total)} Mo (${Math.floor(pct)} %). Tu peux fermer les Réglages, ça continue.`;
+      return;
+    }
+    b.disabled = false;
+    if (!i) return;
+    if (i.state === "new") {
+      b.textContent = "INSTALLER LA " + (i.name || "NOUVELLE APK");
+      b.classList.add("pri");
+      m.textContent = `Nouvelle APK ${i.name} disponible (${MB(i.size)} Mo${i.built ? ", construite le " + new Date(i.built).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}). Tu as la ${i.local.name}${i.local.commit ? " (" + i.local.commit.slice(0, 7) + ")" : ""}. Elle se télécharge et s'installe d'ici, tes données restent.`;
+    } else if (i.state === "same") {
+      b.textContent = "RÉINSTALLER L'APK";
+      b.classList.remove("pri");
+      m.textContent = `Tu as déjà la dernière APK (${i.local.name}${i.commit ? ", " + i.commit.slice(0, 7) : ""}).`;
+    } else {
+      b.textContent = "RÉESSAYER";
+      m.textContent = i.msg || "Vérification impossible.";
+    }
+  }
+
+  async function apkCheck() {
+    apk.info = await N.apk.check();
+    apkPaint();
+    return apk.info;
+  }
+
+  function apkStart() {
+    if (apk.run) { N.apk.cancel(); return; }
+    if (apk.info && apk.info.state === "error") return void apkCheck();
+    apk.run = { phase: "dl", got: 0, total: (apk.info && apk.info.size) || 0 };
+    apkPaint();
+    N.apk.install((evt, p) => {
+      if (evt === "prog") { Object.assign(apk.run || (apk.run = {}), p); apkPaint(); return; }
+      if (evt !== "done") return;
+      apk.run = null;
+      apkPaint();
+      const m = $("#st-apk-msg");
+      if (m) m.textContent = p.msg || "";
+      if (p.state === "error") U.toast(p.msg || "Installation impossible", "warn");
+      else if (p.state === "perm") U.toast("Autorise l'installation, puis retouche le bouton.", "warn");
+    });
+  }
+
+  function apkUi() {
+    const b = $("#st-apk-btn");
+    if (!b) return;
+    if (!N.apk.can()) { b.onclick = () => { N.apk.browser(); const m = $("#st-apk-msg"); if (m) m.textContent = "Le navigateur télécharge l'APK : ouvre la notification de téléchargement pour l'installer."; }; return; }
+    b.onclick = apkStart;
+    if (apk.run || apk.info) apkPaint();
+    if (!apk.run) apkCheck();
+  }
+
+  // au lancement (au plus toutes les 3 h) : prévient quand la CI a publié une APK plus récente
+  function apkLaunchCheck() {
+    if (!N.apk.can()) return;
+    const last = +E.settings.get("apk.lastCheck", 0) || 0;
+    if (Date.now() - last < 3 * 3600e3) return;
+    E.settings.set("apk.lastCheck", Date.now());
+    apkCheck().then((i) => { if (i && i.state === "new") U.toast(`Nouvelle APK ${i.name} : Réglages › INSTALLER`, "ok"); });
+  }
+
+  E.settingsUi = { open, apkCheck };
+  E.settingsInit = () => { $("#btn-settings").onclick = () => open(); setTimeout(apkLaunchCheck, 8000); };
 })();

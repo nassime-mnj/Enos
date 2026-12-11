@@ -87,6 +87,7 @@ public class MainActivity extends Activity {
     private EngineBridge engines;
     private GalleryScan gallery;
     private Improver improver;
+    private ApkUpdate apkUpd;
     private volatile String pendingModule = "";       // notification du Mobile Improver : module à ouvrir (lu une fois par le JavaScript)
     private ConnectivityManager.NetworkCallback netCb;
     private volatile String pendingShare = "";        // capture d'ecran partagee vers l'application (menu Partager) : base64 en memoire seulement, lue UNE fois par le JavaScript
@@ -158,6 +159,7 @@ public class MainActivity extends Activity {
         files = new FilesBridge(this, sink);
         gallery = new GalleryScan(this, sink);
         improver = new Improver(this, sink);
+        apkUpd = new ApkUpdate(this, prefs, updater, sink);          // bouton « INSTALLER LA DERNIÈRE APK » (pré-version GitHub de la CI)
         web.addJavascriptInterface(new LocalBridge(this, vault, pcLink, new NativeHttp(vault, pcLink, sink), files), "Enos");
         engines = new EngineBridge(this, web);                    // moteurs d'échecs natifs (Stockfish 19 complet, Obsidian, PlentyChess, Caissa, Viridithas)
         web.addJavascriptInterface(engines, "EnosEngine");
@@ -420,6 +422,8 @@ public class MainActivity extends Activity {
     GalleryScan gallery() { return gallery; }
 
     Improver improver() { return improver; }
+
+    ApkUpdate apkUpdate() { return apkUpd; }
 
     String pendingModule() {
         String m = pendingModule;
