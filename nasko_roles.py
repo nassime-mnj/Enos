@@ -3,8 +3,8 @@
 Ce profil est une SURCOUCHE qui s'applique à tout le monde, y compris à la machine locale (127.0.0.1) : la règle « le PC a toujours accès à tout »
 n'ouvre plus rien tant que le profil actif ne l'autorise pas.
 
-  CEO      accès total (seul profil ayant « API Control Panel » et « Notes de frais »).
-  Dev      tout sauf API Control Panel et Notes de frais (cleaner, Google, agenda, Terna… agissent sur SON PC).
+  CEO      accès total (seul profil ayant « API Control Panel », « Notes de frais » et « Entrepôt GitHub »).
+  Dev      tout sauf API Control Panel, Notes de frais et Entrepôt GitHub (cleaner, Google, agenda, Terna… agissent sur SON PC).
   Friends  Agenda (le leur, séparé), Éditeur PDF, Studio média, Outils rapides, Syllabus Scanner, assistant IA de base, réglages d'apparence.
            Tout le reste est refusé (liste blanche : une route inconnue est refusée).
 
@@ -30,7 +30,7 @@ log = logging.getLogger("nasko.roles")
 
 ROLES = ("ceo", "dev", "friends")
 LABELS = {"ceo": "CEO", "dev": "Dev", "friends": "Friends"}
-DESCRIPTIONS = {"ceo": "Accès total", "dev": "Tout sauf API Control Panel et Notes de frais",
+DESCRIPTIONS = {"ceo": "Accès total", "dev": "Tout sauf API Control Panel, Notes de frais et Entrepôt GitHub",
                 "friends": "Agenda, Éditeur PDF, Studio média, Outils rapides, assistant IA, Dépôt Intranet"}
 PIN_MIN = 4
 PIN_ITER = 200_000
@@ -38,9 +38,9 @@ MAX_FAILS, LOCK_S = 5, 60
 
 # ------------------------------------------------------------------ capacités
 ALL_CAPS = ("core", "ai", "agenda", "syllabus", "pdf", "studio", "quick", "settings_basic", "update",
-            "receipts", "apimon", "google", "system", "devtools", "depot", "leisure", "creator", "cloud", "mirror", "gaming")
+            "receipts", "apimon", "google", "system", "devtools", "depot", "leisure", "creator", "cloud", "mirror", "gaming", "ghbox")
 FRIENDS_CAPS = frozenset({"core", "ai", "agenda", "syllabus", "pdf", "studio", "quick", "settings_basic", "update", "cloud", "depot"})
-DEV_CAPS = frozenset(ALL_CAPS) - {"receipts", "apimon"}
+DEV_CAPS = frozenset(ALL_CAPS) - {"receipts", "apimon", "ghbox"}
 CEO_CAPS = frozenset(ALL_CAPS)
 ROLE_CAPS = {"ceo": CEO_CAPS, "dev": DEV_CAPS, "friends": FRIENDS_CAPS}
 
@@ -64,6 +64,8 @@ PREFIX_CAPS = (
     ("/api/update", "update"), ("/api/ota", "update"),
     # --- clés facturées
     ("/api/apimon", "apimon"),
+    # --- Entrepôt GitHub (CEO uniquement)
+    ("/api/ghbox", "ghbox"),
     # --- Google
     ("/api/tabs", "google"), ("/ext", "google"),
     # --- système et PC

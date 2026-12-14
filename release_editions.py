@@ -19,12 +19,13 @@ EDITIONS = ("friends", "dev", "ceo")
 CHANNEL = {"friends": "stable", "dev": "dev", "ceo": "ceo"}
 EXCLUDED_CAPS = {
     "ceo": set(),
-    "dev": {"receipts", "apimon"},
-    "friends": {"receipts", "apimon", "system", "devtools", "leisure", "creator", "google", "mirror", "gaming"},
+    "dev": {"receipts", "apimon", "ghbox"},
+    "friends": {"receipts", "apimon", "ghbox", "system", "devtools", "leisure", "creator", "google", "mirror", "gaming"},
 }
 PY_MODULES = {                                    # modules Python propres à une capacité (remplacés par une coquille dans les éditions qui l'excluent)
     "receipts": ["nasko_receipts"],
     "apimon": ["nasko_apimon"],
+    "ghbox": ["nasko_ghbox"],
     "devtools": ["nasko_env", "nasko_git", "nasko_godotsync", "nasko_godotdiag", "nasko_anim", "nasko_audio"],
     "depot": ["nasko_wsl", "nasko_devmanager", "nasko_depot", "nasko_depot_git", "nasko_depot_study", "nasko_depot_forge", "nasko_depot_term"],   # Dépôt Intranet + Dev Manager : donnés aussi à Friends
     "leisure": ["nasko_chess", "nasko_chessbridge", "nasko_mobchess", "nasko_nodraw", "nasko_train", "nasko_pet", "nasko_jeux", "opening_manager"],

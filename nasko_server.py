@@ -88,6 +88,7 @@ import nasko_security as sec
 import nasko_stt
 import nasko_loopback
 import nasko_apimon
+import nasko_ghbox
 import nasko_sysctl
 import nasko_sysmon
 import nasko_diag
@@ -1260,7 +1261,7 @@ _STATIC_FILES = {"chess_ui.js": "text/javascript", "crashlog.js": "text/javascri
                  "tabs.js": "text/javascript", "tabs.css": "text/css", "env.js": "text/javascript", "env.css": "text/css", "audio.js": "text/javascript", "audio.css": "text/css", "compress.js": "text/javascript", "compress.css": "text/css", "pdfed.js": "text/javascript", "pdfed.css": "text/css", "studio.js": "text/javascript", "studio.css": "text/css", "syllabus.js": "text/javascript", "syllabus.css": "text/css", "quick.js": "text/javascript", "background.js": "text/javascript", "background.css": "text/css", "quick.css": "text/css", "quicklib.js": "text/javascript", "talk.js": "text/javascript", "talk.css": "text/css", "colis.js": "text/javascript", "colis.css": "text/css", "search.js": "text/javascript", "search.css": "text/css",
                  "youtube.js": "text/javascript", "youtube.css": "text/css", "cleaner.js": "text/javascript", "cleaner.css": "text/css", "organizer.js": "text/javascript", "organizer.css": "text/css",
                  "notify.js": "text/javascript", "pet.js": "text/javascript", "devmanager.js": "text/javascript", "devmanager.css": "text/css", "mobile.js": "text/javascript", "mobile.css": "text/css", "defi.js": "text/javascript", "defi.css": "text/css", "train.js": "text/javascript", "train.css": "text/css",
-                 "persona.js": "text/javascript", "stockfish.png": "image/png", "apimon.js": "text/javascript", "apimon.css": "text/css", "eto8_atlas.png": "image/png", "eto8_index.json": "application/json", "persona.css": "text/css", "eto_face.js": "text/javascript", "eto_expressions.json": "application/json"}
+                 "persona.js": "text/javascript", "stockfish.png": "image/png", "apimon.js": "text/javascript", "apimon.css": "text/css", "ghbox.js": "text/javascript", "ghbox.css": "text/css", "eto8_atlas.png": "image/png", "eto8_index.json": "application/json", "persona.css": "text/css", "eto_face.js": "text/javascript", "eto_expressions.json": "application/json"}
 
 
 # --- TRAITEMENT D'IMAGE : PhotoRoom + Sprite Slicer (automatisation web), colis, livraison
@@ -4045,6 +4046,121 @@ def apimon_snapshot(force: int = 0):
     return {"cards": cards, "error": "", "at": time.time()}
 
 
+# --- ENTREPÔT GITHUB (CEO) : tout GitHub comme une box, en LECTURE SEULE (explorer, activité, détail d'un dépôt, miroir local). Le jeton n'est jamais renvoyé.
+class GhConnect(BaseModel):
+    token: str
+
+
+class GhRepo(BaseModel):
+    full: str
+    path: str = ""
+    ref: str = ""
+
+
+class GhSync(BaseModel):
+    repos: list[str] = []
+    force: bool = False
+
+
+class GhAuto(BaseModel):
+    on: bool
+
+
+def _gh(fn, *a, **kw):
+    try:
+        return fn(*a, **kw)
+    except nasko_ghbox.GhError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/ghbox/status", dependencies=_LOCAL)
+def ghbox_status():
+    return nasko_ghbox.status()
+
+
+@app.post("/api/ghbox/connect", dependencies=_PCONLY)
+def ghbox_connect(b: GhConnect):
+    return _gh(nasko_ghbox.connect, b.token)
+
+
+@app.post("/api/ghbox/disconnect", dependencies=_PCONLY)
+def ghbox_disconnect():
+    return nasko_ghbox.disconnect()
+
+
+@app.get("/api/ghbox/repos", dependencies=_LOCAL)
+def ghbox_repos():
+    return {"repos": _gh(nasko_ghbox.repos)}
+
+
+@app.get("/api/ghbox/tree", dependencies=_LOCAL)
+def ghbox_tree(full: str, path: str = "", ref: str = ""):
+    return _gh(nasko_ghbox.tree, full, path, ref)
+
+
+@app.get("/api/ghbox/file", dependencies=_LOCAL)
+def ghbox_file(full: str, path: str, ref: str = ""):
+    return _gh(nasko_ghbox.file_info, full, path, ref)
+
+
+@app.get("/api/ghbox/raw", dependencies=_LOCAL)
+def ghbox_raw(full: str, path: str, ref: str = ""):
+    data, mime = _gh(nasko_ghbox.raw_bytes, full, path, ref)
+    if mime == "image/svg+xml":
+        mime = "application/octet-stream"                         # un SVG peut porter du script : jamais rendu tel quel par le serveur
+    return Response(content=data, media_type=mime, headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'"})
+
+
+@app.get("/api/ghbox/repo", dependencies=_LOCAL)
+def ghbox_repo(full: str):
+    return _gh(nasko_ghbox.detail, full)
+
+
+@app.get("/api/ghbox/feed", dependencies=_LOCAL)
+def ghbox_feed():
+    return _gh(nasko_ghbox.feed)
+
+
+@app.get("/api/ghbox/badge", dependencies=_LOCAL)
+def ghbox_badge():
+    return nasko_ghbox.badge()
+
+
+@app.post("/api/ghbox/seen", dependencies=_LOCAL)
+def ghbox_seen():
+    return nasko_ghbox.mark_seen()
+
+
+@app.post("/api/ghbox/save", dependencies=_LOCAL)
+def ghbox_save(b: GhRepo):
+    return _gh(nasko_ghbox.save_file, b.full, b.path, b.ref)
+
+
+@app.post("/api/ghbox/zip", dependencies=_LOCAL)
+def ghbox_zip(b: GhRepo):
+    return _gh(nasko_ghbox.save_zip, b.full, b.ref)
+
+
+@app.post("/api/ghbox/sync", dependencies=_LOCAL)
+def ghbox_sync(b: GhSync):
+    return _gh(nasko_ghbox.start_sync, b.repos, b.force)
+
+
+@app.get("/api/ghbox/sync", dependencies=_LOCAL)
+def ghbox_sync_state():
+    return nasko_ghbox.job()
+
+
+@app.post("/api/ghbox/auto", dependencies=_LOCAL)
+def ghbox_auto(b: GhAuto):
+    return nasko_ghbox.set_auto(b.on)
+
+
+@app.post("/api/ghbox/open", dependencies=_PCONLY)
+def ghbox_open(b: GhRepo):
+    return _gh(nasko_ghbox.open_folder, b.full if b.full != "*" else "")
+
+
 @app.post("/api/discord/start", dependencies=_LOCAL)
 def discord_start(b: DiscordStart):
     try:
@@ -6422,6 +6538,8 @@ async def _chat_startup():
     threading.Thread(target=nasko_lol.autostart_if_enabled, daemon=True).start()
     threading.Thread(target=nasko_gamecoach.autostart_if_enabled, daemon=True).start()
     threading.Thread(target=nasko_train.autostart_if_enabled, daemon=True).start()   # Super Enos : relance de l'entraînement si l'option « au démarrage » est cochée
+    if nasko_roles.can("ghbox"):
+        nasko_ghbox.ensure_auto()                               # Entrepôt GitHub : synchro automatique si l'option est cochée (CEO)
     threading.Thread(target=_gs_relay_on, daemon=True).start()   # écoute permanente des alertes de mise à jour (relais par dossier partagé, local)
     if load_config().get("chat_channel_open"):                  # le canal était ouvert : il se rouvre tout seul
         def reopen():

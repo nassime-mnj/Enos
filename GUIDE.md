@@ -374,8 +374,8 @@ Au premier lancement (ou via Réglages → CHANGER DE PROFIL) E.N.O.S. demande q
 
 | Profil | Accès |
 |---|---|
-| **CEO** | Tout, y compris API Control Panel et Notes de frais (privées). Code requis. |
-| **Dev** | Tout sauf API Control Panel et Notes de frais : Deep System Cleaner, Google, Agenda, et tout le module Terna (Hub, Sync, Scènes Godot, Dev Manager). Code requis. |
+| **CEO** | Tout, y compris API Control Panel, Notes de frais (privées) et Entrepôt GitHub. Code requis. |
+| **Dev** | Tout sauf API Control Panel, Notes de frais et Entrepôt GitHub : Deep System Cleaner, Google, Agenda, et tout le module Terna (Hub, Sync, Scènes Godot, Dev Manager). Code requis. |
 | **Friends** | Agenda vierge, Éditeur PDF, Studio média, Outils rapides (dépenses partagées…), Syllabus Scanner, assistant IA. Modules Système/PC et Développement masqués. Sans code. |
 
 - **Sans profil choisi = Friends** (le plus restrictif).
@@ -423,6 +423,15 @@ Module d'école d'informatique (piscines, rendus stricts). Windows : les dépôt
 - **Git complet** : push, pull, commit seul, fetch, créer / basculer / supprimer / fusionner une branche (et annuler une fusion en conflit), supprimer un tag local ou distant, **CLONER** (`git clone`). Jamais de `--force`, `reset --hard` ni `clean`.
 - **Sujet** : dépose le PDF du sujet → explication, contraintes, livrables et roadmap à cocher (liée au dépôt). **Entraînement** : les sujets sont gardés dans `data/depot.db` ; « refaire avec ETO » = un tuteur qui guide sans donner la solution.
 - **Dépôt Shell** : un `.sh` glissé est déposé à la racine du dépôt courant (le dossier qui contient `.git`, à côté du code), converti en LF, rendu exécutable, jamais exécuté.
+
+## Entrepôt GitHub (bouton « ENTREPÔT GITHUB » — CEO uniquement)
+Tout ce qui se passe sur GitHub, rangé comme une box, **sans aller dans git**. **Lecture seule** : l'Entrepôt ne modifie, ne pousse et ne supprime jamais rien sur GitHub.
+- **Connexion (une fois)** : GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → *Generate new token* → *All repositories*, permissions en lecture seule : Contents, Metadata, Pull requests, Issues, Actions. Collez le jeton dans l'Entrepôt. Il est **chiffré par Windows** (DPAPI, lié à votre session) dans `data/ghbox_token.bin` et n'est jamais renvoyé à l'interface. Si la CLI `gh` est déjà connectée sur le PC, l'Entrepôt l'utilise sans jeton. « DÉCONNECTER » efface le jeton (les copies locales restent).
+- **📦 DÉPÔTS** : tous vos dépôts (à vous, collaborateur, organisations), recherche et filtres (À moi / Privés / Organisations). Pour un dépôt : choix de la branche, **explorateur de fichiers** (dossiers, fil d'Ariane, aperçu des textes et des images), **⬇ ENREGISTRER** un fichier, **⬇ ZIP** du dépôt, et les onglets COMMITS, PULL REQUESTS, ISSUES, VERSIONS (avec les fichiers joints) et ACTIONS (réussi / échec / en cours).
+- **⚡ ACTIVITÉ** : un fil unique, en français et par jour : pushs, branches et tags créés ou supprimés, PR ouvertes / fusionnées / relues, issues, commentaires, versions publiées, étoiles, forks. Les nouveautés depuis votre dernière visite sont marquées, et un badge sur le bouton de l'accueil les compte (vérifié toutes les 10 min).
+- **Copie locale (la « box »)** : « SYNCHRONISER TOUT » copie chaque dépôt (branche par défaut) dans `Stockage\GitHub\<propriétaire>\<dépôt>`. Seuls les dépôts modifiés depuis la dernière synchro sont retéléchargés ; un dépôt se resynchronise seul avec « ⟳ SYNCHRONISER ». Pastille verte = copie à jour, orange = à mettre à jour. **Synchro auto** : toutes les 30 min tant qu'E.N.O.S. tourne (relancée au démarrage). La copie est remplacée d'un bloc (jamais de mélange ancien/nouveau ; en cas d'échec l'ancienne copie reste). Ce n'est pas un clone git : pour modifier et envoyer du code, utilisez le Dépôt Intranet ou SYNC GODOT. Fichiers et ZIP enregistrés : `Stockage\GitHub\_Téléchargements`.
+- **Limites** : dépôts de plus de 2 Go non synchronisés ; aperçu limité à 512 Ko ; GitHub autorise 5 000 requêtes par heure (les réponses inchangées ne sont pas décomptées grâce aux ETag). Le fil montre les 90 derniers jours d'événements fournis par GitHub.
+- Routes `/api/ghbox/*` (capacité `ghbox`, CEO seul ; connexion / déconnexion / ouverture de dossier : ce PC uniquement). Module `nasko_ghbox.py`, absent des éditions Dev et Friends. Tests : `python tests/test_ghbox.py`.
 
 ## Smart AFK (Ctrl+K → « AFK », édition gaming)
 `nasko_afk.py` : armé → attend 5 s de calme (le temps de basculer sur le jeu) → toutes les 10-20 s, balayage de caméra de quelques pixels (avec retour) ou frappe légère ZQSD suivie de la touche opposée. **Kill-switch absolu** : Échap, mouvement manuel de la souris, clic, molette ou touche = arrêt instantané, touches relâchées. Sous Windows, ses propres événements sont écartés grâce au drapeau « injecté » du crochet bas niveau. Garde-fous : `afk_max_minutes` (120), `afk_only_process` (ex. `"VALORANT-Win64-Shipping.exe"`). Routes `/api/afk/*`, réservées au PC local et à la capacité « gaming ». ⚠ Les entrées simulées sont détectables : anti-triche kernel (Vanguard, EAC…) et CGU de nombreux jeux interdisent l'anti-AFK ; ne pas l'utiliser en ligne sans vérifier.
