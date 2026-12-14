@@ -57,3 +57,6 @@ godot_games/.godot/
 godot_chess_edit/.godot/
 nouveau_exe/
 android/native/
+
+# rendus video (trop lourds pour git)
+output/
