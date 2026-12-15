@@ -8,7 +8,7 @@
   const FILES = "abcdefgh";
   const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
   const PIECES = "KQRBNPkqrbnp";
-  const PIECE_IMG = (p) => `img/chess/${p === p.toUpperCase() ? "w" : "b"}${p.toLowerCase()}.png`;
+  const PIECE_IMG = (p) => (window.ENOS.skins ? window.ENOS.skins.path(p) : `img/chess/${p === p.toUpperCase() ? "w" : "b"}${p.toLowerCase()}.png`);
   const MS = { fast: [600, 1200], normal: [1000, 2200], deep: [1800, 4500] };
 
   E.suite.register({

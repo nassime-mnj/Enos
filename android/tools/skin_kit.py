@@ -7,6 +7,8 @@
                                                   remet chaque pièce à LA taille de référence et sur la même ligne de base
   python skin_kit.py verifier DOSSIER             contrôle un skin rendu (noms, tailles, transparence, ligne de base, couleurs)
   python skin_kit.py apercu DOSSIER [SORTIE.png]  plateau de départ avec le skin (coups, sélection, cibles)
+  python skin_kit.py integrer DOSSIER ID          vérifie puis copie le skin dans l'application (img/skins/ID/*.webp, 256 px) ;
+                                                  ajouter ensuite sa ligne (nom, couleurs) dans LIST de js/skins.js
 
 Un skin = un dossier : wk.png … bp.png (12 pièces obligatoires, PNG carré transparent, 512 px conseillé),
 we/wg/wm/ws + be/bg/bm/bs (pièces spéciales des Variantes, facultatives) et skin.json (couleurs du plateau).
@@ -456,6 +458,24 @@ def cmd_brief(out):
     print(f"{out} : {len(files)} fichiers")
 
 
+def cmd_integrer(d, sid):
+    if not re.fullmatch(r"[a-z0-9_]{2,24}", sid or ""):
+        sys.exit("ID = lettres minuscules, chiffres ou _ (ex. carmin)")
+    if cmd_verifier(d):
+        sys.exit("skin refusé : corriger les erreurs ci-dessus")
+    out = os.path.join(HERE, "..", "assets", "mobile", "img", "skins", sid)
+    os.makedirs(out, exist_ok=True)
+    for c in "wb":
+        for k in STD:
+            Image.open(os.path.join(d, c + k + ".png")).convert("RGBA").resize((256, 256), Image.LANCZOS).save(os.path.join(out, c + k + ".webp"), "WEBP", quality=90, method=6)
+    s = dict(DEFAULT_SKIN)
+    if os.path.exists(os.path.join(d, "skin.json")):
+        s.update(json.load(open(os.path.join(d, "skin.json"), encoding="utf-8")))
+    print(f"\n12 pièces écrites dans {os.path.normpath(out)}. Ligne à ajouter dans LIST de js/skins.js :")
+    print(f'    {{ id: "{sid}", n: "{s["nom"]}", s: "…", l: "{s["case_claire"]}", d: "{s["case_foncee"]}" }},')
+    print("puis : python build_learn_data.py --sync, et python android/tests/t_skins.py")
+
+
 def main(a):
     if len(a) >= 2 and a[0] == "brief":
         return cmd_brief(a[1])
@@ -465,6 +485,8 @@ def main(a):
         return cmd_decouper(a[1], a[2], col, pcs)
     if len(a) >= 2 and a[0] == "verifier":
         return cmd_verifier(a[1])
+    if len(a) >= 3 and a[0] == "integrer":
+        return cmd_integrer(a[1], a[2])
     if len(a) >= 2 and a[0] == "apercu":
         return cmd_apercu(a[1], a[2] if len(a) > 2 else None)
     print(__doc__)

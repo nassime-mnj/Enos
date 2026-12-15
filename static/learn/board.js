@@ -1,5 +1,5 @@
 "use strict";
-// Plateau d'échecs tactile (thème Chess.com : pièces img/chess/*.png, cases vert #769656 / crème #eeeed2), pièces animées, surbrillances (dernier coup, sélection, cibles, échec, indice) et petit moteur de
+// Plateau d'échecs tactile (pièces du skin choisi, js/skins.js : img/skins/<id> ou img/chess d'origine ; cases --sq-l / --sq-d), pièces animées, surbrillances (dernier coup, sélection, cibles, échec, indice) et petit moteur de
 // DÉPLACEMENT VISUEL (roque, prise en passant, promotion) pour que le coup du joueur s'affiche aussitôt ; la FEN renvoyée par le PC reste la référence.
 (() => {
   const E = window.ENOS;
@@ -32,7 +32,7 @@
   // Deux couches : les CASES (fonds, surbrillances, coordonnées : reconstruites à chaque appel) et les PIÈCES (éléments persistants positionnés
   // en transform : un coup les fait GLISSER d'une case à l'autre ; prise, roque, prise en passant et promotion sont gérés).
   // anim = coup UCI qui vient d'être joué : sans lui (nouvelle partie, annulation, retournement) les pièces sont simplement replacées.
-  const PIECE_URL = (p) => `img/chess/${p === p.toUpperCase() ? "w" : "b"}${p.toLowerCase()}.png`;
+  const PIECE_URL = (p) => (E && E.skins ? E.skins.path(p) : `img/chess/${p === p.toUpperCase() ? "w" : "b"}${p.toLowerCase()}.png`);   // skin choisi (js/skins.js)
   const pos = (sq, flip) => { const f = sq.charCodeAt(0) - 97, r = +sq[1] - 1; return [flip ? 7 - f : f, flip ? r : 7 - r]; };
   // Placement par la propriété CSS `translate` (et non `transform`) : `transform` et `scale` restent libres pour les effets (lueur, rebond
   // d'arrivée, écrasement), qui s'appliquent alors autour du CENTRE de la pièce sans la faire sortir de sa case.

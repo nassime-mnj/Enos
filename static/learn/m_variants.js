@@ -158,7 +158,7 @@
       const logPush = (t, q) => G.mv.push({ t, q: q || "" });
 
       // ------------------------------------------------------------------ analyse en temps réel
-      const sprite = (side, t) => `img/chess/${side}${t}.png`;
+      const sprite = (side, t) => (E.skins ? E.skins.of(side, t) : `img/chess/${side}${t}.png`);   // skin choisi ; pièces spéciales = jeu d'origine
       /** roulette : animation de tirage (les pièces défilent puis ralentissent), la pièce tombe dans la main */
       function spinAnim(piece, side, mine) {
         const tok = ++G.spinTok, box = $("#va-wheel"), img = box.querySelector("img"), lab = box.querySelector("b"), seq = ["p", "n", "b", "r", "q"];

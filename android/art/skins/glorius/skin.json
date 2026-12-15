@@ -1,0 +1,12 @@
+{
+  "nom": "GLORIUS Art déco",
+  "auteur": "DualPulse",
+  "case_claire": "#E4D2AB",
+  "case_foncee": "#514232",
+  "coord_claire": "#514232",
+  "coord_foncee": "#E4D2AB",
+  "dernier_coup": "rgba(255,255,51,.45)",
+  "selection": "rgba(255,255,51,.55)",
+  "indice": "rgba(26,207,214,.5)",
+  "echec": "#E70000"
+}

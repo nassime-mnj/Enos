@@ -1181,6 +1181,16 @@ Version PC (aucun changement de l'application mobile).
 - Tests : `android/tests/t_ost.py` (sections, décodage des 8 pistes, calme → climax → retombée, atténuation, arrêt en sortie, réglage coupé, priorité des thèmes, arène OST), `t_chess_tools.py` (lumière sous les pièces, aucun blanc, tremblement), `t_arena.py`.
 - Musique à usage personnel : à remplacer avant toute diffusion publique.
 
+## 1.171 — Skins de l'échiquier : E.N.O.S. Carmin, GLORIUS, ETO Glacier, Signature
+
+- **Réglages › Échiquier · pièces et plateau** : 5 choix avec aperçu (Classique = jeu d'origine, E.N.O.S. Carmin, GLORIUS, ETO Glacier, Signature), appliqué tout de suite, y compris aux pièces déjà posées (`chess.skin`, « classic » par défaut).
+- **Pièces** : collection DualPulse livrée par le propriétaire (48 pièces plates originales, 512 px, aucune croix sur les rois), vérifiées par `skin_kit.py verifier` (hauteurs et ligne de base identiques au jeu d'origine : rien ne bouge en changeant de skin), copiées en WebP 256 px dans `img/skins/<id>/` (464 Ko pour les 4). Originaux 512 px, couleurs, cases SVG et plateaux illustrés gardés dans `android/art/skins/`.
+- **Cases** : variables `--sq-l` / `--sq-d` posées sur `<html>` par `js/skins.js` (`E.skins` : `LIST`, `cur`, `path`, `of`, `apply`), lues par `css/chess.css` et `css/obsidian.css` (coordonnées et échec suivent). Les thèmes de partie (E.N.O.S., ETO, GLORIUS, arènes) gardent leur propre plateau.
+- Branché : plateau commun `js/board.js` (Défis, leçons, problèmes, Coach, analyse…), conseiller, Gambling, Variantes. Restent au jeu d'origine : pièces spéciales des Variantes, 4 joueurs, vues dessinées sur canvas (Chess Edit, 5D, brouillard, cortex) et la version PC (pas encore de choix du skin).
+- **Plateaux illustrés avec bordures** (livrés aussi) : pas intégrés. Images de 768 × 512 découpées automatiquement (bandes de 11 à 28 px en haut et en bas, panneaux latéraux de 145 px pensés pour un écran paysage), quadrillage dessiné qui ne tombe pas sur les vraies cases, et plateau bord à bord sur téléphone : il faudrait des cadres HD dessinés pour un plateau carré.
+- `skin_kit.py integrer DOSSIER ID` : vérifie puis copie un nouveau skin dans l'application (reste à ajouter sa ligne dans `LIST`).
+- Test `android/tests/t_skins.py` (origine par défaut, 48 images chargées, Réglages, changement à chaud, cases, nouveau rendu, pièces spéciales, retour, rechargement).
+
 ## 1.170 — Retour à l'ancien style ; kit des skins de pièces et de plateaux
 
 - **Prototype « sérigraphie » retiré** (1.169) : le propriétaire préfère l'ancien style. `js/ui2.js`, `css/ui2.css`, la police Anton, les illustrations `img/art/` et le réglage « Nouveau design » sont supprimés ; `index.html`, `js/hub.js` et `js/settings.js` reviennent à leur état de la 1.168. Tout reste dans l'historique git (commit e927c8a) si on veut en reprendre une partie.

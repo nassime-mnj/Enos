@@ -27,7 +27,7 @@
   // ordre des cases sur la roue : la Dame (or) en haut, les autres alternent rouge / noir
   const WHEEL = ["q", "", "p", "n", "", "b", "p", "r", "", "n", "p", "b", "", "p", "r", "", "n", "p", "b", ""];
   const MUSIC = "audio/gamble/luxury.mp3";
-  const pimg = (t, c) => (E.assetBase || "") + "img/chess/" + (c || "w") + t + ".png";
+  const pimg = (t, c) => (E.assetBase || "") + (E.skins ? E.skins.of(c || "w", t) : "img/chess/" + (c || "w") + t + ".png");   // skin choisi
   const sgn = (n) => (n > 0 ? "+" + n : n < 0 ? "−" + -n : "0");
 
   // ------------------------------------------------------------------ règles (pures)

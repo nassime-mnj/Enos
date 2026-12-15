@@ -1,0 +1,12 @@
+{
+  "nom": "E.N.O.S. Carmin",
+  "auteur": "DualPulse",
+  "case_claire": "#E9DFCE",
+  "case_foncee": "#792C3C",
+  "coord_claire": "#792C3C",
+  "coord_foncee": "#E9DFCE",
+  "dernier_coup": "rgba(255,255,51,.45)",
+  "selection": "rgba(255,255,51,.55)",
+  "indice": "rgba(26,207,214,.5)",
+  "echec": "#E70000"
+}

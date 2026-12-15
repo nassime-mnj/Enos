@@ -1,0 +1,12 @@
+{
+  "nom": "ETO Glacier",
+  "auteur": "DualPulse",
+  "case_claire": "#CDE3E7",
+  "case_foncee": "#285773",
+  "coord_claire": "#285773",
+  "coord_foncee": "#CDE3E7",
+  "dernier_coup": "rgba(255,255,51,.45)",
+  "selection": "rgba(255,255,51,.55)",
+  "indice": "rgba(26,207,214,.5)",
+  "echec": "#E70000"
+}
