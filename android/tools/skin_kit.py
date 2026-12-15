@@ -15,6 +15,10 @@ Plateaux V3 (cahier : skin_brief/CAHIER_PLATEAUX_V3.md) :
   python skin_kit.py verifier3 DOSSIER            contrôle un plateau V3 (cotes, grille, parité, zones calmes, contrastes, cadres)
   python skin_kit.py apercu3 DOSSIER [--pieces D] assemblages mobile et PC (DOSSIER/apercu/mobile.png, pc.png)
   python skin_kit.py factice3 DOSSIER [ID]        jeu V3 factice valide (test de l'outil)
+  python skin_kit.py cases ATLAS DOSSIER [--grille 4x2]   découpe un atlas de cases dessinées (claire_NN / foncee_NN)
+  python skin_kit.py cadre PLANCHE SOURCE/cadre [--bas]   découpe la planche du cadre (ornement, embout, segment)
+  python skin_kit.py assembler SOURCE SORTIE ID [--foncees 1.15] [--claires 1.0]   plateau 2048 exact à partir des cases dessinées (+ emblème, + bandes du cadre),
+                                                  puis verifier3 ; SOURCE/cases, SOURCE/embleme.png, SOURCE/cadre/haut_embout|segment|ornement.png
 
 Un skin = un dossier : wk.png … bp.png (12 pièces obligatoires, PNG carré transparent, 512 px conseillé),
 we/wg/wm/ws + be/bg/bm/bs (pièces spéciales des Variantes, facultatives) et skin.json (couleurs du plateau).
@@ -637,7 +641,7 @@ def cmd_verifier3(d):
     # ---- emblème
     fe = os.path.join(d, "plateau", "embleme_1024.png")
     if not os.path.exists(fe):
-        bad.append("manque plateau/embleme_1024.png")
+        warn.append("pas d'emblème (plateau/embleme_1024.png) : plateau sans emblème")
     else:
         em = Image.open(fe)
         if em.size != (1024, 1024):
@@ -660,10 +664,15 @@ def cmd_verifier3(d):
     # ---- cadres
     for conf, C in CADRE.items():
         imgs = {}
+        if not os.path.isdir(os.path.join(d, conf)):
+            warn.append(f"cadre {conf} non livré : plateau sans cadre dans cette configuration")
+            continue
         for n, (w, h, _, _) in list(C["parts"].items()) + list(C["orn"].items()):
             f = os.path.join(d, conf, n + ".png")
             if not os.path.exists(f):
-                (warn if n.startswith("ornement") else bad).append(f"manque {conf}/{n}.png ({w} × {h})")
+                # téléphone : seules les bandes haut / bas s'affichent (côtés et coins : tablettes, plus tard)
+                facultatif = n.startswith("ornement") or (conf == "mobile" and n not in ("bande_haut", "bande_bas"))
+                (warn if facultatif else bad).append(f"manque {conf}/{n}.png ({w} × {h})")
                 continue
             im = Image.open(f)
             if im.size != (w, h):
@@ -940,6 +949,175 @@ def factice3(d, sid="carmin"):
     json.dump(s, open(os.path.join(d, "skin.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 
 
+# ------------------------------------------------------------------ V3.1 : assemblage à partir de dessins (cases, emblème, cadre)
+def _reduire(im, w, h, nom):
+    """réduction seulement : un dessin plus petit que sa place est refusé (pas d'agrandissement)"""
+    if im.width < w or im.height < h:
+        sys.exit(f"{nom} : {im.width} × {im.height} px, il en faut au moins {w} × {h} (aucun agrandissement)")
+    return im.resize((w, h), Image.LANCZOS) if im.size != (w, h) else im
+
+
+def cmd_cases(atlas, out, grille="4x2", marge=0.02):
+    """découpe un atlas de cases dessinées (grille régulière) en claire_NN.png / foncee_NN.png, triées par luminosité"""
+    nc, nr = (int(v) for v in grille.lower().split("x"))
+    im = Image.open(atlas).convert("RGB")
+    W, H = im.size
+    tiles = []
+    for r in range(nr):
+        for c in range(nc):
+            x0, x1, y0, y1 = W * c / nc, W * (c + 1) / nc, H * r / nr, H * (r + 1) / nr
+            s = min(x1 - x0, y1 - y0) * (1 - 2 * marge)          # carré centré, sans les filets de séparation
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            t = im.crop((round(cx - s / 2), round(cy - s / 2), round(cx + s / 2), round(cy + s / 2)))
+            tiles.append((float(lab(np.array(t))[..., 0].mean()), t))
+    med = np.median([l for l, _ in tiles])
+    os.makedirs(out, exist_ok=True)
+    nl = nd = 0
+    for l, t in tiles:
+        if l >= med:
+            nl += 1
+            t.save(os.path.join(out, f"claire_{nl:02d}.png"))
+        else:
+            nd += 1
+            t.save(os.path.join(out, f"foncee_{nd:02d}.png"))
+    print(f"{nl} cases claires, {nd} foncées ({tiles[0][1].width} px) dans {out}")
+
+
+ORIENTS = [None, Image.FLIP_LEFT_RIGHT, Image.FLIP_TOP_BOTTOM, Image.ROTATE_90, Image.ROTATE_180, Image.ROTATE_270, Image.TRANSPOSE, Image.TRANSVERSE]
+
+
+def _calme(t, hg=True, bd=True):
+    """agitation des coins où l'application écrit les coordonnées (haut gauche : colonnes a / h, bas droit : rangées 1 / 8)"""
+    Lt = lab(np.array(t))[..., 0]
+    return (Lt[:CALME, :CALME].std() if hg else 0) + (Lt[-CALME:, -CALME:].std() if bd else 0)
+
+
+def _variante(col, row, n):
+    """variante d'une case : jamais la même que ses voisines en diagonale (même couleur) ; retournée une rangée sur deux"""
+    return (col + 2 * row) % n, (row // 2) % 2 == 1
+
+
+def _bande(d, prefixe, w, h):
+    """bande horizontale : embout gauche (+ miroir à droite), segment répété en miroir, ornement au centre"""
+    def get(n):
+        f = os.path.join(d, f"{prefixe}_{n}.png")
+        return Image.open(f).convert("RGBA") if os.path.exists(f) else None
+    emb, seg, orn = get("embout"), get("segment"), get("ornement")
+    if not (emb and seg):
+        return None
+    k = h / emb.height
+    bb = emb.getchannel("A").point(lambda v: 255 if v > 240 else 0).getbbox()
+    if bb:                                               # côté segment : bord franc
+        emb = emb.crop((0, 0, bb[2], emb.height))
+    emb = _reduire(emb, max(1, round(emb.width * k)), h, f"{prefixe}_embout")
+    seg = _reduire(seg, max(1, round(seg.width * h / seg.height)), h, f"{prefixe}_segment")
+    band = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    x, i = emb.width, 0
+    while x < w - emb.width:
+        band.alpha_composite(seg if i % 2 == 0 else seg.transpose(Image.FLIP_LEFT_RIGHT), (x, 0))
+        x, i = x + seg.width - 1, i + 1
+    band.alpha_composite(emb, (0, 0))
+    band.alpha_composite(emb.transpose(Image.FLIP_LEFT_RIGHT), (w - emb.width, 0))
+    if orn:
+        orn = _reduire(orn, max(1, round(orn.width * h / orn.height)), h, f"{prefixe}_ornement")
+        band.alpha_composite(orn, ((w - orn.width) // 2, 0))
+    return band
+
+
+def cmd_cadre_planche(planche, out, prefixe="haut"):
+    """planche du cadre sur fond uni (magenta conseillé) : en haut l'ornement central, en bas à gauche l'embout, en bas à droite
+    le segment répétable -> out/<prefixe>_ornement.png, _embout.png, _segment.png (fond retiré, à la taille du dessin)"""
+    arr = np.array(Image.open(planche).convert("RGBA"))
+    a, bg = _mask(arr)
+    boxes = sorted(_components(a, 2000), key=lambda b: -(b[2] - b[0]) * (b[3] - b[1]))[:3]
+    if len(boxes) < 3:
+        sys.exit(f"{planche} : {len(boxes)} dessin(s) trouvé(s), il en faut 3 (ornement, embout, segment) séparés par le fond")
+    haut = min(boxes, key=lambda b: b[1])
+    bas = sorted([b for b in boxes if b is not haut], key=lambda b: b[0])
+    rgba = arr.astype(float)
+    if bg is not None:                                   # retire la teinte du fond des bords (comme pour les pièces)
+        al = a[..., None]
+        rgba[..., :3] = np.where(al > 0.02, (rgba[..., :3] - (1 - al) * np.array(bg)) / np.maximum(al, 0.02), 0)
+    rgba[..., 3] = a * 255
+    img = Image.fromarray(np.clip(rgba, 0, 255).astype(np.uint8))
+    os.makedirs(out, exist_ok=True)
+    for nom, b in (("ornement", haut), ("embout", bas[0]), ("segment", bas[1])):
+        t = img.crop(b)
+        if nom == "segment":                             # bords francs : les segments se posent bout à bout sans liseré
+            bb = t.getchannel("A").point(lambda v: 255 if v > 240 else 0).getbbox()
+            t = t.crop(bb) if bb else t
+        t.save(os.path.join(out, f"{prefixe}_{nom}.png"))
+        print(f"{prefixe}_{nom}.png : {t.width} × {t.height} px" + ("  (192 px de haut au moins conseillés)" if t.height < 192 else ""))
+
+
+def cmd_assembler(src, out, sid, foncees_k=1.0, claires_k=1.0):
+    """src/cases/claire_*.png + foncee_*.png (≥ 256 px), src/embleme.png (facultatif, fond transparent ou uni),
+    src/cadre/haut_embout|segment|ornement.png (+ bas_*, sinon le haut retourné) -> dossier V3 complet dans out"""
+    cs = os.path.join(src, "cases")
+    claires = sorted(f for f in os.listdir(cs) if f.startswith("claire_"))
+    foncees = sorted(f for f in os.listdir(cs) if f.startswith("foncee_"))
+    if len(claires) < 4 or len(foncees) < 4:
+        sys.exit(f"il faut au moins 4 cases claires et 4 foncées dans {cs} ({len(claires)} / {len(foncees)})")
+    L = [_reduire(Image.open(os.path.join(cs, f)).convert("RGB"), SQ3, SQ3, f) for f in claires]
+    D = [_reduire(Image.open(os.path.join(cs, f)).convert("RGB"), SQ3, SQ3, f) for f in foncees]
+    from PIL import ImageEnhance
+    if foncees_k != 1.0:                                 # luminosité des cases foncées (contraste avec les pièces noires)
+        D = [ImageEnhance.Brightness(t).enhance(foncees_k) for t in D]
+    if claires_k != 1.0:
+        L = [ImageEnhance.Brightness(t).enhance(claires_k) for t in L]
+    os.makedirs(os.path.join(out, "plateau"), exist_ok=True)
+    board = Image.new("RGB", (B3, B3))
+    pose = {}
+    for row in range(8):
+        for col in range(8):
+            jeu = D if is_dark(col, row) else L
+            v, miroir = _variante(col, row, len(jeu))
+            t = jeu[v].transpose(Image.FLIP_LEFT_RIGHT) if miroir else jeu[v]
+            hg, bd = col in (0, 7), row in (0, 7)
+            if hg or bd:
+                # case du bord : la variante et l'orientation (rotation / miroir, dessin intact) qui dégagent les coins des
+                # coordonnées, sans reprendre le dessin d'une voisine en diagonale déjà posée
+                voisins = {pose.get((col - 1, row - 1)), pose.get((col + 1, row - 1))}
+                cands = [(_calme(c, hg, bd), i, c) for i, base in enumerate(jeu) if i not in voisins or len(jeu) <= 2
+                         for c in [base if o is None else base.transpose(o) for o in ORIENTS]]
+                _, v, t = min(cands, key=lambda x: x[0])
+            pose[(col, row)] = v
+            board.paste(t, (col * SQ3, row * SQ3))
+    board.save(os.path.join(out, "plateau", "plateau_2048.png"))
+    arr = np.array(board)
+    lm = tuple(np.mean([arr[r * SQ3:(r + 1) * SQ3, c * SQ3:(c + 1) * SQ3].reshape(-1, 3).mean(0) for r in range(8) for c in range(8) if not is_dark(c, r)], 0))
+    dm = tuple(np.mean([arr[r * SQ3:(r + 1) * SQ3, c * SQ3:(c + 1) * SQ3].reshape(-1, 3).mean(0) for r in range(8) for c in range(8) if is_dark(c, r)], 0))
+    fe = os.path.join(src, "embleme.png")
+    if os.path.exists(fe):
+        e = Image.open(fe).convert("RGBA")
+        a, _ = _mask(np.array(e))
+        e.putalpha(Image.fromarray((a * 255).astype(np.uint8)))
+        e = e.crop(e.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox())
+        k = min(960 / e.width, 960 / e.height, 1.0)                 # jamais agrandi : un petit emblème reste petit
+        if max(e.size) * k < 640:
+            sys.exit(f"embleme.png : dessin de {e.width} × {e.height} px, trop petit (640 px au moins sur le grand côté)")
+        e = e.resize((round(e.width * k), round(e.height * k)), Image.LANCZOS)
+        em = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+        em.alpha_composite(e, ((1024 - e.width) // 2, (1024 - e.height) // 2))
+        em.save(os.path.join(out, "plateau", "embleme_1024.png"))
+    cd = os.path.join(src, "cadre")
+    if os.path.isdir(cd):
+        os.makedirs(os.path.join(out, "mobile"), exist_ok=True)
+        haut = _bande(cd, "haut", 2048, 96)
+        bas = _bande(cd, "bas", 2048, 96) or (haut.transpose(Image.FLIP_TOP_BOTTOM) if haut else None)
+        if haut:
+            haut.save(os.path.join(out, "mobile", "bande_haut.png"))
+            bas.save(os.path.join(out, "mobile", "bande_bas.png"))
+    l, dk = _hex(lm), _hex(dm)
+    s = {**SKIN3, "id": sid, "nom": sid, "case_claire": l, "case_foncee": dk, "coord_sur_claire": dk, "coord_sur_foncee": l, "coord_cadre_pc": l}
+    old = os.path.join(out, "skin.json")
+    if os.path.exists(old):
+        s = {**s, **{k: v for k, v in json.load(open(old, encoding="utf-8")).items() if k in ("nom", "embleme_opacite", "surbrillances")}}
+    json.dump(s, open(old, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print(f"plateau assemblé dans {out} (cases {l} / {dk})")
+    return cmd_verifier3(out)
+
+
 def cmd_brief3(out):
     root = "ENOS-plateaux-V3"
     files = {}
@@ -952,7 +1130,8 @@ def cmd_brief3(out):
     add_img("gabarits_v3/1_plateau_2048x2048.png", gabarit3_plateau())
     add_img("gabarits_v3/2_cadre_mobile_2112x2240.png", gabarit3_cadre("mobile"))
     add_img("gabarits_v3/3_cadre_pc_2560x2304.png", gabarit3_cadre("pc"))
-    files["CAHIER_PLATEAUX_V3.md"] = open(os.path.join(HERE, "skin_brief", "CAHIER_PLATEAUX_V3.md"), "rb").read()
+    for n in ("CAHIER_PLATEAUX_V3.md", "COMMANDE_DESSINS_V3_1.md"):
+        files[n] = open(os.path.join(HERE, "skin_brief", n), "rb").read()
     for sid in CORPS:
         l, dk = PALETTE3[sid]
         m = {**SKIN3, "id": sid, "nom": {"carmin": "E.N.O.S. Carmin", "glorius": "GLORIUS", "glacier": "ETO Glacier", "signature": "Signature"}[sid],
@@ -1039,6 +1218,13 @@ def main(a):
         return cmd_verifier3(a[1])
     if len(a) >= 2 and a[0] == "apercu3":
         return cmd_apercu3(a[1], a[a.index("--pieces") + 1] if "--pieces" in a else None)
+    if len(a) >= 3 and a[0] == "cases":
+        return cmd_cases(a[1], a[2], a[a.index("--grille") + 1] if "--grille" in a else "4x2")
+    if len(a) >= 3 and a[0] == "cadre":
+        return cmd_cadre_planche(a[1], a[2], "bas" if "--bas" in a else "haut")
+    if len(a) >= 4 and a[0] == "assembler":
+        return cmd_assembler(a[1], a[2], a[3], float(a[a.index("--foncees") + 1]) if "--foncees" in a else 1.0,
+                             float(a[a.index("--claires") + 1]) if "--claires" in a else 1.0)
     if len(a) >= 2 and a[0] == "factice3":
         return factice3(a[1], a[2] if len(a) > 2 else "carmin")
     if len(a) >= 2 and a[0] == "apercu":

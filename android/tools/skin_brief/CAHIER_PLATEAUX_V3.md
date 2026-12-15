@@ -332,6 +332,10 @@ dessinée, dans le ton de la case (voir le § 2, « Dessin des cases »).
 
 ## 9. Livraison et contrôle
 
+**Voie conseillée depuis la V3.1 : `COMMANDE_DESSINS_V3_1.md`.** ChatGPT dessine les cases (atlas 4 × 2), l'emblème et
+les morceaux du cadre (ornement, embout, segment) ; Claude assemble le plateau exact et les bandes avec `skin_kit.py`
+(`cases`, `cadre`, `assembler`). La livraison d'un dossier complet (ci-dessous) reste possible.
+
 1. Un dossier par skin, structure du § 6, zippé ensemble.
 2. Contrôle : `python skin_kit.py verifier3 carmin/` (vérifie toutes les cotes, la grille, la parité des cases,
    la netteté des bords, les zones calmes, les contrastes avec les pièces, les surbrillances, l'emblème, les
