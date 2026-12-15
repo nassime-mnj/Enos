@@ -83,8 +83,11 @@ class Matrix(Base):
             self.assertTrue(R.allowed("dev", p)[0], p)
 
     def test_friends_have_everything_but_admin_and_terna(self):
-        """Friends = amis de confiance : toutes les capacités SAUF l'administratif (Notes de frais, API Control Panel) et Terna (capacité « terna »)."""
-        self.assertEqual(set(R.FRIENDS_CAPS), set(R.ALL_CAPS) - {"receipts", "apimon", "terna"})
+        """Friends = amis de confiance : toutes les capacités SAUF l'administratif (Notes de frais, API Control Panel, Entrepôt GitHub) et Terna (capacité « terna »)."""
+        self.assertEqual(set(R.FRIENDS_CAPS), set(R.ALL_CAPS) - {"receipts", "apimon", "terna", "ghbox"})
+        for role in ("dev", "friends"):                                   # Entrepôt GitHub : CEO seulement
+            self.assertFalse(R.allowed(role, "/api/ghbox/repos")[0], role)
+        self.assertTrue(R.allowed("ceo", "/api/ghbox/repos")[0])
         for p in ("/api/depot/state", "/api/depot/git/push", "/api/dev/run", "/api/dev/script", "/ws/depot-term"):
             self.assertEqual(R.capability_for(p), "depot", p)
             self.assertTrue(R.allowed("friends", p)[0], p)

@@ -190,6 +190,7 @@ pre#ascii.is-speaking{animation:speak-glow .7s ease-in-out infinite alternate}
 <link rel="stylesheet" href="/static/cleaner.css">
 <link rel="stylesheet" href="/static/organizer.css">
 <link rel="stylesheet" href="/static/apimon.css">
+<link rel="stylesheet" href="/static/ghbox.css">
 <link rel="stylesheet" href="/static/audio.css">
 <link rel="stylesheet" href="/static/env.css">
 <link rel="stylesheet" href="/static/sync.css">
@@ -276,6 +277,7 @@ pre#ascii.is-speaking{animation:speak-glow .7s ease-in-out infinite alternate}
       <button class="btn local-only dev-ok" id="b-se">13. SÉCURITÉ<small>Clé d'appairage · chemins autorisés · alertes</small></button>
       <button class="btn prem dev-ok" id="b-au">9. LABORATOIRE AUDIO<small>Vidéo → WAV · découpage intelligent des SFX · éditeur d'onde</small></button>
       <button class="btn local-only dev-ok" id="b-yt">16. YOUTUBE UPLOADER<small>Titre · visibilité · envoi direct sur votre chaîne (API v3)</small></button>
+      <button class="btn local-only ceo-only" id="b-gh">ENTREPÔT GITHUB<small>Tout GitHub comme une box : dépôts, fichiers, activité, copie locale<span class="bdg" id="gh-badge"></span></small></button>
       <button class="btn local-only ceo-only" id="b-api">18. API CONTROL PANEL<small>Quotas · consommation · dates de reset (ElevenLabs, Groq…)</small></button>
       <button class="btn local-only dev-ok" id="b-sys">20. SYSTÈME<small>Profils de performance · Turbo Boost · capteurs CPU / GPU / RAM</small></button>
       <button class="btn local-only dev-ok" id="b-dc">17. DEEP SYSTEM CLEANER<small>Scan du disque · gros fichiers · niveau de risque · suppression</small></button>
@@ -545,6 +547,14 @@ pre#ascii.is-speaking{animation:speak-glow .7s ease-in-out infinite alternate}
 <section id="ap" class="local-only" role="dialog" aria-label="API Control Panel" hidden>
   <div class="ap-top"><h2>API CONTROL PANEL<small>Consommation de vos clés API · dates de reset · état des services</small></h2><span id="ap-upd"></span><button class="btn" id="ap-refresh">⟳ ACTUALISER</button><button class="btn" id="ap-close">✕ FERMER</button></div>
   <div class="ap-body"><div id="ap-cards"><div class="ap-empty">Chargement des quotas…</div></div><div class="ap-foot">Vos clés ne quittent jamais ce PC et ne sont jamais affichées. Estimations locales : plafonds réglables dans nasko_config.json (groq_daily_token_limit, openai_monthly_token_limit…).</div></div>
+</section>
+<section id="gh" class="local-only ceo-only" role="dialog" aria-label="Entrepôt GitHub" hidden>
+  <div class="gh-top"><h2>ENTREPÔT GITHUB<small>Tout ce qui se passe sur GitHub, rangé comme une box · lecture seule</small></h2>
+    <span class="gh-me" id="gh-me"></span><button class="gh-b" id="gh-refresh">⟳ ACTUALISER</button><button class="gh-b" id="gh-logout" hidden>DÉCONNECTER</button><button class="gh-b" id="gh-close">✕ FERMER</button></div>
+  <nav class="gh-tabs" id="gh-tabs" hidden><button data-t="repos" class="on">📦 DÉPÔTS</button><button data-t="feed">⚡ ACTIVITÉ<span class="gh-dot" id="gh-fdot"></span></button></nav>
+  <div class="gh-main" id="gh-main"></div>
+  <div class="gh-sync" id="gh-syncbar" hidden><button class="gh-b pri sm" id="gh-syncall">⟳ SYNCHRONISER TOUT</button><div class="gh-bar"><i id="gh-sbar"></i></div><span id="gh-stxt"></span>
+    <label title="Toutes les 30 minutes tant qu'E.N.O.S. tourne"><input type="checkbox" id="gh-auto"> Synchro auto</label><button class="gh-b sm" id="gh-openroot">📁 OUVRIR LE DOSSIER</button></div>
 </section>
 <section id="dc" class="local-only" role="dialog" aria-label="Deep System Cleaner" hidden>
   <div class="dc-top"><h2>DEEP SYSTEM CLEANER<small>Analyse du disque · gros fichiers · niveaux de risque · suppression guidée</small></h2><button class="btn sm" id="dc-close">✕ FERMER</button></div>
@@ -921,6 +931,7 @@ pre#ascii.is-speaking{animation:speak-glow .7s ease-in-out infinite alternate}
 <script src="/static/cleaner.js"></script>
 <script src="/static/organizer.js"></script>
 <script src="/static/apimon.js"></script>
+<script src="/static/ghbox.js"></script>
 <script src="/static/sysdash.js"></script>
 <script src="/static/sysdiag.js"></script>
 <script src="/static/search.js"></script>

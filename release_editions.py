@@ -19,12 +19,13 @@ EDITIONS = ("friends", "dev", "ceo")
 CHANNEL = {"friends": "stable", "dev": "dev", "ceo": "ceo"}
 EXCLUDED_CAPS = {
     "ceo": set(),
-    "dev": {"receipts", "apimon"},
-    "friends": {"receipts", "apimon", "terna"},          # amis de confiance : tout sauf l'administratif et Terna (souhait du propriétaire)
+    "dev": {"receipts", "apimon", "ghbox"},
+    "friends": {"receipts", "apimon", "terna", "ghbox"},          # amis de confiance : tout sauf l'administratif et Terna (souhait du propriétaire)
 }
 PY_MODULES = {                                    # modules Python propres à une capacité (remplacés par une coquille dans les éditions qui l'excluent)
     "receipts": ["nasko_receipts"],
     "apimon": ["nasko_apimon"],
+    "ghbox": ["nasko_ghbox"],
     "terna": ["nasko_env", "nasko_git", "nasko_godotsync", "nasko_godotdiag"],
     "devtools": ["nasko_anim", "nasko_audio"],
     "depot": ["nasko_wsl", "nasko_devmanager", "nasko_depot", "nasko_depot_git", "nasko_depot_study", "nasko_depot_forge", "nasko_depot_term"],   # Dépôt Intranet + Dev Manager : donnés aussi à Friends

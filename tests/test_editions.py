@@ -75,7 +75,8 @@ class Isolation(unittest.TestCase):
         for mod in E.PY_MODULES["terna"]:                                                                # Terna reste exclu
             self.assertIn(E.MARK, open(os.path.join(s, mod + ".py"), encoding="utf-8").read(), mod)
         self.assertNotIn("depot", E.EXCLUDED_CAPS["friends"])
-        self.assertEqual(E.EXCLUDED_CAPS["friends"], {"receipts", "apimon", "terna"})
+        self.assertEqual(E.EXCLUDED_CAPS["friends"], {"receipts", "apimon", "terna", "ghbox"})      # Entrepôt GitHub : CEO seulement
+        self.assertIn(E.MARK, open(os.path.join(s, "nasko_ghbox.py"), encoding="utf-8").read())    # coquille dans l'édition Friends
 
     def test_owner_home_is_neutralised_outside_the_ceo_edition(self):
         for ed in ("friends", "dev"):
