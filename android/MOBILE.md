@@ -1181,6 +1181,15 @@ Version PC (aucun changement de l'application mobile).
 - Tests : `android/tests/t_ost.py` (sections, décodage des 8 pistes, calme → climax → retombée, atténuation, arrêt en sortie, réglage coupé, priorité des thèmes, arène OST), `t_chess_tools.py` (lumière sous les pièces, aucun blanc, tremblement), `t_arena.py`.
 - Musique à usage personnel : à remplacer avant toute diffusion publique.
 
+## 1.170 — Retour à l'ancien style ; kit des skins de pièces et de plateaux
+
+- **Prototype « sérigraphie » retiré** (1.169) : le propriétaire préfère l'ancien style. `js/ui2.js`, `css/ui2.css`, la police Anton, les illustrations `img/art/` et le réglage « Nouveau design » sont supprimés ; `index.html`, `js/hub.js` et `js/settings.js` reviennent à leur état de la 1.168. Tout reste dans l'historique git (commit e927c8a) si on veut en reprendre une partie.
+- **Kit des skins** `android/tools/skin_kit.py` (+ textes `android/tools/skin_brief/`) : objectif, créer l'identité d'E.N.O.S. aux échecs (pièces plates ORIGINALES, même taille que le jeu actuel) puis d'autres skins.
+  - `brief SORTIE.zip` : dossier à transmettre (cahier des charges en français, prompts ChatGPT, gabarits des tailles / de la planche / du plateau avec surbrillances, `skin_modele.json`, exemple factice, l'outil lui-même).
+  - `decouper PLANCHE.png DOSSIER --couleur w|b [--pieces kqrbnp|egms]` : planche de 6 pièces sur fond magenta (ou transparent) -> 6 PNG 512 × 512 transparents, chaque pièce remise à la hauteur et sur la ligne de base de référence (mesurées sur `img/chess/*.png` : roi 87,5 %, dame 85 %, fou 81 %, cavalier 79,5 %, tour 74 %, pion 66 % ; base à 95,7 %), bords sans liseré rose.
+  - `verifier DOSSIER` (noms, carré, transparence, hauteurs, ligne de base, paires blanc / noir, couleurs et contrastes de `skin.json`) et `apercu DOSSIER` (position de départ, dernier coup, sélection, cibles).
+  - Règles du cahier des charges : dessin original (style plat comparable aux grands sites, sans copier ni décalquer), pas de croix sur le roi, pas de texte, lisible à 40 px. Intégration dans l'application (choix du skin, `img/skins/<id>/`) à faire quand les premiers jeux reviennent.
+
 ## 1.169 — Prototype du nouveau design « sérigraphie » (accueil, Modules, pages de catégorie)
 
 - **Réglages › Profil › Nouveau design (prototype)** (réglage `ui.v2`, coupé par défaut ; l'application redémarre) : direction voulue après l'audit « est-ce que ça fait IA ? ». Trois encres seulement (papier noir `#0C0B0A`, crème `#EDE6DA`, rouge E.N.O.S. `#E0102F` rare), titres en **Anton** (police libre OFL, `fonts/anton.woff2`), **aucun halo, aucun dégradé décoratif, aucune lueur** : surfaces plates, filets fins, hiérarchie par la taille et le vide.

@@ -87,32 +87,7 @@
   const tile = (r, i, big) => `<button class="hub-tile${big ? " big" : ""} k-${r.kind}${r.off ? " k-off" : ""}${r.cc ? " cc" : ""}" data-id="${esc(r.id)}" style="--i:${i}"><span class="hub-ic">${r.icon}</span><b>${esc(r.name)}</b>${r.kind === "locked" ? '<i class="hub-lk"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></i>' : r.kind === "pc" ? '<i class="hub-pcb">PC</i>' : ""}</button>`;
 
   // ------------------------------------------------------------------ rendu
-  const V2 = () => !!(E.ui2 && E.ui2.on());
-  // NOUVEAU DESIGN (E.ui2) : trois grandes affiches (Échecs, Jeux, Clip Edit) puis une liste sobre ; une phrase par catégorie, pas de compteur
-  function renderRootV2() {
-    const rec = recents().map((id) => ({ id, m: meta(id) })).filter((x) => x.m).slice(0, 5), A = E.ui2.ART, P = E.ui2.PITCH;
-    const big = ["echecs", "jeux", "clipedit"], cats = CATS.filter((c) => big.includes(c.id)), rest = CATS.filter((c) => !big.includes(c.id));
-    root.innerHTML = `<div class="hub-top u2-top"><h2 class="u2-title">Modules</h2>
-        <label class="u2-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="hub-q" type="search" placeholder="Chercher un module" autocomplete="off" enterkeyhint="search"><button type="button" class="hub-x" id="hub-qx" hidden aria-label="Effacer">✕</button></label></div>
-      <div class="hub-main">
-        ${rec.length ? `<div class="hub-rec u2-rec"><span>Récents</span><div class="hub-recs">${rec.map((x) => `<button class="u2-chip" data-id="${esc(x.id)}">${esc(x.m.n)}</button>`).join("")}</div></div>` : ""}
-        <div class="hub-cats u2-cats">
-          ${cats.map((c, i) => `<button class="u2-cat u2-poster" data-c="${c.id}" style="--i:${i};--art:url('${A[c.id]}')"><b>${esc(c.t)}</b><small>${esc(P[c.id] || "")}</small></button>`).join("")}
-          <div class="u2-list">${rest.map((c, i) => `<button class="u2-cat u2-row" data-c="${c.id}" style="--i:${i + 3}">${A[c.id] ? `<i class="u2-th" style="--art:url('${A[c.id]}')"></i>` : `<i class="u2-th u2-ic">${HI(CAT_IC[c.id] || "grid")}</i>`}<span><b>${esc(c.t)}</b><small>${esc(P[c.id] || "")}</small></span><em aria-hidden="true">→</em></button>`).join("")}</div>
-        </div>
-        <div class="hub-res" id="hub-res" hidden></div>
-      </div>
-      <div class="hub-page" id="hub-page" hidden></div>`;
-  }
-  const tileV2 = (r) => `<button class="u2-tile k-${r.kind}${r.off ? " k-off" : ""}" data-id="${esc(r.id)}"><span class="u2-ti">${r.icon}</span><b>${esc(r.name)}</b>${r.kind === "locked" ? '<i class="u2-tag">Pro</i>' : r.kind === "pc" ? '<i class="u2-tag">PC</i>' : ""}</button>`;
-  function renderPageV2(c) {
-    const A = E.ui2.ART, P = E.ui2.PITCH;
-    const secs = c.sections.map((s) => { const items = s.items.map(resolve).filter(Boolean); if (!items.length) return ""; return `<section class="u2-sec"><h4>${esc(s.n)}</h4><div class="u2-grid">${items.map(tileV2).join("")}</div></section>`; }).join("");
-    $("#hub-page").innerHTML = `<header class="hub-ph u2-ph"><button class="hub-back" id="hub-back" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="hub-pi" hidden></span></header>
-      <div class="u2-banner${A[c.id] ? "" : " plain"}" style="${A[c.id] ? `--art:url('${A[c.id]}')` : ""}"><h2>${esc(c.t)}</h2><p>${esc(P[c.id] || "")}</p></div><div class="hub-body u2-body">${secs}</div>`;
-  }
   function renderRoot() {
-    if (V2()) return renderRootV2();
     const rec = recents().map((id) => ({ id, m: meta(id) })).filter((x) => x.m).slice(0, 5);
     root.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="hubg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9aa3c4"/></linearGradient></defs></svg><div class="hub-top"><div class="hub-brand">MODULES</div>
         <label class="hub-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="hub-q" type="search" placeholder="Rechercher" autocomplete="off" enterkeyhint="search"><button type="button" class="hub-x" id="hub-qx" hidden aria-label="Effacer">✕</button></label></div>
@@ -124,7 +99,6 @@
       <div class="hub-page" id="hub-page" hidden></div>`;
   }
   function renderPage(c) {
-    if (V2() && c.id !== "echecs") return renderPageV2(c);                                    // la page Échecs garde sa scène 3D pour l'instant
     let n = 0;
     const chess = c.id === "echecs";
     const secs = c.sections.map((s) => {
@@ -228,18 +202,17 @@
     const c = CATS.find((x) => x.id === cid); if (!c || busy) return; busy = true; cur = cid; remember_cat(cid);
     renderPage(c); const page = $("#hub-page"), main = root.querySelector(".hub-main"), top = root.querySelector(".hub-top"), btn = root.querySelector(`.hub-cat[data-c="${cid}"] .hub-ci`);
     E.vibrate && E.vibrate(8); root.classList.add("in-cat");
-    page.hidden = false; page.classList.remove("out"); page.classList.add("in"); const pi = page.querySelector(".hub-pi"); if (pi) pi.style.visibility = "hidden";
+    page.hidden = false; page.classList.remove("out"); page.classList.add("in"); const pi = page.querySelector(".hub-pi"); pi.style.visibility = "hidden";
     main.classList.add("away"); top.classList.add("away");
-    if (btn) btn.style.visibility = "hidden";                                                  // la seule icône visible est celle qui voyage (plus de doublon)
-    if (btn && pi) await flyIcon(btn, pi, 460); else await new Promise((r) => setTimeout(r, reduced() ? 0 : 300));   // nouveau design : simple fondu
-    if (pi) pi.style.visibility = ""; if (btn) btn.style.visibility = ""; page.classList.remove("in"); page.classList.add("settled"); main.hidden = true; top.hidden = true; busy = false; window.scrollTo && 0;
+    btn.style.visibility = "hidden";                                                           // la seule icône visible est celle qui voyage (plus de doublon)
+    await flyIcon(btn, pi, 460); pi.style.visibility = ""; btn.style.visibility = ""; page.classList.remove("in"); page.classList.add("settled"); main.hidden = true; top.hidden = true; busy = false; window.scrollTo && 0;
   };
   const remember_cat = (cid) => E.settings.set("hub.cat", cid);
   H.closeCat = async () => {
     if (busy || !cur) return; busy = true; const cid = cur; const page = $("#hub-page"), main = root.querySelector(".hub-main"), top = root.querySelector(".hub-top"), pi = page.querySelector(".hub-pi");
     E.vibrate && E.vibrate(6); page.classList.remove("settled"); main.hidden = false; top.hidden = false; main.classList.add("away"); top.classList.add("away"); void main.offsetWidth;
-    const btn = root.querySelector(`.hub-cat[data-c="${cid}"] .hub-ci`); page.classList.add("out"); if (pi) pi.style.visibility = "hidden"; main.classList.remove("away"); top.classList.remove("away"); if (btn) btn.style.visibility = "hidden";
-    const fly = btn && pi ? flyIcon(pi, btn, 420) : Promise.resolve(); await Promise.all([fly, new Promise((r) => setTimeout(r, reduced() ? 0 : 300))]); if (btn) btn.style.visibility = "";
+    const btn = root.querySelector(`.hub-cat[data-c="${cid}"] .hub-ci`); page.classList.add("out"); pi.style.visibility = "hidden"; main.classList.remove("away"); top.classList.remove("away"); if (btn) btn.style.visibility = "hidden";
+    const fly = flyIcon(pi, btn, 420); await Promise.all([fly, new Promise((r) => setTimeout(r, reduced() ? 0 : 300))]); if (btn) btn.style.visibility = "";
     page.hidden = true; page.classList.remove("out"); root.classList.remove("in-cat"); cur = null; busy = false; refreshRecents();
   };
   function zoomInto(el, then) {                                                                 // la tuile s'agrandit en plein écran puis laisse place au module
@@ -273,9 +246,9 @@
   H.init = (a, host) => {
     api = a; root = document.createElement("div"); root.className = "hub"; host.innerHTML = ""; host.appendChild(root); renderRoot();
     root.addEventListener("click", (e) => {
-      const cat = e.target.closest(".hub-cat, .u2-cat"); if (cat) return H.openCat(cat.dataset.c);
+      const cat = e.target.closest(".hub-cat"); if (cat) return H.openCat(cat.dataset.c);
       if (e.target.closest("#hub-back")) return H.closeCat();
-      const t = e.target.closest(".hub-tile, .hub-chip, .u2-tile, .u2-chip"); if (t) return launch(t.dataset.id, t);
+      const t = e.target.closest(".hub-tile, .hub-chip"); if (t) return launch(t.dataset.id, t);
       const foe = e.target.closest(".mq-b"); if (foe) { remember("defis"); api.open("defis"); return deep("defis", (el) => el._api && el._api.setup(foe.dataset.bot)); }
       if (e.target.closest("#hub-qx")) { const i = $("#hub-q"); i.value = ""; $("#hub-qx").hidden = true; renderResults(""); i.focus(); }
     });

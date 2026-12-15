@@ -26,8 +26,6 @@
       <div class="sec-t">Profil</div>
       <div class="f"><label for="st-name">Ton prénom</label><div class="r"><input id="st-name" type="text" value="${esc(E.settings.get("name", "Nassime"))}" maxlength="30"></div></div>
 
-      <div class="f"><label for="st-ui2">Nouveau design (prototype : accueil et modules)</label><div class="r"><input id="st-ui2" type="checkbox" ${E.ui2 && E.ui2.on() ? "checked" : ""}></div>
-        <small>Papier noir, encre crème, illustrations imprimées. L'application redémarre pour l'appliquer.</small></div>
       <div class="f"><label for="st-anim">Animations de transition entre les pages</label><div class="r"><input id="st-anim" type="checkbox" ${E.settings.get("anim", true) ? "checked" : ""}></div></div>
 
       <div class="sec-t">Compagnon des parties · bilan et gaffes</div>
@@ -91,7 +89,6 @@
     const g = (id) => ($("#" + id) ? $("#" + id).value.trim() : "");
     E.settings.set("name", g("st-name") || "Nassime");
     if ($("#st-anim")) { E.settings.set("anim", $("#st-anim").checked); U.applyAnim(); }
-    if ($("#st-ui2") && E.ui2 && $("#st-ui2").checked !== E.ui2.on()) setTimeout(() => E.ui2.set($("#st-ui2").checked), 900);   // nouveau design : rechargement
     if (g("st-model")) E.settings.set("model", g("st-model"));
     if ($("#st-rv-voice")) { E.settings.set("review.voice", $("#st-rv-voice").value); E.settings.set("review.roast", $("#st-rv-roast").checked); E.settings.set("review.peek", $("#st-rv-peek").checked); }
     if ($("#st-host")) { E.settings.set("chess.host", $("#st-host").value); E.settings.set("eto.skin", $("#st-eto-skin").value); E.settings.set("eto.hostTheme", $("#st-eto-host-theme").checked); }
