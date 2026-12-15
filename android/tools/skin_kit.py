@@ -10,6 +10,12 @@
   python skin_kit.py integrer DOSSIER ID          vérifie puis copie le skin dans l'application (img/skins/ID/*.webp, 256 px) ;
                                                   ajouter ensuite sa ligne (nom, couleurs) dans LIST de js/skins.js
 
+Plateaux V3 (cahier : skin_brief/CAHIER_PLATEAUX_V3.md) :
+  python skin_kit.py brief3 SORTIE.zip            cahier, gabarits aux cotes exactes, skin.json modèles, pièces actuelles
+  python skin_kit.py verifier3 DOSSIER            contrôle un plateau V3 (cotes, grille, parité, zones calmes, contrastes, cadres)
+  python skin_kit.py apercu3 DOSSIER [--pieces D] assemblages mobile et PC (DOSSIER/apercu/mobile.png, pc.png)
+  python skin_kit.py factice3 DOSSIER [ID]        jeu V3 factice valide (test de l'outil)
+
 Un skin = un dossier : wk.png … bp.png (12 pièces obligatoires, PNG carré transparent, 512 px conseillé),
 we/wg/wm/ws + be/bg/bm/bs (pièces spéciales des Variantes, facultatives) et skin.json (couleurs du plateau).
 Les tailles de référence sont celles du jeu actuel de l'application (mesurées sur img/chess/*.png) : un nouveau skin
@@ -425,6 +431,545 @@ def placeholder_set(d):
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+# ------------------------------------------------------------------ plateaux V3 (voir skin_brief/CAHIER_PLATEAUX_V3.md)
+SQ3, B3 = 256, 2048
+# pièce du cadre -> (largeur, hauteur, x, y) dans l'assemblage ; plateau posé en "plateau"
+CADRE = {
+    "mobile": {"taille": (2112, 2240), "plateau": (32, 96), "parts": {
+        "bande_haut": (2048, 96, 32, 0), "bande_bas": (2048, 96, 32, 2144),
+        "bande_gauche": (32, 2048, 0, 96), "bande_droite": (32, 2048, 2080, 96),
+        "coin_hg": (32, 96, 0, 0), "coin_hd": (32, 96, 2080, 0), "coin_bg": (32, 96, 0, 2144), "coin_bd": (32, 96, 2080, 2144)},
+        "orn": {"ornement_haut": (512, 96, 800, 0), "ornement_bas": (512, 96, 800, 2144)}},
+    "pc": {"taille": (2560, 2304), "plateau": (256, 128), "parts": {
+        "bande_haut": (2048, 128, 256, 0), "bande_bas": (2048, 128, 256, 2176),
+        "bande_gauche": (256, 2048, 0, 128), "bande_droite": (256, 2048, 2304, 128),
+        "coin_hg": (256, 128, 0, 0), "coin_hd": (256, 128, 2304, 0), "coin_bg": (256, 128, 0, 2176), "coin_bd": (256, 128, 2304, 2176)},
+        "orn": {"ornement_haut": (768, 128, 896, 0), "ornement_bas": (768, 128, 896, 2176),
+                "ornement_gauche": (256, 768, 0, 768), "ornement_droite": (256, 768, 2304, 768)}},
+}
+COULOIR_PC = 72          # couloir des coordonnées contre le plateau (configuration PC)
+CALME = 88               # zone calme des coordonnées dans les cases du bord
+# corps des pièces intégrées (médiane mesurée sur la dame 512 px) : le plateau s'adapte à elles
+CORPS = {"carmin": ("#EFDFC9", "#343333"), "glorius": ("#F2C041", "#443018"),
+         "glacier": ("#BDE9F7", "#175A7E"), "signature": ("#EFD7B6", "#3E3A39")}
+# teintes moyennes de cases proposées (contrastes du cahier tenus avec une marge)
+PALETTE3 = {"carmin": ("#E9DFCE", "#903448"), "glorius": ("#E4D2AB", "#655240"),
+            "glacier": ("#CDE3E7", "#18344A"), "signature": ("#E6CDAA", "#936B51")}
+SURB3 = {"dernier_coup": "rgba(255,205,70,.30)", "arrivee": "rgba(255,205,70,.50)", "selection": "rgba(239,23,72,.50)",
+         "indice": "rgba(26,207,214,.50)", "cible_sur_claire": "rgba(20,10,14,.34)", "cible_sur_foncee": "rgba(255,255,255,.30)"}
+SKIN3 = {"version": 3, "id": "", "nom": "", "case_claire": "#E9DFCE", "case_foncee": "#903448",
+         "coord_sur_claire": "#903448", "coord_sur_foncee": "#E9DFCE", "coord_cadre_pc": "#E9DFCE",
+         "embleme_opacite": 0.16, "surbrillances": dict(SURB3)}
+
+
+def lab(rgb):
+    """sRGB (…, 3) 0-255 -> CIELAB D65 (…, 3)"""
+    c = np.asarray(rgb, dtype=float)[..., :3] / 255
+    c = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    M = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
+    xyz = c @ M.T / np.array([0.95047, 1.0, 1.08883])
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def is_dark(col, row):
+    """case foncée ? col 0 = a, row 0 = rangée du HAUT de l'image (8) ; a1 foncée"""
+    return (col + 7 - row) % 2 == 0
+
+
+def blend(base, rgba):
+    a = rgba[3] / 255
+    return tuple(base[i] * (1 - a) + rgba[i] * a for i in range(3))
+
+
+def _hex(rgb):
+    return "#%02X%02X%02X" % tuple(int(round(v)) for v in rgb[:3])
+
+
+def cmd_verifier3(d):
+    bad, warn, info = [], [], []
+    sid = os.path.basename(os.path.normpath(d))
+    s = dict(SKIN3)
+    sj = os.path.join(d, "skin.json")
+    if not os.path.exists(sj):
+        bad.append("manque skin.json")
+    else:
+        try:
+            s.update(json.load(open(sj, encoding="utf-8")))
+            s["surbrillances"] = {**SURB3, **(s.get("surbrillances") or {})}
+        except Exception as e:
+            bad.append(f"skin.json invalide : {e}")
+    if s.get("version") != 3:
+        bad.append("skin.json : \"version\": 3 attendu")
+    sid = s.get("id") or sid
+    for k in ("case_claire", "case_foncee", "coord_sur_claire", "coord_sur_foncee", "coord_cadre_pc"):
+        if not hex_rgb(s.get(k)):
+            bad.append(f"skin.json : {k} doit être une couleur #RRGGBB")
+    for k, v in s["surbrillances"].items():
+        if not rgba_css(v):
+            bad.append(f"skin.json : surbrillances.{k} illisible ({v!r})")
+    op = s.get("embleme_opacite")
+    if not isinstance(op, (int, float)) or not 0.08 <= op <= 0.22:
+        bad.append(f"skin.json : embleme_opacite entre 0,08 et 0,22 (lu : {op!r})")
+        op = 0.16
+    attendus = {"skin.json", "plateau/plateau_2048.png", "plateau/embleme_1024.png"}
+    for conf, C in CADRE.items():
+        attendus |= {f"{conf}/{n}.png" for n in list(C["parts"]) + list(C["orn"])}
+    for root, _, fs in os.walk(d):
+        for f in fs:
+            rel = os.path.relpath(os.path.join(root, f), d).replace(os.sep, "/")
+            if rel not in attendus and not rel.startswith(("sources/", "apercu/", "plateau/sources/")):
+                warn.append(f"fichier inattendu : {rel} (nom ou dossier ?)")
+            elif rel != rel.lower() or not re.fullmatch(r"[a-z0-9_./-]+", rel.lower()):
+                bad.append(f"nom non conforme (minuscules ASCII) : {rel}")
+
+    # ---- plateau
+    means = {}
+    fp = os.path.join(d, "plateau", "plateau_2048.png")
+    board = None
+    if not os.path.exists(fp):
+        bad.append("manque plateau/plateau_2048.png")
+    else:
+        im = Image.open(fp)
+        if im.size != (B3, B3):
+            bad.append(f"plateau : {im.size[0]} × {im.size[1]} px, attendu 2048 × 2048")
+        elif im.mode == "RGBA" and np.array(im.getchannel("A")).min() < 255:
+            bad.append("plateau : doit être opaque (pixels transparents trouvés)")
+        if im.size == (B3, B3):
+            board = np.array(im.convert("RGB"))
+            Lb = lab(board)[..., 0]
+            light, dark, std_bad, p99_bad, flat = [], [], [], [], 0
+            for row in range(8):
+                for col in range(8):
+                    blk = Lb[row * SQ3:(row + 1) * SQ3, col * SQ3:(col + 1) * SQ3]
+                    m = blk.mean()
+                    means[(col, row)] = board[row * SQ3:(row + 1) * SQ3, col * SQ3:(col + 1) * SQ3].reshape(-1, 3).mean(0)
+                    (dark if is_dark(col, row) else light).append(m)
+                    nm = "abcdefgh"[col] + str(8 - row)
+                    if blk.std() > 6:
+                        std_bad.append(f"{nm} ({blk.std():.1f})")
+                    if np.percentile(np.abs(blk - m), 99) > 14:
+                        p99_bad.append(nm)
+                    if blk.std() < 0.5:
+                        flat += 1
+            if min(light) - max(dark) < 0:
+                bad.append("plateau : parité inversée ou cases mélangées (a1 doit être FONCÉE, en bas à gauche)")
+            else:
+                if np.mean(light) - np.mean(dark) < 30:
+                    bad.append(f"plateau : cases claires et foncées trop proches (ΔL* moyen {np.mean(light) - np.mean(dark):.0f}, 30 minimum)")
+                if min(light) - max(dark) < 20:
+                    bad.append(f"plateau : pire case claire / meilleure foncée ΔL* {min(light) - max(dark):.0f} (20 minimum)")
+            if std_bad:
+                bad.append(f"plateau : motifs trop contrastés dans {len(std_bad)} case(s) (écart type L* > 6) : {', '.join(std_bad[:6])}")
+            if p99_bad:
+                bad.append(f"plateau : pixels trop éloignés de leur case (> 14 L*) dans {', '.join(p99_bad[:8])}")
+            if flat == 64:
+                warn.append("plateau : cases parfaitement unies (aucun motif décoratif)")
+            # bords nets : la colonne / ligne de part et d'autre d'une frontière appartient à sa case
+            ok = tot = 0
+            for k in range(1, 8):
+                x = k * SQ3
+                for row in range(8):
+                    sl = slice(row * SQ3 + 8, (row + 1) * SQ3 - 8)
+                    ml, mr = Lb[sl, x - SQ3:x].mean(), Lb[sl, x:x + SQ3].mean()
+                    a, b = Lb[sl, x - 1], Lb[sl, x]
+                    ok += ((np.abs(a - ml) < np.abs(a - mr)) & (np.abs(b - mr) < np.abs(b - ml))).sum()
+                    tot += a.size
+                    ml, mr = Lb[x - SQ3:x, sl].mean(), Lb[x:x + SQ3, sl].mean()
+                    a, b = Lb[x - 1, sl], Lb[x, sl]
+                    ok += ((np.abs(a - ml) < np.abs(a - mr)) & (np.abs(b - mr) < np.abs(b - ml))).sum()
+                    tot += a.size
+            if ok / tot < 0.9:
+                bad.append(f"plateau : grille décalée ou bords flous ({ok / tot:.0%} des pixels de frontière à leur place, 90 % minimum)")
+            # zones calmes des coordonnées : coin haut gauche des colonnes a / h, coin bas droit des rangées 1 / 8
+            calm_bad = []
+            for row in range(8):
+                for col in (0, 7):
+                    z = Lb[row * SQ3:row * SQ3 + CALME, col * SQ3:col * SQ3 + CALME]
+                    if z.std() > 4:
+                        calm_bad.append("abcdefgh"[col] + str(8 - row) + " (haut gauche)")
+            for row in (0, 7):
+                for col in range(8):
+                    z = Lb[(row + 1) * SQ3 - CALME:(row + 1) * SQ3, (col + 1) * SQ3 - CALME:(col + 1) * SQ3]
+                    if z.std() > 4:
+                        calm_bad.append("abcdefgh"[col] + str(8 - row) + " (bas droite)")
+            if calm_bad:
+                bad.append(f"plateau : zones des coordonnées trop chargées (écart type L* > 4) : {', '.join(calm_bad[:6])}"
+                           + (f" … (+{len(calm_bad) - 6})" if len(calm_bad) > 6 else ""))
+            # couleurs des surbrillances dans le plateau (jaune, cyan saturés)
+            hsv = np.array(Image.fromarray(board).convert("HSV")).reshape(-1, 3).astype(float)
+            h, sat, v = hsv[:, 0] * 360 / 255, hsv[:, 1] / 255, hsv[:, 2] / 255
+            for nom, lo, hi in (("jaune", 45, 70), ("cyan", 170, 200)):
+                frac = ((h >= lo) & (h <= hi) & (sat > 0.55) & (v > 0.6)).mean()
+                if frac > 0.002:
+                    warn.append(f"plateau : {frac:.1%} de pixels {nom} saturé (couleur d'une surbrillance)")
+            Lm = tuple(np.mean([means[k] for k in means if not is_dark(*k)], 0))
+            Dm = tuple(np.mean([means[k] for k in means if is_dark(*k)], 0))
+            info.append(f"plateau : case claire moyenne {_hex(Lm)}, foncée {_hex(Dm)}")
+            for key, m in (("case_claire", Lm), ("case_foncee", Dm)):
+                c = hex_rgb(s.get(key))
+                if c and np.linalg.norm(lab(c) - lab(m)) > 6:
+                    warn.append(f"skin.json : {key} {s[key]} ≠ moyenne mesurée {_hex(m)} (mettre la mesure)")
+            if sid in CORPS:
+                W, Bk = (hex_rgb(x) for x in CORPS[sid])
+                for nom, a, b, mn in (("case foncée / pièce noire", Dm, Bk, 1.6), ("case foncée / pièce blanche", Dm, W, 2.4),
+                                      ("case claire / pièce noire", Lm, Bk, 4.5)):
+                    cr = contrast(a, b)
+                    (bad if cr < mn else info).append(f"contraste {nom} : {cr:.2f} (minimum {mn})")
+            else:
+                warn.append(f"id « {sid} » inconnu : contraste avec les pièces non vérifié ({', '.join(CORPS)})")
+            # coordonnées dans les cases et surbrillances
+            for key, m in (("coord_sur_claire", Lm), ("coord_sur_foncee", Dm)):
+                c = hex_rgb(s.get(key))
+                if c and contrast(c, m) < 3:
+                    bad.append(f"skin.json : {key} peu lisible sur sa case (contraste {contrast(c, m):.2f}, 3 minimum)")
+            for key, v in s["surbrillances"].items():
+                rg = rgba_css(v)
+                if not rg:
+                    continue
+                sur = [("claire", Lm)] if key == "cible_sur_claire" else [("foncée", Dm)] if key == "cible_sur_foncee" else [("claire", Lm), ("foncée", Dm)]
+                for nom, m in sur:
+                    de = float(np.linalg.norm(lab(blend(m, rg)) - lab(m)))
+                    if de < 12:
+                        bad.append(f"surbrillance {key} invisible sur case {nom} (ΔE {de:.0f}, 12 minimum) : la remplacer dans skin.json")
+
+    # ---- emblème
+    fe = os.path.join(d, "plateau", "embleme_1024.png")
+    if not os.path.exists(fe):
+        bad.append("manque plateau/embleme_1024.png")
+    else:
+        em = Image.open(fe)
+        if em.size != (1024, 1024):
+            bad.append(f"emblème : {em.size[0]} × {em.size[1]} px, attendu 1024 × 1024")
+        elif em.mode != "RGBA":
+            bad.append("emblème : PNG transparent (RGBA) attendu")
+        else:
+            A = np.array(em.getchannel("A"))
+            if max(A[:32].max(), A[-32:].max(), A[:, :32].max(), A[:, -32:].max()) > 8:
+                bad.append("emblème : 32 px de marge transparente attendus sur les bords")
+            if board is not None:
+                zone = board[512:1536, 512:1536].astype(float)
+                e = np.array(em).astype(float)
+                a = e[..., 3:] / 255 * op
+                comp = zone * (1 - a) + e[..., :3] * a
+                dl = np.abs(lab(comp)[..., 0] - lab(zone)[..., 0])
+                worst = float(np.percentile(dl, 99.9))
+                (bad if worst > 8 else info).append(f"emblème à {op:.2f} d'opacité : écart maximal {worst:.1f} L* (8 au plus)")
+
+    # ---- cadres
+    for conf, C in CADRE.items():
+        imgs = {}
+        for n, (w, h, _, _) in list(C["parts"].items()) + list(C["orn"].items()):
+            f = os.path.join(d, conf, n + ".png")
+            if not os.path.exists(f):
+                (warn if n.startswith("ornement") else bad).append(f"manque {conf}/{n}.png ({w} × {h})")
+                continue
+            im = Image.open(f)
+            if im.size != (w, h):
+                bad.append(f"{conf}/{n}.png : {im.size[0]} × {im.size[1]} px, attendu {w} × {h}")
+                continue
+            if im.mode != "RGBA":
+                warn.append(f"{conf}/{n}.png : sans transparence (RGBA attendu)")
+            imgs[n] = np.array(im.convert("RGBA")).astype(float)
+        # raccords coins / bandes
+        def seam(a, b, nom):
+            if a is None or b is None or len(a) != len(b):
+                return
+            m = (a[:, 3] > 128) & (b[:, 3] > 128)
+            if m.sum() < 4:
+                return
+            de = np.linalg.norm(lab(a[m, :3]) - lab(b[m, :3]), axis=-1).mean()
+            if de > 10:
+                warn.append(f"{conf} : raccord visible {nom} (ΔE moyen {de:.0f})")
+        g = imgs.get
+        for cn, bh, bv, col_h, row_v in (("coin_hg", "bande_haut", "bande_gauche", (-1, 0), (-1, 0)),
+                                         ("coin_hd", "bande_haut", "bande_droite", (0, -1), (-1, 0)),
+                                         ("coin_bg", "bande_bas", "bande_gauche", (-1, 0), (0, -1)),
+                                         ("coin_bd", "bande_bas", "bande_droite", (0, -1), (0, -1))):
+            if g(cn) is None:
+                continue
+            if g(bh) is not None:
+                seam(g(cn)[:, col_h[0]], g(bh)[:, col_h[1]], f"{cn} / {bh}")
+            if g(bv) is not None:
+                seam(g(cn)[row_v[0], :], g(bv)[row_v[1], :], f"{cn} / {bv}")
+        if conf == "pc":
+            cc = hex_rgb(s.get("coord_cadre_pc"))
+            for n, sl in (("bande_gauche", (slice(None), slice(256 - COULOIR_PC, 256))), ("bande_droite", (slice(None), slice(0, COULOIR_PC))),
+                          ("bande_haut", (slice(128 - COULOIR_PC, 128), slice(None))), ("bande_bas", (slice(0, COULOIR_PC), slice(None)))):
+                if g(n) is None:
+                    continue
+                z = g(n)[sl]
+                z = z[z[..., 3] > 128][:, :3]
+                if not len(z):
+                    bad.append(f"pc/{n}.png : couloir des coordonnées transparent")
+                    continue
+                Lz = lab(z)[..., 0]
+                if Lz.std() > 4:
+                    bad.append(f"pc/{n}.png : couloir des coordonnées trop chargé (écart type L* {Lz.std():.1f}, 4 au plus)")
+                if cc and contrast(cc, z.mean(0)) < 4.5:
+                    bad.append(f"pc/{n}.png : coord_cadre_pc peu lisible sur le couloir (contraste {contrast(cc, z.mean(0)):.2f}, 4,5 minimum)")
+    for m in bad:
+        print("ERREUR    " + m)
+    for m in warn:
+        print("ATTENTION " + m)
+    for m in info:
+        print("mesure    " + m)
+    print("\n" + ("PLATEAU V3 VALIDE" if not bad else f"{len(bad)} erreur(s) à corriger"))
+    return 0 if not bad else 1
+
+
+def _pieces_dir(d, sid, given=None):
+    for p in (given, os.path.join(HERE, "..", "assets", "mobile", "img", "skins", sid), os.path.join(HERE, "..", "pieces", sid)):
+        if p and os.path.isdir(p):
+            return p
+    return None
+
+
+def _piece(pdir, name, size):
+    if not pdir:
+        return None
+    for ext in (".png", ".webp"):
+        f = os.path.join(pdir, name + ext)
+        if os.path.exists(f):
+            return Image.open(f).convert("RGBA").resize((size, size), Image.LANCZOS)
+    return None
+
+
+def cmd_apercu3(d, pieces=None, out=None):
+    """assemblages mobile et PC à la moitié de la taille réelle : cadre, plateau, emblème, surbrillances, coordonnées, pièces"""
+    s = dict(SKIN3)
+    sj = os.path.join(d, "skin.json")
+    if os.path.exists(sj):
+        s.update(json.load(open(sj, encoding="utf-8")))
+    surb = {**SURB3, **(s.get("surbrillances") or {})}
+    sid = s.get("id") or os.path.basename(os.path.normpath(d))
+    pdir = _pieces_dir(d, sid, pieces)
+    out = out or os.path.join(d, "apercu")
+    os.makedirs(out, exist_ok=True)
+    board = Image.open(os.path.join(d, "plateau", "plateau_2048.png")).convert("RGBA")
+    fe = os.path.join(d, "plateau", "embleme_1024.png")
+    if os.path.exists(fe):
+        e = Image.open(fe).convert("RGBA")
+        e.putalpha(e.getchannel("A").point(lambda v: int(v * float(s.get("embleme_opacite", 0.16)))))
+        board.alpha_composite(e, (512, 512))
+    ov = Image.new("RGBA", board.size, (0, 0, 0, 0))
+    od = ImageDraw.Draw(ov)
+    for (c, r), key in (((4, 6), "dernier_coup"), ((4, 4), "arrivee"), ((6, 7), "selection"), ((2, 5), "indice")):
+        od.rectangle([c * SQ3, r * SQ3, c * SQ3 + SQ3 - 1, r * SQ3 + SQ3 - 1], fill=rgba_css(surb[key]))
+    for c, r in ((5, 5), (7, 5)):
+        key = "cible_sur_foncee" if is_dark(c, r) else "cible_sur_claire"
+        cx, cy, rad = c * SQ3 + SQ3 / 2, r * SQ3 + SQ3 / 2, SQ3 * 0.15
+        od.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=rgba_css(surb[key]))
+    board.alpha_composite(ov)
+    for conf, C in CADRE.items():
+        W, H = C["taille"]
+        im = Image.new("RGBA", (W, H), (12, 12, 14, 255))
+        for n, (w, h, x, y) in list(C["parts"].items()) + list(C["orn"].items()):
+            f = os.path.join(d, conf, n + ".png")
+            if os.path.exists(f):
+                im.alpha_composite(Image.open(f).convert("RGBA"), (x, y))
+        bx, by = C["plateau"]
+        im.alpha_composite(board, (bx, by))
+        dr = ImageDraw.Draw(im)
+        fs = font(44 if conf == "mobile" else 52)
+        Lc, Dc = hex_rgb(s.get("case_claire")) or (230, 230, 230), hex_rgb(s.get("case_foncee")) or (90, 90, 90)
+        for i in range(8):
+            if conf == "mobile":       # dans les cases du bord, couleur de la case opposée
+                y, x = by + i * SQ3, bx + i * SQ3
+                dr.text((bx + 12, y + 8), str(8 - i), font=fs, fill=hex_rgb(s["coord_sur_foncee" if is_dark(0, i) else "coord_sur_claire"]) or Lc)
+                tw = dr.textlength("abcdefgh"[i], font=fs)
+                dr.text((x + SQ3 - tw - 12, by + B3 - 56), "abcdefgh"[i], font=fs, fill=hex_rgb(s["coord_sur_foncee" if is_dark(i, 7) else "coord_sur_claire"]) or Lc)
+            else:                      # dans le couloir du cadre
+                cc = hex_rgb(s.get("coord_cadre_pc")) or Lc
+                t = str(8 - i)
+                tw = dr.textlength(t, font=fs)
+                dr.text((bx - COULOIR_PC / 2 - tw / 2, by + i * SQ3 + SQ3 / 2 - 28), t, font=fs, fill=cc)
+                t = "abcdefgh"[i]
+                tw = dr.textlength(t, font=fs)
+                dr.text((bx + i * SQ3 + SQ3 / 2 - tw / 2, by + B3 + COULOIR_PC / 2 - 30), t, font=fs, fill=cc)
+        for r, row in enumerate(START):
+            c = 0
+            for ch in row:
+                if ch.isdigit():
+                    c += int(ch)
+                    continue
+                p = _piece(pdir, ("w" if ch.isupper() else "b") + ch.lower(), SQ3)
+                if p:
+                    im.alpha_composite(p, (bx + c * SQ3, by + r * SQ3))
+                c += 1
+        f = os.path.join(out, f"{conf}.png")
+        im.resize((W // 2, H // 2), Image.LANCZOS).convert("RGB").save(f, optimize=True)
+        print("aperçu :", f, "" if pdir else "(sans pièces : --pieces DOSSIER)")
+
+
+def gabarit3_plateau():
+    im = Image.new("RGB", (B3, B3))
+    d = ImageDraw.Draw(im)
+    f, f2 = font(30), font(40)
+    for row in range(8):
+        for col in range(8):
+            dk = is_dark(col, row)
+            x, y = col * SQ3, row * SQ3
+            d.rectangle([x, y, x + SQ3 - 1, y + SQ3 - 1], fill=(120, 120, 124) if dk else (214, 212, 206))
+            nm = "abcdefgh"[col] + str(8 - row)
+            tw = d.textlength(nm, font=f2)
+            d.text((x + SQ3 / 2 - tw / 2, y + SQ3 / 2 - 22), nm, font=f2, fill=(160, 160, 164) if dk else (182, 180, 174))
+            zc = (255, 140, 0)
+            if col in (0, 7):
+                d.rectangle([x, y, x + CALME - 1, y + CALME - 1], outline=zc, width=4)
+            if row in (0, 7):
+                d.rectangle([x + SQ3 - CALME, y + SQ3 - CALME, x + SQ3 - 1, y + SQ3 - 1], outline=zc, width=4)
+    for k in range(9):                                 # repères de la grille (1 px, hors des cases livrées)
+        d.line([(k * SQ3 - (k == 8), 0), (k * SQ3 - (k == 8), B3)], fill=(255, 0, 255), width=1)
+        d.line([(0, k * SQ3 - (k == 8)), (B3, k * SQ3 - (k == 8))], fill=(255, 0, 255), width=1)
+    for i in range(0, 360, 6):                         # emplacement de l'emblème (1024 centré, marge 32)
+        import math
+        a0, a1 = math.radians(i), math.radians(i + 3)
+        r = 480
+        d.line([(1024 + r * math.cos(a0), 1024 + r * math.sin(a0)), (1024 + r * math.cos(a1), 1024 + r * math.sin(a1))], fill=(0, 150, 220), width=6)
+    d.rectangle([512, 512, 1535, 1535], outline=(0, 150, 220), width=3)
+    _etiquette(d, 1024, 1024, ["orange = zones calmes 88 × 88 des coordonnées",
+                               "magenta = limites des cases (256 px)", "a1 en bas à gauche = FONCÉE",
+                               "bleu = emblème 1024 × 1024 (calque séparé)"], font(40))
+    return im
+
+
+def _etiquette(d, cx, cy, lignes, f):
+    """texte centré sur (cx, cy), sur un cartouche blanc"""
+    hs = [f.size + 6 for _ in lignes]
+    w = max(d.textlength(t, font=f) for t in lignes) + 16
+    y = cy - sum(hs) / 2
+    cx = min(max(cx, w / 2 + 2), d.im.size[0] - w / 2 - 3)     # reste dans l'image
+    d.rectangle([cx - w / 2, y - 4, cx + w / 2, y + sum(hs) + 2], fill=(255, 255, 255), outline=(90, 90, 90), width=2)
+    for t, h in zip(lignes, hs):
+        d.text((cx - d.textlength(t, font=f) / 2, y), t, font=f, fill=(20, 20, 20))
+        y += h
+
+
+def gabarit3_cadre(conf):
+    C = CADRE[conf]
+    W, H = C["taille"]
+    im = Image.new("RGB", (W, H), (250, 250, 250))
+    d = ImageDraw.Draw(im)
+    cols = {"bande": (190, 210, 235), "coin": (240, 190, 170)}
+    bx, by = C["plateau"]
+    for row in range(8):
+        for col in range(8):
+            d.rectangle([bx + col * SQ3, by + row * SQ3, bx + col * SQ3 + SQ3 - 1, by + row * SQ3 + SQ3 - 1],
+                        fill=(150, 150, 154) if is_dark(col, row) else (222, 220, 214))
+    for n, (w, h, x, y) in C["parts"].items():
+        d.rectangle([x, y, x + w - 1, y + h - 1], fill=cols[n.split("_")[0]], outline=(40, 40, 40), width=2)
+    if conf == "pc":                                   # couloir des coordonnées, hachuré (découpé à sa zone)
+        for x0, y0, x1, y1 in ((256 - COULOIR_PC, 128, 255, 2175), (2304, 128, 2304 + COULOIR_PC - 1, 2175),
+                               (256, 128 - COULOIR_PC, 2303, 127), (256, 2176, 2303, 2176 + COULOIR_PC - 1)):
+            z = Image.new("RGB", (x1 - x0 + 1, y1 - y0 + 1), (255, 214, 170))
+            zd = ImageDraw.Draw(z)
+            for k in range(-z.height, z.width, 36):
+                zd.line([(k, 0), (k + z.height, z.height)], fill=(255, 140, 0), width=3)
+            zd.rectangle([0, 0, z.width - 1, z.height - 1], outline=(255, 140, 0), width=3)
+            im.paste(z, (x0, y0))
+    for n, (w, h, x, y) in C["orn"].items():
+        d.rectangle([x + 3, y + 3, x + w - 4, y + h - 4], outline=(200, 140, 0), width=6)
+    f = font(24 if conf == "mobile" else 30)
+    for n, (w, h, x, y) in list(C["parts"].items()) + list(C["orn"].items()):
+        if min(w, h) < 64:                             # bandes et coins de 32 px : décrits sur le plateau
+            continue
+        lab_ = [n, f"{w} × {h}"]
+        if n.startswith("ornement"):
+            cx, cy = x + w / 2, y + h / 2
+        elif n in ("bande_haut", "bande_bas"):
+            cx, cy = x + w * 0.16, y + h / 2
+        elif n in ("bande_gauche", "bande_droite"):
+            cx, cy = x + w / 2, y + h * 0.18
+        else:
+            cx, cy = x + w / 2, y + h / 2
+        _etiquette(d, cx, cy, lab_, f)
+    big = font(56)
+    if conf == "mobile":
+        notes = [f"PLATEAU 2048 × 2048 posé en ({bx}, {by})", f"assemblage {W} × {H}",
+                 "bandes haut / bas 2048 × 96, ornements 512 × 96",
+                 "bandes gauche / droite 32 × 2048, coins 32 × 96",
+                 "(cachées sur téléphone en portrait :", "le plateau garde toute la largeur)"]
+    else:
+        notes = [f"PLATEAU 2048 × 2048 posé en ({bx}, {by})", f"assemblage {W} × {H}",
+                 "orange hachuré = couloir des coordonnées", "(72 px contre le plateau, calme, sans ornement)"]
+    _etiquette(d, bx + 1024, by + 1024, notes, big)
+    return im
+
+
+def factice3(d, sid="carmin"):
+    """jeu V3 factice VALIDE (motifs simples) pour tester l'outil"""
+    l, dk = PALETTE3.get(sid, PALETTE3["carmin"])
+    s = {**SKIN3, "id": sid, "nom": "Factice V3", "case_claire": l, "case_foncee": dk, "coord_sur_claire": dk, "coord_sur_foncee": l, "coord_cadre_pc": l}
+    Lc, Dc = hex_rgb(s["case_claire"]), hex_rgb(s["case_foncee"])
+    os.makedirs(os.path.join(d, "plateau"), exist_ok=True)
+    im = Image.new("RGB", (B3, B3))
+    dr = ImageDraw.Draw(im)
+    for row in range(8):
+        for col in range(8):
+            c = Dc if is_dark(col, row) else Lc
+            x, y = col * SQ3, row * SQ3
+            dr.rectangle([x, y, x + SQ3 - 1, y + SQ3 - 1], fill=c)
+            g = tuple(max(0, v - 10) for v in c)            # gravure discrète hors des zones calmes
+            for k in range(100, 220, 24):
+                dr.line([(x + k, y + 96), (x + 96, y + k)], fill=g, width=4)
+    im.save(os.path.join(d, "plateau", "plateau_2048.png"))
+    e = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+    mid = tuple((a + b) // 2 for a, b in zip(Lc, Dc)) + (255,)    # ton moyen : se devine sur les deux cases
+    ImageDraw.Draw(e).ellipse([200, 200, 824, 824], outline=mid, width=40)
+    e.save(os.path.join(d, "plateau", "embleme_1024.png"))
+    for conf, C in CADRE.items():
+        os.makedirs(os.path.join(d, conf), exist_ok=True)
+        for n, (w, h, _, _) in list(C["parts"].items()) + list(C["orn"].items()):
+            p = Image.new("RGBA", (w, h), (36, 20, 26, 255) if not n.startswith("ornement") else (0, 0, 0, 0))
+            if n.startswith("ornement"):
+                ImageDraw.Draw(p).rectangle([w * .3, h * .1, w * .7, h * .9] if w > h else [w * .1, h * .3, w * .9, h * .7], fill=(170, 40, 60, 255))
+                if conf == "pc":                              # l'ornement laisse libre le couloir des coordonnées
+                    q = np.array(p)
+                    if n == "ornement_gauche":
+                        q[:, 256 - COULOIR_PC:] = 0
+                    elif n == "ornement_droite":
+                        q[:, :COULOIR_PC] = 0
+                    elif n == "ornement_haut":
+                        q[128 - COULOIR_PC:] = 0
+                    else:
+                        q[:COULOIR_PC] = 0
+                    p = Image.fromarray(q)
+            p.save(os.path.join(d, conf, n + ".png"))
+    json.dump(s, open(os.path.join(d, "skin.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+
+
+def cmd_brief3(out):
+    root = "ENOS-plateaux-V3"
+    files = {}
+
+    def add_img(name, im):
+        b = io.BytesIO()
+        im.save(b, "PNG", optimize=True)
+        files[name] = b.getvalue()
+
+    add_img("gabarits_v3/1_plateau_2048x2048.png", gabarit3_plateau())
+    add_img("gabarits_v3/2_cadre_mobile_2112x2240.png", gabarit3_cadre("mobile"))
+    add_img("gabarits_v3/3_cadre_pc_2560x2304.png", gabarit3_cadre("pc"))
+    files["CAHIER_PLATEAUX_V3.md"] = open(os.path.join(HERE, "skin_brief", "CAHIER_PLATEAUX_V3.md"), "rb").read()
+    for sid in CORPS:
+        l, dk = PALETTE3[sid]
+        m = {**SKIN3, "id": sid, "nom": {"carmin": "E.N.O.S. Carmin", "glorius": "GLORIUS", "glacier": "ETO Glacier", "signature": "Signature"}[sid],
+             "case_claire": l, "case_foncee": dk, "coord_sur_claire": dk, "coord_sur_foncee": l, "coord_cadre_pc": l}
+        files[f"modeles/{sid}/skin.json"] = json.dumps(m, ensure_ascii=False, indent=2).encode("utf-8")
+        pd = os.path.join(HERE, "..", "assets", "mobile", "img", "skins", sid)
+        if os.path.isdir(pd):                          # pièces actuelles (référence de lisibilité)
+            for f in sorted(os.listdir(pd)):
+                files[f"pieces/{sid}/{f}"] = open(os.path.join(pd, f), "rb").read()
+    files["outils/skin_kit.py"] = open(os.path.abspath(__file__), "rb").read()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, data in files.items():
+            z.writestr(f"{root}/{n}", data)
+    print(f"{out} : {len(files)} fichiers")
+
+
+
+
 def cmd_brief(out):
     root = "ENOS-skins"
     tmp = os.path.join(os.path.dirname(os.path.abspath(out)), "_skin_brief_tmp")
@@ -487,6 +1032,14 @@ def main(a):
         return cmd_verifier(a[1])
     if len(a) >= 3 and a[0] == "integrer":
         return cmd_integrer(a[1], a[2])
+    if len(a) >= 2 and a[0] == "brief3":
+        return cmd_brief3(a[1])
+    if len(a) >= 2 and a[0] == "verifier3":
+        return cmd_verifier3(a[1])
+    if len(a) >= 2 and a[0] == "apercu3":
+        return cmd_apercu3(a[1], a[a.index("--pieces") + 1] if "--pieces" in a else None)
+    if len(a) >= 2 and a[0] == "factice3":
+        return factice3(a[1], a[2] if len(a) > 2 else "carmin")
     if len(a) >= 2 and a[0] == "apercu":
         return cmd_apercu(a[1], a[2] if len(a) > 2 else None)
     print(__doc__)
