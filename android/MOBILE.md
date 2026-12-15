@@ -1258,3 +1258,12 @@ Version PC (aucun changement de l'application mobile).
 - Pas de voix enregistrée pour l'instant : texte seul.
 - Sons et musique fournis par le propriétaire : **usage perso**, à remplacer avant toute diffusion publique.
 - Tests : `android/tests/t_glorius.py` (fichiers et sons, fiche, entrée, thème, musique, œil animé, premier coup, effets, moteur : mat le plus court, coups légaux, perte ≤ 10 cp, thèmes imposés, arène, répliques) ; `t_arena.py`, `t_persona.py`, `t_defis.py` mis à jour.
+
+## 1.172 — Plateau dessiné Signature (plateaux V3)
+
+- **Signature reçoit son plateau dessiné** : cases en bois, vagues (seigaiha) et fleur de cerisier en emblème, livrées par ChatGPT selon `android/tools/skin_brief/CAHIER_PLATEAUX_V3.md`. Vérifiées par `skin_kit.py verifier3` : grille 256 exacte, a1 foncée, coins des coordonnées calmes, contrastes avec les pièces 2,01 / 4,00 / 7,15.
+- **Intégration** : `img/skins/signature/plateau.webp` (1536 px, 218 Ko) et `embleme.webp` (768 px, opacité 0,10 intégrée) en fond de `.cboard`, SOUS les surbrillances, les coordonnées et les pièces. Les cases deviennent transparentes (`--sq-lt` / `--sq-dt`, posées par `js/skins.js` pour un skin marqué `t: 1`). La texture ne tourne pas avec le plateau : a1 et h8 sont toutes deux foncées, elle reste juste dans les deux sens (vérifié en jouant les Noirs). Les thèmes de partie (ETO néon, GLORIUS), le Gambling et les Variantes « clash » gardent leur propre plateau.
+- **Réglages › Échiquier** : nouvel interrupteur « Emblème au centre des plateaux dessinés » (`chess.emblem`, activé par défaut). Couleurs moyennes de Signature mises à jour (#E3CBAA / #875F49).
+- **Pas de cadre pour l'instant** : le propriétaire n'aime pas la bordure du haut de Signature. Les cadres mobile et PC livrés sont gardés dans `android/art/skins/signature/v3/`, avec le plateau 2048, l'emblème 1024 et les SVG maîtres.
+- **Carmin, GLORIUS et Glacier V3 refusés** (« design IA, pas de vrai dessin sur les cases ») : non intégrés. Le cahier passe en **V3.1** : vrai dessin dans les cases (au moins 4 variantes par couleur, générées en 1024 puis réduites). Les limites de variation passent à un écart type L\* ≤ 12, et le dessin doit rester dans le ton de sa case (5e / 95e centile à 15 L\* au moins de l'autre couleur). `verifier3` est mis à jour.
+- Test : `t_skins.py` vérifie la texture et l'emblème en fond, les cases transparentes, les tailles, l'interrupteur et le retour aux autres skins.

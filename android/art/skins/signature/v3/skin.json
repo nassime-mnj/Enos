@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "id": "signature",
+  "nom": "Signature",
+  "case_claire": "#E3CBAA",
+  "case_foncee": "#875F49",
+  "coord_sur_claire": "#875F49",
+  "coord_sur_foncee": "#E3CBAA",
+  "coord_cadre_pc": "#E6CDAA",
+  "embleme_opacite": 0.1,
+  "surbrillances": {
+    "dernier_coup": "rgba(255,205,70,.30)",
+    "arrivee": "rgba(255,205,70,.50)",
+    "selection": "rgba(239,23,72,.50)",
+    "indice": "rgba(26,207,214,.50)",
+    "cible_sur_claire": "rgba(20,10,14,.34)",
+    "cible_sur_foncee": "rgba(255,255,255,.30)"
+  }
+}

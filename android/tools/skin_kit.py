@@ -538,7 +538,7 @@ def cmd_verifier3(d):
         if im.size == (B3, B3):
             board = np.array(im.convert("RGB"))
             Lb = lab(board)[..., 0]
-            light, dark, std_bad, p99_bad, flat = [], [], [], [], 0
+            light, dark, std_bad, flat, pct = [], [], [], 0, {}
             for row in range(8):
                 for col in range(8):
                     blk = Lb[row * SQ3:(row + 1) * SQ3, col * SQ3:(col + 1) * SQ3]
@@ -546,11 +546,10 @@ def cmd_verifier3(d):
                     means[(col, row)] = board[row * SQ3:(row + 1) * SQ3, col * SQ3:(col + 1) * SQ3].reshape(-1, 3).mean(0)
                     (dark if is_dark(col, row) else light).append(m)
                     nm = "abcdefgh"[col] + str(8 - row)
-                    if blk.std() > 6:
+                    if blk.std() > 12:                    # V3.1 : vrai dessin permis, dans le ton de la case
                         std_bad.append(f"{nm} ({blk.std():.1f})")
-                    if np.percentile(np.abs(blk - m), 99) > 14:
-                        p99_bad.append(nm)
-                    if blk.std() < 0.5:
+                    pct[(col, row)] = np.percentile(blk, 95 if is_dark(col, row) else 5)
+                    if blk.std() < 1.5:
                         flat += 1
             if min(light) - max(dark) < 0:
                 bad.append("plateau : parité inversée ou cases mélangées (a1 doit être FONCÉE, en bas à gauche)")
@@ -560,11 +559,13 @@ def cmd_verifier3(d):
                 if min(light) - max(dark) < 20:
                     bad.append(f"plateau : pire case claire / meilleure foncée ΔL* {min(light) - max(dark):.0f} (20 minimum)")
             if std_bad:
-                bad.append(f"plateau : motifs trop contrastés dans {len(std_bad)} case(s) (écart type L* > 6) : {', '.join(std_bad[:6])}")
-            if p99_bad:
-                bad.append(f"plateau : pixels trop éloignés de leur case (> 14 L*) dans {', '.join(p99_bad[:8])}")
-            if flat == 64:
-                warn.append("plateau : cases parfaitement unies (aucun motif décoratif)")
+                bad.append(f"plateau : dessin trop contrasté dans {len(std_bad)} case(s) (écart type L* > 12) : {', '.join(std_bad[:6])}")
+            ml, md = np.mean(light), np.mean(dark)
+            sortent = ["abcdefgh"[c] + str(8 - r) for (c, r), v in pct.items() if (v > ml - 15 if is_dark(c, r) else v < md + 15)]
+            if sortent:
+                bad.append(f"plateau : dessin qui sort du ton de sa case (5e / 95e centile à moins de 15 L* de l'autre couleur) : {', '.join(sortent[:8])}")
+            if flat > 32:
+                warn.append(f"plateau : {flat} cases presque unies (V3.1 : un vrai dessin est attendu dans les cases)")
             # bords nets : la colonne / ligne de part et d'autre d'une frontière appartient à sa case
             ok = tot = 0
             for k in range(1, 8):

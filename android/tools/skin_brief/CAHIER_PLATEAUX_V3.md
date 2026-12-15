@@ -1,6 +1,12 @@
 # E.N.O.S. — Cahier des charges technique des plateaux V3
 
-Version 3 · 15 décembre 2026 · s'applique aux skins **carmin**, **glorius**, **glacier**, **signature**.
+Version 3.1 · 15 décembre 2026 · s'applique aux skins **carmin**, **glorius**, **glacier**, **signature**.
+
+> **Retour du propriétaire sur la première livraison V3** : Signature est retenu et intégré dans l'application (plateau et
+> emblème), sauf sa bordure du haut. Carmin, GLORIUS et Glacier sont **refusés** : « le design est IA, il n'y a pas de vrai
+> dessin sur les cases ». Des motifs géométriques générés par programme (circuits, losanges, lignes répétées à l'identique sur
+> les 64 cases) ne suffisent pas. La V3.1 demande un **vrai dessin** dans les cases (§ 2, « Dessin des cases ») et assouplit
+> en conséquence les limites de variation, sans toucher aux contrastes ni aux zones calmes.
 
 Les **pièces déjà intégrées ne changent pas** (12 pièces par skin, 256 px dans l'application). Ce cahier ne concerne que
 le plateau, l'emblème, le cadre et leurs ornements. Tous les assets sont **natifs** : dessinés directement aux dimensions
@@ -57,16 +63,28 @@ Donc :
 - aucun texte, chiffre, lettre ou monogramme ;
 - l'éclairage peut être orienté (lumière venant d'en haut), il restera le même pour les deux camps.
 
-### Motifs décoratifs dans les cases
+### Dessin des cases (V3.1)
 
-Les motifs (gravures, marquetage, circuits, ornements) vivent **à l'intérieur** des cases et restent discrets :
+Chaque case porte un **vrai dessin**, comme une marqueterie, une gravure ou un bas-relief faits à la main, et pas un motif
+géométrique répété :
+
+- dessin illustré (traits, ombres, volumes, matière) : bois veiné et marqueté, plaque d'armure ciselée, pierre ou métal
+  gravés, architecture vue en relief… selon le skin (§ 8) ;
+- **au moins 4 variantes de case claire et 4 de case foncée**, réparties pour que deux cases voisines ne soient jamais
+  identiques ; un même dessin ne se répète pas à l'identique sur les 64 cases ;
+- le dessin reste dans le ton de sa case : il se voit de près, mais la case se lit d'abord comme « claire » ou « foncée » ;
+- méthode conseillée : générer chaque variante comme une image carrée de 1024 × 1024 (une case), la **réduire** à 256 × 256
+  (réduire est permis, agrandir est interdit), puis assembler la grille 2048 au pixel près ;
+- interdits : motifs de « circuit » ou de losanges tracés par programme, dégradés vides, texture de bruit, dessin identique
+  partout.
 
 | Contrainte | Valeur |
 |---|---|
 | Écart de luminosité entre les cases claires et foncées (moyennes, L\*) | **≥ 30** |
 | Pire case claire vs meilleure case foncée (pas de recouvrement) | **≥ 20** L\* d'écart |
-| Variation interne d'une case (écart type de L\*) | **≤ 6** |
-| Écart maximal d'un pixel avec la moyenne de sa case (99ᵉ centile) | **≤ 14** L\* |
+| Variation interne d'une case (écart type de L\*) | **≤ 12** |
+| Pixels sombres d'une case claire (5ᵉ centile) | au moins **15 L\*** au-dessus de la moyenne des cases foncées |
+| Pixels clairs d'une case foncée (95ᵉ centile) | au moins **15 L\*** sous la moyenne des cases claires |
 | Trait le plus fin d'un motif | **4 px** (≈ 2 pixels réels sur téléphone) |
 | Couleurs interdites dans les cases | jaune saturé et cyan saturé (ce sont les couleurs des surbrillances) |
 | Formes interdites | pastille ou anneau centré dans une case (ce sont les cibles et les prises) |
@@ -289,13 +307,13 @@ Les ornements sont facultatifs ; tous les autres fichiers sont obligatoires.
 ## 8. Direction artistique par skin
 
 Les motifs forts vont sur le **cadre**, les **coins** et l'**emblème** ; dans les cases, ils deviennent une gravure
-discrète (voir les limites du § 2).
+dessinée, dans le ton de la case (voir le § 2, « Dessin des cases »).
 
 | Skin | Plateau (cases) | Cadre, coins, ornements | Emblème |
 |---|---|---|---|
-| **carmin** (E.N.O.S.) | Ivoire et carmin, fines lignes de plaques d'armure gravées, rivets minuscules | Plaques d'armure articulées, masques robotiques aux coins (visière, fente lumineuse) | Masque robotique de face |
-| **glorius** | Ivoire et brun profond, marqueterie, filets dorés fins | Lions impériaux aux coins, frises et ornements dorés, bronze | Tête de lion impérial |
-| **glacier** (ETO) | Bleu pétrole et ivoire froid, tracés de circuits gravés | Architecture cybernétique : piliers, nervures, conduits lumineux cyan | Structure géométrique (noyau, réseau) |
+| **carmin** (E.N.O.S.) | Ivoire et carmin, plaques d'armure ciselées en relief, jointures, rivets, éraflures | Plaques d'armure articulées, masques robotiques aux coins (visière, fente lumineuse) | Masque robotique de face |
+| **glorius** | Ivoire et brun profond, marqueterie de bois précieux, crinières et feuillages gravés, filets dorés | Lions impériaux aux coins, frises et ornements dorés, bronze | Tête de lion impérial |
+| **glacier** (ETO) | Bleu pétrole et ivoire froid, architecture en relief (façades, piliers, nervures) gravée dans la pierre ou le verre | Architecture cybernétique : piliers, nervures, conduits lumineux cyan | Structure géométrique (noyau, réseau) |
 | **signature** | Bois clair et bois foncé, veinage, incrustations de vagues (seigaiha) | Bois laqué, fleurs (cerisier, pivoine), vagues | Fleur ou vague stylisée |
 
 ### Interdits (refus systématique)

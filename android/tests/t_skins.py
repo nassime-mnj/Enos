@@ -44,6 +44,26 @@ with sync_playwright() as pw:
     # rechargement : le skin choisi est gardé
     ev("ENOS.settings.set('chess.skin','glacier')"); pg.reload(); pg.wait_for_selector("#tabbar"); pg.wait_for_timeout(500)
     check(ev("ENOS.skins.cur().id") == "glacier" and ev("getComputedStyle(document.documentElement).getPropertyValue('--sq-d').trim()").lower() == "#285773", "skin gardé après rechargement")
+    # plateau dessiné (Signature, 1.172) : texture + emblème en fond, cases transparentes, surbrillances par-dessus
+    check(ev("!document.documentElement.dataset.tex"), "skin sans plateau dessiné : pas de texture")
+    ev("ENOS.settings.set('chess.skin','signature')"); pg.wait_for_timeout(200)
+    ev(f"""(() => {{ const d = document.createElement('div'); d.id = 'tb2'; d.className = 'cboard'; d.style.width = '360px';
+          document.body.prepend(d); ENOS.board.render(d, {MAP}, {{last:['e2','e4']}}); }})()""")
+    pg.wait_for_timeout(500)
+    bg = ev("getComputedStyle(document.getElementById('tb2')).backgroundImage")
+    check("img/skins/signature/plateau.webp" in bg and "img/skins/signature/embleme.webp" in bg, "Signature : texture et emblème en fond du plateau")
+    check(ev("getComputedStyle(document.querySelector('#tb2 .sq.l')).backgroundColor") == "rgba(0, 0, 0, 0)", "cases transparentes sur la texture")
+    tex = ev("""Promise.all(['plateau','embleme'].map(f => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth);
+        i.onerror = () => r(0); i.src = 'img/skins/signature/' + f + '.webp'; })))""")
+    check(tex == [1536, 768], "texture 1536 px, emblème 768 px (%s)" % tex)
+    # texture juste dans les deux sens : a1 (bas gauche) foncée, plateau retourné = h8 en bas à gauche, foncée aussi
+    pg.screenshot(path="/tmp/sk_sig.png", clip=ev("(() => { const r = document.getElementById('tb2').getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}; })()"))
+    ev("ENOS.settings.set('chess.emblem', false)"); pg.wait_for_timeout(150)
+    bg = ev("getComputedStyle(document.getElementById('tb2')).backgroundImage")
+    check("plateau.webp" in bg and "embleme.webp" not in bg, "réglage : emblème retiré, texture gardée")
+    ev("ENOS.settings.set('chess.emblem', true)")
+    ev("ENOS.settings.set('chess.skin','carmin')"); pg.wait_for_timeout(150)
+    check(ev("getComputedStyle(document.getElementById('tb2')).backgroundImage").count('url(') == 0 and not ev("document.documentElement.dataset.tex"), "autre skin : texture retirée")
     check(not errs, "aucune erreur JavaScript %s" % errs[:3])
     b.close()
 

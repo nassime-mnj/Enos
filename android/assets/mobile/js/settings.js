@@ -31,6 +31,7 @@
       <div class="sec-t">Échiquier · pièces et plateau</div>
       <div class="f"><div class="skin-pick" id="st-skin" role="radiogroup" aria-label="Skin de l'échiquier">${E.skins ? E.skins.LIST.map((k) => `<button type="button" class="sk${E.skins.cur().id === k.id ? " on" : ""}" data-skin="${k.id}" role="radio" aria-checked="${E.skins.cur().id === k.id}" style="--l:${k.l || "#e5dfd6"};--d:${k.d || "#383c45"}"><span class="sk-b"><img src="${E.skins.of("b", "n", k.id)}" alt=""><img src="${E.skins.of("w", "k", k.id)}" alt=""></span><b>${esc(k.n)}</b><small>${esc(k.s)}</small></button>`).join("") : ""}</div>
         <small>Pièces originales de la collection DualPulse. Le thème d'une partie (E.N.O.S., ETO, GLORIUS…) garde son propre plateau.</small></div>
+      <div class="f"><label for="st-emblem">Emblème au centre des plateaux dessinés (Signature)</label><div class="r"><input id="st-emblem" type="checkbox" ${E.settings.get("chess.emblem", true) !== false ? "checked" : ""}></div></div>
 
       <div class="sec-t">Compagnon des parties · bilan et gaffes</div>
       <div class="f"><label for="st-host">Qui donne le bilan et vient voir mes gaffes</label><div class="r"><select id="st-host">${[["enos", "E.N.O.S. · roasts sans pitié"], ["eto", "ETO · le professeur"]].map(([v, n]) => `<option value="${v}" ${E.settings.get("chess.host", "enos") === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
@@ -69,6 +70,8 @@
     s.querySelectorAll("[data-replace]").forEach((b) => (b.onclick = () => { N.vault.del(b.dataset.replace); open(); }));
     s.querySelectorAll("[data-forget]").forEach((b) => (b.onclick = async () => { if (await U.confirm("Effacer ?", "La clé sera supprimée de ce téléphone.", "EFFACER", true)) { N.vault.del(b.dataset.forget); if (b.dataset.forget === "pc_token") N.pc.clear(); E.emit("settings", "pcPaired"); open(); } }));
     s.querySelectorAll("[data-voices]").forEach((b) => (b.onclick = () => pickVoice(b.dataset.voices, b.dataset.p)));
+    const emb = s.querySelector("#st-emblem");
+    if (emb) emb.onchange = () => E.settings.set("chess.emblem", emb.checked);
     s.querySelectorAll("#st-skin [data-skin]").forEach((b) => (b.onclick = () => {                     // skin de l'échiquier : appliqué tout de suite
       E.settings.set("chess.skin", b.dataset.skin);
       s.querySelectorAll("#st-skin [data-skin]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });

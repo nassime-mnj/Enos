@@ -3,6 +3,9 @@
 // Pièces : img/skins/<id>/<w|b><k>.webp (256 px), même hauteur et même ligne de base que le jeu d'origine img/chess (vérifié par
 // android/tools/skin_kit.py verifier) : changer de skin ne déplace rien. Cases : variables --sq-l / --sq-d posées sur <html>
 // (css/chess.css et css/obsidian.css les lisent ; les thèmes de partie E.N.O.S., ETO, GLORIUS… gardent leur propre plateau).
+// Plateau dessiné (1.172, plateaux V3 ; skin avec « t ») : img/skins/<id>/plateau.webp (1536 px, grille exacte, a1 foncée : juste dans
+// les deux sens) + embleme.webp (centre, opacité déjà intégrée), en fond de .cboard SOUS les surbrillances ; les cases deviennent
+// transparentes (--sq-lt / --sq-dt). Réglage « chess.emblem ». Masters et cadres : android/art/skins/<id>/v3 (cahier : skin_brief).
 // Restent au jeu d'origine : les pièces spéciales des Variantes (e, g, m, s), le 4 joueurs, et les vues dessinées sur canvas (Chess Edit, 5D, brouillard, cortex).
 (() => {
   const E = window.ENOS || (window.ENOS = {});
@@ -11,7 +14,7 @@
     { id: "carmin", n: "E.N.O.S. Carmin", s: "Ivoire, encre et carmin", l: "#E9DFCE", d: "#792C3C" },
     { id: "glorius", n: "GLORIUS", s: "Ivoire, bronze et or", l: "#E4D2AB", d: "#514232" },
     { id: "glacier", n: "ETO Glacier", s: "Glace et bleu profond", l: "#CDE3E7", d: "#285773" },
-    { id: "signature", n: "Signature", s: "Bois clair, pièces classiques", l: "#E6CDAA", d: "#936B51" },
+    { id: "signature", n: "Signature", s: "Bois et vagues, pièces classiques", l: "#E3CBAA", d: "#875F49", t: 1 },
   ];
   const get = (id) => LIST.find((x) => x.id === id) || LIST[0];
   const cur = () => get(E.settings ? E.settings.get("chess.skin", "classic") : "classic");
@@ -26,10 +29,21 @@
     const s = cur(), st = document.documentElement.style;
     document.documentElement.dataset.skin = s.id;
     if (s.l) { st.setProperty("--sq-l", s.l); st.setProperty("--sq-d", s.d); } else { st.removeProperty("--sq-l"); st.removeProperty("--sq-d"); }
+    // plateau dessiné : URL ABSOLUE (une url() dans une variable se résout depuis la feuille qui l'utilise, css/)
+    const abs = (f) => `url("${new URL(`img/skins/${s.id}/${f}`, location.href).href}")`;
+    if (s.t) {
+      document.documentElement.dataset.tex = s.id;
+      st.setProperty("--sq-tex", abs("plateau.webp"));
+      if (E.settings && E.settings.get("chess.emblem", true) === false) st.removeProperty("--sq-emb"); else st.setProperty("--sq-emb", abs("embleme.webp"));
+      st.setProperty("--sq-lt", "transparent"); st.setProperty("--sq-dt", "transparent");
+    } else {
+      delete document.documentElement.dataset.tex;
+      ["--sq-tex", "--sq-emb", "--sq-lt", "--sq-dt"].forEach((v) => st.removeProperty(v));
+    }
     // pièces déjà posées (board.js : img.pce[data-p]) : changées sur place, sans reconstruire les plateaux
     document.querySelectorAll("img.pce[data-p]").forEach((n) => { const u = path(n.dataset.p); if (!n.src.endsWith(u)) n.src = u; });
   }
   E.skins = { LIST, get, cur, path, of, apply };
   apply();
-  if (E.on) E.on("settings", (k) => { if (k === "chess.skin") apply(); });
+  if (E.on) E.on("settings", (k) => { if (k === "chess.skin" || k === "chess.emblem") apply(); });
 })();
