@@ -10,6 +10,9 @@
   python skin_kit.py integrer DOSSIER ID          vérifie puis copie le skin dans l'application (img/skins/ID/*.webp, 256 px) ;
                                                   ajouter ensuite sa ligne (nom, couleurs) dans LIST de js/skins.js
 
+  python skin_kit.py lisibilite DOSSIER           roi, dame et fou distincts à petite taille ? (recouvrement des silhouettes)
+  python skin_kit.py brief_lisible SORTIE.zip     commande des variantes LISIBLES des pièces (skin_brief/COMMANDE_PIECES_LISIBLES.md)
+
 Plateaux V3 (cahier : skin_brief/CAHIER_PLATEAUX_V3.md) :
   python skin_kit.py brief3 SORTIE.zip            cahier, gabarits aux cotes exactes, skin.json modèles, pièces actuelles
   python skin_kit.py verifier3 DOSSIER            contrôle un plateau V3 (cotes, grille, parité, zones calmes, contrastes, cadres)
@@ -431,6 +434,38 @@ def placeholder_set(d):
               open(os.path.join(d, "skin.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 
 
+# ------------------------------------------------------------------ lisibilité du roi, de la dame et du fou
+LISI_SILH, LISI_TETE = 0.70, 0.50     # recouvrement maximal (silhouette entière / 45 % du haut) entre K, Q et B ; Vecteezy : 0,65 / 0,45
+
+
+def _silh(f, s=40):
+    return np.array(Image.open(f).convert("RGBA").getchannel("A").resize((s, s), Image.BILINEAR)) > 100
+
+
+def _iou(a, b):
+    return float((a & b).sum() / max(1, (a | b).sum()))
+
+
+def cmd_lisibilite(d):
+    """roi, dame et fou se distinguent-ils à petite taille ? recouvrement de leurs silhouettes réduites à 40 px (1 = identiques)"""
+    bad = []
+    for c in "wb":
+        fs = {k: next((os.path.join(d, c + k + e) for e in (".png", ".webp") if os.path.exists(os.path.join(d, c + k + e))), None) for k in "kqb"}
+        if not all(fs.values()):
+            print(f"{'blancs' if c == 'w' else 'noirs'} : roi, dame ou fou manquant")
+            bad.append(c)
+            continue
+        m = {k: _silh(f) for k, f in fs.items()}
+        for x, y in (("k", "q"), ("k", "b"), ("q", "b")):
+            si, te = _iou(m[x], m[y]), _iou(m[x][:18], m[y][:18])
+            ok = si <= LISI_SILH and te <= LISI_TETE
+            if not ok:
+                bad.append(c + x + y)
+            print(f"{'ok ' if ok else 'NON'} {c}{x.upper()} / {c}{y.upper()} : silhouette {si:.2f} (≤ {LISI_SILH}), tête {te:.2f} (≤ {LISI_TETE})")
+    print("\n" + ("ROI, DAME ET FOU LISIBLES" if not bad else "trop proches : redessiner les têtes (voir COMMANDE_PIECES_LISIBLES.md)"))
+    return 0 if not bad else 1
+
+
 # ------------------------------------------------------------------ dossier à transmettre
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -570,22 +605,20 @@ def cmd_verifier3(d):
                 bad.append(f"plateau : dessin qui sort du ton de sa case (5e / 95e centile à moins de 15 L* de l'autre couleur) : {', '.join(sortent[:8])}")
             if flat > 32:
                 warn.append(f"plateau : {flat} cases presque unies (V3.1 : un vrai dessin est attendu dans les cases)")
-            # bords nets : la colonne / ligne de part et d'autre d'une frontière appartient à sa case
+            # grille exacte et bords nets : sur chaque tronçon de frontière, le saut de luminosité le plus fort tombe PILE entre
+            # les pixels 256k - 1 et 256k, et domine nettement ses voisins (un dessin qui touche le bord ne gêne pas ce contrôle)
             ok = tot = 0
             for k in range(1, 8):
                 x = k * SQ3
                 for row in range(8):
                     sl = slice(row * SQ3 + 8, (row + 1) * SQ3 - 8)
-                    ml, mr = Lb[sl, x - SQ3:x].mean(), Lb[sl, x:x + SQ3].mean()
-                    a, b = Lb[sl, x - 1], Lb[sl, x]
-                    ok += ((np.abs(a - ml) < np.abs(a - mr)) & (np.abs(b - mr) < np.abs(b - ml))).sum()
-                    tot += a.size
-                    ml, mr = Lb[x - SQ3:x, sl].mean(), Lb[x:x + SQ3, sl].mean()
-                    a, b = Lb[x - 1, sl], Lb[x, sl]
-                    ok += ((np.abs(a - ml) < np.abs(a - mr)) & (np.abs(b - mr) < np.abs(b - ml))).sum()
-                    tot += a.size
+                    for prof in (np.abs(np.diff(Lb[sl, x - 7:x + 7], axis=1)).mean(0), np.abs(np.diff(Lb[x - 7:x + 7, sl], axis=0)).mean(1)):
+                        i = int(np.argmax(prof))                    # prof[6] = saut entre x - 1 et x
+                        autres = np.delete(prof, 6)
+                        ok += i == 6 and prof[6] >= 2 * autres.max()
+                        tot += 1
             if ok / tot < 0.9:
-                bad.append(f"plateau : grille décalée ou bords flous ({ok / tot:.0%} des pixels de frontière à leur place, 90 % minimum)")
+                bad.append(f"plateau : grille décalée ou bords flous ({ok / tot:.0%} des frontières nettes et à leur place, 90 % minimum)")
             # zones calmes des coordonnées : coin haut gauche des colonnes a / h, coin bas droit des rangées 1 / 8
             calm_bad = []
             for row in range(8):
@@ -599,7 +632,8 @@ def cmd_verifier3(d):
                     if z.std() > 4:
                         calm_bad.append("abcdefgh"[col] + str(8 - row) + " (bas droite)")
             if calm_bad:
-                bad.append(f"plateau : zones des coordonnées trop chargées (écart type L* > 4) : {', '.join(calm_bad[:6])}"
+                # jusqu'à 4 cases (les angles, où aucun dessin ne libère les deux coins) : l'application détoure les coordonnées
+                (bad if len(calm_bad) > 4 else warn).append(f"plateau : zones des coordonnées trop chargées (écart type L* > 4) : {', '.join(calm_bad[:6])}"
                            + (f" … (+{len(calm_bad) - 6})" if len(calm_bad) > 6 else ""))
             # couleurs des surbrillances dans le plateau (jaune, cyan saturés)
             hsv = np.array(Image.fromarray(board).convert("HSV")).reshape(-1, 3).astype(float)
@@ -1118,6 +1152,30 @@ def cmd_assembler(src, out, sid, foncees_k=1.0, claires_k=1.0):
     return cmd_verifier3(out)
 
 
+def cmd_brief_lisible(out):
+    """zip à transmettre : commande, pièces actuelles des 4 collections (512 px, référence de style), gabarits, outil"""
+    root, files = "ENOS-pieces-lisibles", {}
+    b = io.BytesIO()
+    gabarit_tailles().convert("RGB").save(b, "PNG", optimize=True)
+    files["gabarits/tailles_des_pieces.png"] = b.getvalue()
+    b = io.BytesIO()
+    gabarit_planche().convert("RGB").save(b, "PNG", optimize=True)
+    files["gabarits/planche_a_joindre_1536x1024.png"] = b.getvalue()
+    files["COMMANDE_PIECES_LISIBLES.md"] = open(os.path.join(HERE, "skin_brief", "COMMANDE_PIECES_LISIBLES.md"), "rb").read()
+    for sid in CORPS:
+        d = os.path.join(HERE, "..", "art", "skins", sid)
+        for k in STD:
+            for c in "wb":
+                f = os.path.join(d, c + k + ".png")
+                if os.path.exists(f):
+                    files[f"pieces_actuelles/{sid}/{c}{k}.png"] = open(f, "rb").read()
+    files["outils/skin_kit.py"] = open(os.path.abspath(__file__), "rb").read()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, data in files.items():
+            z.writestr(f"{root}/{n}", data)
+    print(f"{out} : {len(files)} fichiers")
+
+
 def cmd_brief3(out):
     root = "ENOS-plateaux-V3"
     files = {}
@@ -1212,6 +1270,10 @@ def main(a):
         return cmd_verifier(a[1])
     if len(a) >= 3 and a[0] == "integrer":
         return cmd_integrer(a[1], a[2])
+    if len(a) >= 2 and a[0] == "lisibilite":
+        return cmd_lisibilite(a[1])
+    if len(a) >= 2 and a[0] == "brief_lisible":
+        return cmd_brief_lisible(a[1])
     if len(a) >= 2 and a[0] == "brief3":
         return cmd_brief3(a[1])
     if len(a) >= 2 and a[0] == "verifier3":

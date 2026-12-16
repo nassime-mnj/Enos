@@ -31,8 +31,11 @@ with sync_playwright() as pw:
     check(ev("document.querySelector('#st-skin [data-skin=carmin]').classList.contains('on')"), "bouton actif")
     srcs = ev("[...document.querySelectorAll('#tb img.pce')].map(i => i.getAttribute('src'))")
     check(all(s.startswith("img/skins/carmin/") for s in srcs), "pièces déjà posées changées sur place")
-    check(ev("getComputedStyle(document.querySelector('#tb .sq.l')).backgroundColor") == "rgb(233, 223, 206)", "case claire Carmin #E9DFCE")
-    check(ev("getComputedStyle(document.querySelector('#tb .sq.d')).backgroundColor") == "rgb(121, 44, 60)", "case foncée Carmin #792C3C")
+    # Carmin (1.173) : plateau dessiné, cases transparentes, couleurs moyennes gardées pour les coordonnées et les miniatures
+    check(ev("getComputedStyle(document.querySelector('#tb .sq.l')).backgroundColor") == "rgba(0, 0, 0, 0)", "Carmin : cases transparentes sur le plateau dessiné")
+    check(ev("getComputedStyle(document.documentElement).getPropertyValue('--sq-d').trim()").upper() == "#A02E40", "Carmin : couleur moyenne des cases foncées #A02E40")
+    check("img/skins/carmin/plateau.webp" in ev("getComputedStyle(document.getElementById('tb')).backgroundImage") and "embleme" not in ev("getComputedStyle(document.getElementById('tb')).backgroundImage"), "Carmin : texture sans emblème (pas encore livré)")
+    check(ev("getComputedStyle(document.querySelector('#tb .sq.l i') || document.body).textShadow") != "none" or not ev("!!document.querySelector('#tb .sq.l i')"), "coordonnées détourées sur un plateau dessiné")
     # nouveau rendu : le skin suit
     ev(f"ENOS.board.render(document.getElementById('tb'), {MAP}, {{flip:true}})"); pg.wait_for_timeout(200)
     check(ev("document.querySelector('#tb img.pce[data-p=K]').getAttribute('src')") == "img/skins/carmin/wk.webp", "nouveau rendu : skin Carmin")
@@ -56,13 +59,16 @@ with sync_playwright() as pw:
     tex = ev("""Promise.all(['plateau','embleme'].map(f => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth);
         i.onerror = () => r(0); i.src = 'img/skins/signature/' + f + '.webp'; })))""")
     check(tex == [1536, 768], "texture 1536 px, emblème 768 px (%s)" % tex)
+    tex = ev("""Promise.all(['carmin','glorius'].map(id => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth);
+        i.onerror = () => r(0); i.src = 'img/skins/' + id + '/plateau.webp'; })))""")
+    check(tex == [1536, 1536], "plateaux dessinés Carmin et GLORIUS en 1536 px (%s)" % tex)
     # texture juste dans les deux sens : a1 (bas gauche) foncée, plateau retourné = h8 en bas à gauche, foncée aussi
     pg.screenshot(path="/tmp/sk_sig.png", clip=ev("(() => { const r = document.getElementById('tb2').getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}; })()"))
     ev("ENOS.settings.set('chess.emblem', false)"); pg.wait_for_timeout(150)
     bg = ev("getComputedStyle(document.getElementById('tb2')).backgroundImage")
     check("plateau.webp" in bg and "embleme.webp" not in bg, "réglage : emblème retiré, texture gardée")
     ev("ENOS.settings.set('chess.emblem', true)")
-    ev("ENOS.settings.set('chess.skin','carmin')"); pg.wait_for_timeout(150)
+    ev("ENOS.settings.set('chess.skin','glacier')"); pg.wait_for_timeout(150)
     check(ev("getComputedStyle(document.getElementById('tb2')).backgroundImage").count('url(') == 0 and not ev("document.documentElement.dataset.tex"), "autre skin : texture retirée")
     check(not errs, "aucune erreur JavaScript %s" % errs[:3])
     b.close()

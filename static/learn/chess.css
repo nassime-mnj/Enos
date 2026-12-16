@@ -7,6 +7,8 @@
 .sq i{position:absolute;font:700 clamp(9px,2.6vw,12px) var(--ui,system-ui);font-style:normal;line-height:1}
 .sq.l i{color:var(--sq-d,#769656)}.sq.d i{color:var(--sq-l,#eeeed2)}
 .sq i.rk{top:3px;left:3px}.sq i.fl{bottom:2px;right:3px}
+/* plateau dessiné (js/skins.js : html[data-tex]) : coordonnées détourées de la couleur de leur case, lisibles même sur un motif */
+html[data-tex]:not(.glotheme):not(.etoneon) .sq.l i{text-shadow:0 0 2px var(--sq-l),0 0 3px var(--sq-l),0 0 5px var(--sq-l)}html[data-tex]:not(.glotheme):not(.etoneon) .sq.d i{text-shadow:0 0 2px var(--sq-d),0 0 3px var(--sq-d),0 0 5px var(--sq-d)}
 .sq.last::before,.sq.hint::before,.sq.sel::before{content:"";position:absolute;inset:0;z-index:0}
 .sq.last::before{background:rgba(255,255,51,.36)}.sq.last-to::before{background:rgba(255,255,51,.56)}
 .sq.sel::before{background:rgba(255,255,51,.55)}

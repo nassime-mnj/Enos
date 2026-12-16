@@ -1267,3 +1267,17 @@ Version PC (aucun changement de l'application mobile).
 - **Pas de cadre pour l'instant** : le propriétaire n'aime pas la bordure du haut de Signature. Les cadres mobile et PC livrés sont gardés dans `android/art/skins/signature/v3/`, avec le plateau 2048, l'emblème 1024 et les SVG maîtres.
 - **Carmin, GLORIUS et Glacier V3 refusés** (« design IA, pas de vrai dessin sur les cases ») : non intégrés. Le cahier passe en **V3.1** : vrai dessin dans les cases (au moins 4 variantes par couleur, générées en 1024 puis réduites). Les limites de variation passent à un écart type L\* ≤ 12, et le dessin doit rester dans le ton de sa case (5e / 95e centile à 15 L\* au moins de l'autre couleur). `verifier3` est mis à jour.
 - Test : `t_skins.py` vérifie la texture et l'emblème en fond, les cases transparentes, les tailles, l'interrupteur et le retour aux autres skins.
+
+## 1.173 — Plateaux dessinés Carmin et GLORIUS (V3.1)
+
+- **E.N.O.S. Carmin et GLORIUS reçoivent leur plateau dessiné**, construit selon la voie « ChatGPT dessine, Claude assemble ». ChatGPT a livré les atlas de 4 cases claires et 4 foncées. `skin_kit.py cases` + `assembler` en tire une grille 2048 exacte : variantes jamais identiques en diagonale, cases du bord tournées ou retournées pour dégager les coordonnées, aucun agrandissement.
+  - Carmin : armure et lauriers, cases foncées éclaircies de 15 % (contraste avec les pièces noires 1,77).
+  - GLORIUS : frises grecques et lauriers, sans fleur de lys (contraste 1,94).
+  - Pas encore d'emblème ni de cadre pour ces deux skins (`e` absent dans `LIST`). Cases sources dans `android/art/skins/<id>/v31/cases`.
+- **Coordonnées détourées** sur les plateaux dessinés : halo de la couleur de la case (`html[data-tex]` dans `css/chess.css`), lisibles même sur un motif (les 4 cases d'angle ne peuvent pas avoir les deux coins libres).
+- **`verifier3`** :
+  - grille contrôlée par la position exacte du saut de luminosité (un dessin qui touche le bord ne fausse plus le contrôle) ;
+  - jusqu'à 4 cases aux coins chargés tolérées ;
+  - emblème et cadre facultatifs.
+- **Pièces lisibles (commande)** : le roi, la dame et le fou des 4 collections se confondent à petite taille. Le recouvrement des silhouettes à 40 px va de 0,87 à 0,93 pour roi / dame, contre 0,65 pour le jeu classique. Nouvelle commande `skin_brief/COMMANDE_PIECES_LISIBLES.md` : variantes lisibles en plus des collections actuelles, mêmes styles, têtes redessinées (roi = couronne fermée à fleuron, jamais de croix ; dame = couronne à pointes ; fou = goutte fendue). Contrôle `skin_kit.py lisibilite` (silhouette ≤ 0,70, tête ≤ 0,50) ; zip `skin_kit.py brief_lisible`.
+- Test : `t_skins.py` (textures Carmin et GLORIUS en 1536 px, cases transparentes, pas d'emblème, coordonnées détourées).

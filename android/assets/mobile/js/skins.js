@@ -5,16 +5,17 @@
 // (css/chess.css et css/obsidian.css les lisent ; les thèmes de partie E.N.O.S., ETO, GLORIUS… gardent leur propre plateau).
 // Plateau dessiné (1.172, plateaux V3 ; skin avec « t ») : img/skins/<id>/plateau.webp (1536 px, grille exacte, a1 foncée : juste dans
 // les deux sens) + embleme.webp (centre, opacité déjà intégrée), en fond de .cboard SOUS les surbrillances ; les cases deviennent
-// transparentes (--sq-lt / --sq-dt). Réglage « chess.emblem ». Masters et cadres : android/art/skins/<id>/v3 (cahier : skin_brief).
+// transparentes (--sq-lt / --sq-dt) ; « e » = emblème livré. Réglage « chess.emblem ». 1.173 : Carmin et GLORIUS dessinés (V3.1, assemblés
+// par skin_kit.py assembler à partir des atlas de cases de ChatGPT ; cases sources dans android/art/skins/<id>/v31/cases). Masters et cadres : android/art/skins/<id>/v3 (cahier : skin_brief).
 // Restent au jeu d'origine : les pièces spéciales des Variantes (e, g, m, s), le 4 joueurs, et les vues dessinées sur canvas (Chess Edit, 5D, brouillard, cortex).
 (() => {
   const E = window.ENOS || (window.ENOS = {});
   const LIST = [
     { id: "classic", n: "Classique", s: "Le jeu d'origine, plateau graphite", l: "", d: "" },
-    { id: "carmin", n: "E.N.O.S. Carmin", s: "Ivoire, encre et carmin", l: "#E9DFCE", d: "#792C3C" },
-    { id: "glorius", n: "GLORIUS", s: "Ivoire, bronze et or", l: "#E4D2AB", d: "#514232" },
+    { id: "carmin", n: "E.N.O.S. Carmin", s: "Ivoire et carmin, armure et lauriers", l: "#E4CFBC", d: "#A02E40", t: 1 },
+    { id: "glorius", n: "GLORIUS", s: "Ivoire et bronze, frises grecques", l: "#EBD2AF", d: "#77583F", t: 1 },
     { id: "glacier", n: "ETO Glacier", s: "Glace et bleu profond", l: "#CDE3E7", d: "#285773" },
-    { id: "signature", n: "Signature", s: "Bois et vagues, pièces classiques", l: "#E3CBAA", d: "#875F49", t: 1 },
+    { id: "signature", n: "Signature", s: "Bois et vagues, pièces classiques", l: "#E3CBAA", d: "#875F49", t: 1, e: 1 },
   ];
   const get = (id) => LIST.find((x) => x.id === id) || LIST[0];
   const cur = () => get(E.settings ? E.settings.get("chess.skin", "classic") : "classic");
@@ -34,7 +35,7 @@
     if (s.t) {
       document.documentElement.dataset.tex = s.id;
       st.setProperty("--sq-tex", abs("plateau.webp"));
-      if (E.settings && E.settings.get("chess.emblem", true) === false) st.removeProperty("--sq-emb"); else st.setProperty("--sq-emb", abs("embleme.webp"));
+      if (!s.e || (E.settings && E.settings.get("chess.emblem", true) === false)) st.removeProperty("--sq-emb"); else st.setProperty("--sq-emb", abs("embleme.webp"));
       st.setProperty("--sq-lt", "transparent"); st.setProperty("--sq-dt", "transparent");
     } else {
       delete document.documentElement.dataset.tex;
