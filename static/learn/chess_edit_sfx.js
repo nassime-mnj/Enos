@@ -92,6 +92,8 @@
       for (const k of ["move", "capture", "check", "promote", "mate", "rec", "witty"]) { try { const r = S && S.buffer ? await S.buffer(k) : null; if (r || !this.bufs[k]) this.bufs[k] = r; } catch (e) { this.bufs[k] = null; } }
       const FH = window.ENOS_FAHH || {};
       for (const id of ["fahh", "fahh_slow", "horse", "op_imp", "op_err", "op_gaffe"]) { try { if (FH[id]) { const raw = atob(FH[id]), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i); this.bufs[id] = await a.decodeAudioData(u8.buffer); } } catch (e) { this.bufs[id] = null; } }       // FAHH (erreur) / FAHH ralenti (gaffe)
+      if (E.packEdit && E.packEdit.id()) { await E.packEdit.ensure(); const PS = (window.ENOS_PACK && window.ENOS_PACK.snd) || {};     // 1.177 : sons du pack du skin (rl_* / lol_*)
+        await Promise.all(Object.keys(PS).map(async (id) => { try { const raw = atob(PS[id]), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i); this.bufs[id] = await a.decodeAudioData(u8.buffer); } catch (e) { this.bufs[id] = null; } })); }
       const SX = window.ENOS_EDITSFX || {};                                                                                      // 16 bruitages d'edit (js/edit_sfx_data.js) : sx_*
       await Promise.all(Object.keys(SX).map(async (id) => { try { const raw = atob(SX[id]), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i); this.bufs[id] = await a.decodeAudioData(u8.buffer); } catch (e) { this.bufs[id] = null; } }));
       const L = window.ENOS_LEVY || {};

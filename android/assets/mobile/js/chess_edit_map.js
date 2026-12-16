@@ -377,6 +377,9 @@
       for (const e of br.filter((x) => x !== hero && x.kind !== "drop")) if (!deck.used.sx_reload && tryPre(e, ["sx_reload"])) break;                           // « reload » : UNE seule fois sur un autre brillant (jamais en boucle)
       ev.filter((e) => e.mate && real(e) && e.cheat !== "twist").forEach((e) => { const first = deck.pick(POOL.matePre); deck.used[first] = Math.max(0, deck.used[first] - 1); tryPre(e, [first].concat(POOL.matePre.filter((x) => x !== first).sort((a, b) => PRE[a] - PRE[b])).filter((x) => !deck.used[x])); });                // jamais un pré-son déjà entendu dans la vidéo
     }
+    if (E.packEdit && opts.pack !== "") {                                                            // 1.177 : pack du skin (Rocket League / League of Legends, privé) : ses sons dans la vidéo
+      const pk = opts.pack || E.packEdit.id(); if (pk && E.packEdit.sounds()) E.packEdit.sfx(ev, pk, opts.me).forEach((x) => sfx.push(x));
+    }
     sfx.sort((a, b) => a.t - b.t);
     return sfx;
   }

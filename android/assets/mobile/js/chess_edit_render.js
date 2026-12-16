@@ -18,7 +18,7 @@
   const IMGSTAT = { data: 0, net: 0 };
   /** images en data: URI (window.ENOS_IMG, js/render_assets.js) : un canvas qui a dessiné une image « réseau / fichier » est TAINTED dans le WebView (VideoFrame, captureStream, getImageData refusés) */
   const loadImg = (src) => (imgCache[src] ||= new Promise((res) => { const key = String(src).replace(E.assetBase || "", ""), emb = (window.ENOS_IMG || {})[key], i = new Image(); if (emb) IMGSTAT.data++; else IMGSTAT.net++;
-    if (!emb && location.protocol === "file:") { console.warn("Chess Edit : image absente de render_assets.js, ignorée (elle salirait le canvas) :", key); return res(null); }      // jamais d'export impossible à cause d'une image oubliée
+    if (!emb && !/^data:/.test(src) && location.protocol === "file:") { console.warn("Chess Edit : image absente de render_assets.js, ignorée (elle salirait le canvas) :", key); return res(null); }      // jamais d'export impossible à cause d'une image oubliée
     i.onload = () => res(i); i.onerror = () => res(null); i.src = emb || src; }));
   const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 
@@ -39,7 +39,10 @@
     // ------------------------------------------------------------------ chargement (images + sprites pré-rendus)
     async load() {
       if (E.editFonts) await E.editFonts.ready();                                                            // Bebas Neue + Oswald (js/edit_fonts_data.js) avant le 1er dessin
-      const A = this.base, codes = "KQRBNPkqrbnpMEGSmegs".split(""), imgs = await Promise.all(codes.map((ch) => loadImg(`${A}img/chess/${ch === ch.toUpperCase() ? "w" : "b"}${ch.toLowerCase()}.png`)));
+      const pk = E.packEdit && E.packEdit.id() && (await E.packEdit.ensure()) ? E.packEdit.id() : "";       // 1.177 : skin d'un pack privé (Rocket League, League of Legends) = ses pièces et son terrain dans la vidéo
+      this.pack = pk; this.packBoard = pk ? await loadImg(E.packEdit.img("plateau", pk)) : null;
+      const A = this.base, codes = "KQRBNPkqrbnpMEGSmegs".split(""), imgs = await Promise.all(codes.map((ch) => { const c = (ch === ch.toUpperCase() ? "w" : "b") + ch.toLowerCase(), d = pk && /[kqrbnp]/.test(c[1]) ? E.packEdit.img(c, pk) : "";
+        return loadImg(d || `${A}img/chess/${c}.png`); }));
       codes.forEach((ch, i) => { const im = imgs[i]; if (!im) return; this.pc[ch] = this.skin(im, ch === ch.toUpperCase()); this.red[ch] = this.tint(this.pc[ch], "#FF1111", true); this.sil[ch.toLowerCase()] = this.sil[ch.toLowerCase()] || this.tint(this.pc[ch], "#ffffff", false); });
       const need = new Set(["crown", "book", "miss", "blunder", "brilliant", "best", "great", "excellent", "inaccuracy", "mistake", "good", "next", "mate"]);
       this.tl.events.forEach((e) => { if (e.badge && e.badge.img) need.add(e.badge.img); });
@@ -51,7 +54,7 @@
     /** pièce détourée : contour noir net de 2 px (blanches) / reflet interne en haut (noires) — pré-rendue */
     skin(im, white) {
       const N = Math.round(Math.min(360, Math.max(160, this.cell * 1.25))), z = N / 160, pad = 8 * z, c = mk(N, N), g = c.getContext("2d"), w = N - pad * 2, r = (white ? 2.9 : 2.1) * z;      // sprite à la taille RÉELLE de la case (1080p : 160 px ; 4K : 340 px) : contour net au lieu d'un agrandissement flou
-      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+      g.imageSmoothingEnabled = this.pack !== "rocket"; g.imageSmoothingQuality = "high";                // pixel art (Rocket League) : pixels nets
       for (let a = 0; a < 16; a++) { const t = (a / 16) * TAU; g.drawImage(im, pad + Math.cos(t) * r, pad + Math.sin(t) * r + 1, w, w); }
       g.globalCompositeOperation = "source-in"; g.fillStyle = white ? "#000000" : "#EAEAEA"; g.fillRect(0, 0, N, N); g.globalCompositeOperation = "source-over";   // silhouette élargie = contour
       g.drawImage(im, pad, pad + 1, w, w); g.globalCompositeOperation = "source-atop";
@@ -72,6 +75,7 @@
     }
     boardSprite(look) {
       const BS = this.BS, c = mk(BS, BS), g = c.getContext("2d"), P = PALETTE[look], cell = this.cell;
+      if (this.packBoard) { g.imageSmoothingEnabled = this.pack !== "rocket"; g.drawImage(this.packBoard, 0, 0, BS, BS); if (look === "contrast") { g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(0, 0, BS, BS); } return c; }   // terrain du pack (pixel art net pour Rocket League)
       for (let r = 0; r < 8; r++) for (let q = 0; q < 8; q++) { const pal = (r + q) % 2 ? P.d : P.l, gr = g.createLinearGradient(q * cell, r * cell, (q + 1) * cell, (r + 1) * cell); gr.addColorStop(0, pal[0]); gr.addColorStop(0.55, pal[1]); gr.addColorStop(1, pal[2]); g.fillStyle = gr; g.fillRect(q * cell, r * cell, cell + 1, cell + 1); }
       return c;
     }

@@ -137,6 +137,8 @@
       A.draw(g, id, im, c.width / 2, c.height / 2, c.width, t, c.dataset.mood || "auto", c._mt != null ? (now - c._mt) / 1000 : null, gz);
     });
   }
-  A.start = () => { if (timer) return; const loop = (now) => { timer = requestAnimationFrame(loop); if (document.hidden) return; if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { if (now - last > 800) tickAll(now + 1000); return; } tickAll(now); }; timer = requestAnimationFrame(loop); };
+  // 1.177 (chauffe) : aucune image demandée quand aucun avatar animé n'est visible (on revérifie toutes les 400 ms au lieu de réveiller l'écran 60 à 120 fois par seconde)
+  const anyShown = () => { for (const c of document.querySelectorAll("canvas.bot-anim")) if (c.isConnected && c.offsetParent !== null) return true; return false; };
+  A.start = () => { if (timer) return; const loop = (now) => { timer = 0; if (document.hidden || !anyShown()) { timer = setTimeout(() => { timer = requestAnimationFrame(loop); }, 400); return; } timer = requestAnimationFrame(loop); if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { if (now - last > 800) tickAll(now + 1000); return; } tickAll(now); }; timer = requestAnimationFrame(loop); };
   if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("DOMContentLoaded", A.start); if (typeof document !== "undefined" && document.readyState !== "loading") A.start();
 })();

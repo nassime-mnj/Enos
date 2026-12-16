@@ -9,6 +9,9 @@
 
   S.ac = () => (ctx ??= new (window.AudioContext || window.webkitAudioContext)());        // contexte partagé (Chess Edit Studio y programme ses sons à la frame près)
   const ac = () => (ctx ??= new (window.AudioContext || window.webkitAudioContext)());
+  // 1.177 (chauffe) : application cachée = contexte audio suspendu (le fil audio ne tourne plus à vide), repris au retour s'il tournait
+  let wasOn = false;
+  document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) { wasOn = ctx.state === "running"; if (wasOn) ctx.suspend().catch(() => {}); } else if (wasOn && ctx.state === "suspended") ctx.resume().catch(() => {}); });
   const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer;
   const load = (k) => (bufs[k] ??= ac().decodeAudioData(bytes((window.ENOS_CHESS_SND || {})[k] || "")).catch(() => null));
 
@@ -26,7 +29,8 @@
 
   // TERRAIN ROCKET LEAGUE (skin « rocket », pack privé 1.175 : js/rl.js) : les pièces glissent sur le gazon (son fourni par le propriétaire,
   // audio/rl/gazon.mp3) ; hauteur et vitesse légèrement variées à chaque coup. Absent sur PC (pas de skins).
-  const turf = () => !!(E.skins && E.skins.cur && E.skins.cur().id === "rocket");
+  // pack Rocket League (skin « rocket ») : gazon sous chaque pièce, touches de balle sur les prises, boost au roque (sons du pack : réglage « pack.sound »)
+  const turf = () => !!(E.rl && E.rl.active ? E.rl.active() && E.rl.snd() : E.skins && E.skins.cur && E.skins.cur().id === "rocket");
   function grass(vol) {
     try {
       const g = new Audio((E.assetBase || "") + "audio/rl/gazon.mp3"); g.preservesPitch = false; g.playbackRate = 0.9 + Math.random() * 0.25; g.volume = vol;
@@ -35,10 +39,16 @@
     } catch (e) { /* audio indisponible */ }
   }
 
-  /** kind : move | capture | check | promote | mate | brilliant */
-  S.play = async (kind) => {
+  /** kind : move | capture | check | promote | mate | brilliant ; m (facultatif) = le coup ({ san, captured }) */
+  S.play = async (kind, m) => {
     if (!E.settings.get("chess.sound", true)) return;
-    if (turf() && (kind === "move" || kind === "capture" || kind === "check" || kind === "promote")) { grass(kind === "move" ? 1 : 0.7); if (kind === "move") return; }   // déplacement simple : le gazon seul
+    if (turf() && (kind === "move" || kind === "capture" || kind === "check" || kind === "promote")) {
+      grass(kind === "move" ? 1 : 0.7);                                                          // déplacement simple : le gazon seul
+      const cap = m ? m.captured : kind === "capture" ? "?" : "";
+      if (cap && E.rl && E.rl.hit) { E.rl.hit(m ? m.captured : ""); if (kind === "capture") return; }   // prise : touche de balle (dame : démolition)
+      if (m && /^O-O/.test(m.san || "") && E.rl && E.rl.castle) E.rl.castle();                    // roque : boost
+      if (kind === "move") return;
+    }
     try {
       const a = ac();
       if (a.state === "suspended") await a.resume();
@@ -50,7 +60,7 @@
   };
 
   /** Son d'un coup d'après sa notation SAN (# mat, + échec, = promotion, x prise). */
-  S.forSan = (san) => S.play(/#/.test(san) ? "mate" : /\+/.test(san) ? "check" : /=/.test(san) ? "promote" : /x/.test(san) ? "capture" : "move");
+  S.forSan = (san, m) => S.play(/#/.test(san) ? "mate" : /\+/.test(san) ? "check" : /=/.test(san) ? "promote" : /x/.test(san) ? "capture" : "move", m);
 
   /** Son d'un coup : `before` = carte des pièces avant, `uci` le coup, `r` = {check, over} de la position obtenue. */
   S.forMove = (before, uci, r) => {
