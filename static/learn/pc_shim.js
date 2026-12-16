@@ -22,6 +22,8 @@ window.ENOS = window.ENOS || {};
   E.settings = { get: (k, d) => E.store.get("s." + k, d), set: (k, v) => { E.store.set("s." + k, v); E.emit("settings", k); } };
   E.native = { available: false, deviceId: () => "pc-browser", version: () => "pc", vault: { has: () => false }, backup: { can: () => false, write: () => false, list: () => [], read: () => "" }, files: { save: async () => false } };      // pas de pont Android sur PC
 
+  E.plans = { isPrivate: () => true, can: () => true, gate: () => {} };       // le PC n'existe qu'en éditions privées (Friends, Dev, CEO) : packs et fonctions Pro ouverts
+
   let onClose = null;
   const $ = (s) => document.querySelector(s);
   const ui = (E.ui = {});

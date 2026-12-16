@@ -19,6 +19,10 @@
 <link rel="stylesheet" href="duo.css">
 <link rel="stylesheet" href="persona.css">
 <link rel="stylesheet" href="glorius.css">
+<link rel="stylesheet" href="css/rl.css">
+<link rel="stylesheet" href="css/lol.css">
+<link rel="stylesheet" href="css/eco.css">
+<link rel="stylesheet" href="pc_skins.css">
 <link rel="stylesheet" href="gamble.css">
 <link rel="stylesheet" href="review.css">
 <link rel="stylesheet" href="css/games.css">
@@ -31,6 +35,7 @@
     <button data-t="hub" data-i="home" class="on"><span>Accueil Échecs</span></button>
     <div class="rail-h">Jouer</div>
     <button data-x="play" data-i="eye"><span>Contre E.N.O.S.</span></button>
+    <button data-t="ranked" data-i="trophy"><span>Arène classée</span></button>
     <button data-t="arena" data-i="swords"><span>Arène des bots</span></button>
     <button data-t="simul" data-i="grid4"><span>Simultanée</span></button>
     <button data-t="royale" data-i="crown"><span>Royale ×4</span></button>
@@ -38,6 +43,8 @@
     <button data-t="gamble" data-i="chip"><span>Gambling</span></button>
     <button data-t="prime" data-i="bot"><span>ChatGPT Prime</span></button>
     <button data-x="cond" data-i="target"><span>Mise en condition</span></button>
+    <button data-t="chesstheme" data-i="palette"><span>Thème</span></button>
+    <button data-t="shop" data-i="cart"><span>Boutique</span></button>
     <div class="rail-h">Apprendre</div>
     <button data-t="coach" data-i="target"><span>ETO Coach</span></button>
     <button data-t="learn" data-i="grad"><span>Apprendre</span></button>
@@ -67,6 +74,8 @@
   <div id="topbar">
     <div id="top-t"><b>Échecs</b></div>
     <button id="top-search" title="Rechercher un mode (Ctrl+K)"><span class="ts-i"></span><span>Rechercher un mode…</span><kbd>Ctrl</kbd><kbd>K</kbd></button>
+    <button id="top-eco" title="Ton solde"></button>
+    <button id="top-skin" title="Plateau, pièces, musique et sons"><span class="tk-i"></span><span>Thème</span></button>
     <button id="top-play" class="hb pri sm"><span class="tp-i"></span><span>Jouer</span></button>
   </div>
   <div id="page-head" hidden></div>
@@ -83,6 +92,9 @@
     <div id="tool-variants" hidden><div class="suite-body" id="app-variants"></div></div>
     <div id="tool-gamble" hidden><div class="suite-body" id="app-gamble"></div></div>
     <div id="tool-royale" hidden><div class="suite-body" id="app-royale"></div></div>
+    <div id="tool-ranked" hidden><div class="suite-body" id="app-ranked"></div></div>
+    <div id="tool-shop" hidden><div class="suite-body" id="app-shop"></div></div>
+    <div id="tool-chesstheme" hidden><div class="suite-body" id="app-chesstheme"></div></div>
     <div id="tool-arena" hidden><div class="suite-body" id="app-arena"></div></div>
     <div id="tool-flick" hidden><div class="suite-body gm-pc" id="app-flick"></div></div>
     <div id="tool-golf" hidden><div class="suite-body gm-pc" id="app-golf"></div></div>
@@ -98,6 +110,9 @@
 </div>
 <div id="scrim" hidden></div><div id="sheet" class="sheet" hidden></div><div id="toast" hidden></div>
 <script src="pc_shim.js"></script>
+<script src="skins.js"></script>
+<script src="eco.js"></script>
+<script src="rank.js"></script>
 <script src="chess.js"></script>
 <script src="chess_sounds_data.js"></script>
 <script src="chess_sound.js"></script>
@@ -122,6 +137,9 @@
 <script src="persona_talk.js"></script>
 <script src="persona_play.js"></script>
 <script src="glorius.js"></script>
+<script src="rl.js"></script>
+<script src="lol.js"></script>
+<script src="pack_edit.js"></script>
 <script src="ai_bots.js"></script>
 <script src="streamer_lines.js"></script>
 <script src="bot_roster.js"></script>
@@ -139,6 +157,10 @@
 <script src="game_review.js"></script>
 <script src="bot_pick.js"></script>
 <script src="hub_icons.js"></script>
+<script src="m_ranked.js"></script>
+<script src="m_shop.js"></script>
+<script src="m_theme.js"></script>
+<script src="pc_skins.js"></script>
 <script src="hub.js"></script>
 <script src="pc_boot.js"></script>
 </body>

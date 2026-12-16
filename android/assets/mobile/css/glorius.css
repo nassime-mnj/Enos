@@ -57,9 +57,9 @@ html.glotheme .cboard{--trail:rgba(255,194,26,.9)}
 html.glotheme #df-board{padding:9px;--et-cut:16px;filter:drop-shadow(0 0 10px rgba(255,194,26,.6)) drop-shadow(0 0 26px rgba(255,140,0,.3))!important}
 html.glotheme #df-board::before{background:var(--meander) 0 0/9px 9px repeat,linear-gradient(135deg,#5a3c02,#2a1c02 50%,#5a3c02)!important}
 html.glotheme #df-board::after{inset:8px!important;background:#0a0702!important;box-shadow:0 0 0 1px #ffc21a}
-html.glotheme #df-board .sq.l{background:linear-gradient(135deg,#b88c35,#97702a)}
-html.glotheme #df-board .sq.d{background:linear-gradient(135deg,#231a08,#140f04)}
-html.glotheme #df-board .sq.l i{color:#140f04}html.glotheme #df-board .sq.d i{color:#d9a21c}
+html.glotheme:not([data-own]) #df-board .sq.l{background:linear-gradient(135deg,#b88c35,#97702a)}
+html.glotheme:not([data-own]) #df-board .sq.d{background:linear-gradient(135deg,#231a08,#140f04)}
+html.glotheme:not([data-own]) #df-board .sq.l i{color:#140f04}html.glotheme:not([data-own]) #df-board .sq.d i{color:#d9a21c}
 html.glotheme #df-board .sq.last::before{background:rgba(255,194,26,.3)}html.glotheme #df-board .sq.last-to::before{background:rgba(255,194,26,.5)}
 html.glotheme #df-board .sq.sel::before{background:rgba(255,200,60,.5)!important}html.glotheme #df-board .sq.sel{box-shadow:inset 0 0 0 2px #ffd24a}
 

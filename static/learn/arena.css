@@ -30,6 +30,11 @@ body.arena-game #page-head{display:none}                                       /
 .arena #df-game>.card{display:grid;grid-template-columns:minmax(210px,290px) minmax(0,1fr) auto;align-items:start;column-gap:clamp(14px,1.6vw,24px);padding:clamp(10px,1.2vw,18px);max-width:1480px;margin:0 auto}
 .arena .ar-col{display:flex;flex-direction:column;gap:8px;min-width:0}
 .arena .ar-col.l,.arena .ar-col.r{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin}
+.arena .ar-col.l{grid-column:1}.arena .ar-col.m{grid-column:2}.arena .ar-col.r{grid-column:3}      /* places fixes : sans portrait ni coups, la colonne de gauche est masquée et le plateau tombait dans ses 290 px */
+/* barre d'évaluation (sur téléphone : css/mobile.css, non copié ici) ; --w posé par m_defis.js */
+.arena .ch-evalbar{position:relative;height:18px;border-radius:6px;background:#2a2a30;overflow:hidden}
+.arena .ch-evalbar i{position:absolute;left:0;top:0;height:100%;width:var(--w,50%);background:linear-gradient(90deg,#d9d9de,#fff);transition:width .5s}
+.arena .ch-evalbar b{position:absolute;right:8px;top:0;font:700 12px/18px var(--ui);color:#fff!important;text-shadow:0 0 3px #000,0 0 3px #000}
 .arena .ar-col.m{align-items:center}.arena .ar-col.m>*:not(.glo-mate){width:100%;max-width:var(--bw)}.arena .ar-col.r{width:clamp(210px,21vw,300px)}
 .arena #df-game{--bw:max(340px,min(calc(100vh - 310px),900px,100%))}
 .arena #df-moves{display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px 8px;flex:1 1 auto;min-height:110px;overflow-y:auto;padding:12px;border:1px solid var(--line);border-radius:14px;background:#0b0b0d;font-size:14px;margin:0}
@@ -48,7 +53,7 @@ body.arena-game #page-head{display:none}                                       /
 .arena #df-btns .btn{flex:none;min-width:150px}
 /* écrans moyens : la colonne de droite passe sous la partie ; petits : une seule colonne, portrait compact */
 @container arena (max-width:1080px){.arena #df-game>.card{grid-template-columns:minmax(190px,250px) minmax(0,1fr)}.arena .ar-col.r{grid-column:1 / -1;width:auto;position:static;max-height:none;flex-direction:row;flex-wrap:wrap}.arena .ar-col.r>*{flex:1 1 300px}}
-@container arena (max-width:760px){.arena #df-game>.card{grid-template-columns:minmax(0,1fr)}.arena .ar-col.l{position:static;max-height:none;order:0}.arena .ar-col.m{order:1}.arena .ar-col.r{order:2}.arena #df-moves{max-height:160px;order:5}
+@container arena (max-width:760px){.arena #df-game>.card{grid-template-columns:minmax(0,1fr)}.arena :is(.ar-col.l,.ar-col.m,.ar-col.r){grid-column:1}.arena .ar-col.l{position:static;max-height:none;order:0}.arena .ar-col.m{order:1}.arena .ar-col.r{order:2}.arena #df-moves{max-height:160px;order:5}
   .arena .bot-av{width:110px;height:110px}.arena .bot-banner{flex-direction:row;align-items:flex-end}.arena .bot-bubble::before{left:-9px;top:auto;bottom:16px;border:9px solid transparent;border-right-color:#fff;border-left:0}}
 /* familles de bots (Légendes, Joueurs pro, Streamers…) : grille compacte */
 .ar-mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}

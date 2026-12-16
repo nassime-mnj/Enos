@@ -84,13 +84,19 @@
   R.castle = () => R.sound("boost", 0.55);
 
   // ------------------------------------------------------------------ coup d'envoi : 3, 2, 1, GO (calé sur les bips du fichier)
+  // 1.178 : dessin vectoriel et vrai lettrage (Inter 900), tout construit une fois ; les @keyframes ne touchent qu'à transform et opacity (css/rl.css)
+  const word = (t) => `<b class="rw" aria-label="${t}">${[...t].map((c, i) => `<s style="--i:${i}">${c}</s>`).join("")}</b>`;
+  const hex = (x, y, r) => "M" + Array.from({ length: 6 }, (_, i) => { const a = i * Math.PI / 3; return (x + Math.cos(a) * r).toFixed(1) + " " + (y + Math.sin(a) * r).toFixed(1); }).join("L") + "Z";
+  const hexes = (r1, r2) => hex(100, 100, r1) + [30, 90, 150, 210, 270, 330].map((d) => hex(100 + Math.cos(d * Math.PI / 180) * 68, 100 + Math.sin(d * Math.PI / 180) * 68, r2)).join("");
+  const BALL = `<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="#c9d1de"/><path d="M100 4a96 96 0 0 1 0 192c40-20 62-54 62-96S140 24 100 4z" fill="#97a3b8"/><path d="${hexes(34, 27)}" fill="#4a5872"/><path d="${hexes(22, 15)}" fill="#eaf0fa"/><circle cx="100" cy="100" r="96" fill="none" stroke="#10182e" stroke-width="7"/></svg>`;
+  /** entrée : les deux équipes se percutent sur le ballon, l'écran s'ouvre à 0,95 s sur le terrain, puis 3 · 2 · 1 · GO! frappés sur les bips */
   R.kickoff = () => new Promise((res) => {
     R.sound("countdown", 0.95);
-    const ov = fx("rl-kick", `<img class="rl-logo" src="${base()}img/rl/logo.webp" alt=""><b class="rl-n">PRÊT ?</b>`);
-    const n = ov.querySelector(".rl-n"), show = (t, cls) => { n.textContent = t; n.className = "rl-n " + (cls || ""); if (!reduced()) { n.style.animation = "none"; void n.offsetWidth; n.style.animation = ""; } };
-    R.T.beep.forEach((ms, i) => later(() => show(String(3 - i)), ms));
-    later(() => { show("GO!", "go"); ov.classList.add("goes"); res(); }, R.T.go);
-    later(() => { ov.classList.add("out"); later(() => ov.remove(), 450); }, R.T.go + 900);
+    const ov = fx("rl-kick", `<i class="ko-t b"></i><i class="ko-t o"></i><i class="ko-l"></i><div class="ko-ball">${BALL}</div><i class="ko-v"></i>${[3, 2, 1].map((n, i) => `<div class="ko-d" style="--t:${R.T.beep[i]}ms"><i></i><b class="rw"><s>${n}</s></b></div>`).join("")}<div class="ko-go"><i></i><i></i>${word("GO!")}</div><b class="rl-n" hidden></b>`);
+    const n = ov.querySelector(".rl-n");
+    R.T.beep.forEach((ms, i) => later(() => { n.textContent = String(3 - i); if (E.vibrate) E.vibrate(15); }, ms));
+    later(() => { n.textContent = "GO!"; ov.classList.add("goes"); res(); }, R.T.go);
+    later(() => ov.remove(), R.T.go + 950);
   });
 
   // ------------------------------------------------------------------ but (échec et mat) puis victoire
@@ -99,21 +105,20 @@
     R.sound("but", 1);
     R.crowd(false);                                                             // la foule du stade laisse la place au but
     const team = c === "b" ? "orange" : "blue";
-    const bits = reduced() ? "" : Array.from({ length: 28 }, (_, i) => `<i style="--a:${(i * 360 / 28 + Math.random() * 8).toFixed(0)}deg;--r:${(38 + Math.random() * 30).toFixed(0)}vmin;--d:${(Math.random() * 0.25).toFixed(2)}s"></i>`).join("");
-    const ov = fx("rl-goal " + team, `<div class="rl-burst">${bits}</div><b class="rl-big">GOAL!</b><small>${c === "b" ? "Les Noirs" : "Les Blancs"} marquent · échec et mat</small>`, 3600);
+    const bits = reduced() ? "" : Array.from({ length: 30 }, (_, i) => `<i style="--a:${(i * 12 + Math.random() * 10).toFixed(0)}deg;--r:${(36 + Math.random() * 46).toFixed(0)}vmin;--s:${(0.6 + Math.random() * 1.3).toFixed(2)};--q:${(Math.random() * 540 - 270).toFixed(0)}deg"></i>`).join("");
+    const ov = fx("rl-goal " + team, `<i class="rg-f"></i><i class="rg-s"></i><i class="rg-s s2"></i><div class="rg-w"><i></i><i></i></div><div class="rl-burst">${bits}</div><div class="rg-ball">${BALL}</div><div class="rg-p">${word("GOAL!")}<small>${c === "b" ? "Les Noirs" : "Les Blancs"} marquent : échec et mat</small></div>`, 3600);
     boardBox(ov);
     later(() => {
       if (mine) R.sound("victoire", 0.9);
-      fx("rl-win " + team + (mine ? "" : " lose"), `<b>${mine ? "VICTOIRE" : "DÉFAITE"}</b><small>${c === "b" ? "Équipe orange" : "Équipe bleue"}</small>`, 4200);
+      fx("rl-win " + team + (mine ? "" : " lose"), `<i class="rv-a"></i><i class="rv-b"></i><div>${word(mine ? "VICTOIRE" : "DÉFAITE")}<small>${(c === "b") === mine ? "Équipe orange" : "Équipe bleue"}</small></div>`, 4200);
     }, R.T.goalEnd);
   };
 
-  // ------------------------------------------------------------------ coup brillant
+  // ------------------------------------------------------------------ coup brillant : trois traînées de turbo, puis le mot
   R.brilliant = () => {
     R.sound("brillant", 1);
     if (reduced()) return;
-    const ov = fx("rl-boost", `<i></i><i></i><i></i><b>BRILLANT</b>`, 1800);
-    boardBox(ov);
+    boardBox(fx("rl-boost", `<i></i><i></i><i></i><div>${word("BRILLANT")}</div>`, 1900));
   };
 
   // ------------------------------------------------------------------ sortie d'échec : discussion rapide « What a save! »

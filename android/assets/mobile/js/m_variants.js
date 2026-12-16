@@ -462,7 +462,7 @@
         else if (win === G.me) { t = "Victoire !"; k = "w"; }
         else { t = "Défaite…"; k = "l"; }
         const why = { mate: D() ? "Les deux rois de l'équipe adverse sont sortis." : cfg.mode === "ptq" ? "Dame matée." : cfg.mode === "dk" ? "Un roi est maté." : "Échec et mat.", smash: "Roi écrasé par le Méga Chevalier.", pat: "Pat : plus aucun coup possible.", 50: "Règle des 50 coups.", long: "Partie trop longue." }[st.why];
-        if (k) bump(cfg.mode, k);
+        if (k) { bump(cfg.mode, k); if (E.eco) E.eco.chess({ res: k === "w" ? "win" : k === "l" ? "lose" : "draw", moves: Math.ceil((G.acts || []).length / 2), mate: st.why === "mate" || st.why === "smash" }); }
         const vrec = buildRec(st, t, why);
         const rec = Object.keys(G.q).map((q) => { const x = G.q[q], b = (x.brilliant || 0), g = (x.blunder || 0), m = (x.mistake || 0), best = (x.best || 0) + (x.excellent || 0); return `<div><b>${esc(kname(+q))}</b> · ✦ ${b} brillant(s) · ★ ${best} très bon(s) · ? ${m} erreur(s) · ?? ${g} gaffe(s)</div>`; }).join("");
         const e = $("#va-end"); e.hidden = false;

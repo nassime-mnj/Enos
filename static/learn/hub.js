@@ -16,7 +16,10 @@
   const MODES = [
     { id: "play", act: "play", g: "jouer", icon: "eye", title: "Jouer contre E.N.O.S.", desc: "Stockfish jusqu'à 3650 Elo, chaque coup jugé en direct, trash talk et voix. Choisis ton défi.", art: "img/ui/eyeking.webp", size: "xl", tags: ["Stockfish", "Jugement des coups", "Voix"],
       subs: [["enos", "Défi E.N.O.S.", "eye"], ["coach", "Cours avec ETO", "grad"], ["speedrun", "Speedrun", "zap"], ["titans", "Choc des titans", "swords"], ["boss", "Boss final", "skull"]] },
+    { id: "ranked", t: "ranked", g: "jouer", icon: "trophy", title: "Arène classée", desc: "Un adversaire au hasard, de ton niveau. Huit rangs à gravir.", size: "wide", art: "@rank", tags: ["Recherche d'adversaire", "8 rangs"] },
     { id: "arena", t: "arena", g: "jouer", icon: "swords", title: "Arène des bots", desc: "Bots E.N.O.S., légendes, joueurs pro, streamers : affronte-les ou fais-les combattre entre eux.", size: "wide", art: "@bots", tags: ["Chat", "Titres GM/IM", "Combats"] },
+    { id: "shop", t: "shop", g: "jouer", icon: "cart", title: "Boutique", desc: "Des thèmes d'échiquier, gagnés en jouant.", size: "wide", art: "@shop", tags: ["Enyx", "4 raretés"] },
+    { id: "chesstheme", t: "chesstheme", g: "jouer", icon: "palette", title: "Thème", desc: "Plateau, pièces, musique et sons : mélange tout.", art: "img/skins/obsidienne/wk.webp", tags: ["Pièces", "Plateau", "Musique"] },
     { id: "simul", t: "simul", g: "jouer", icon: "grid4", title: "Simultanée", desc: "Un adversaire contre 2 à 6 plateaux. N'importe quel bot de la plateforme, ou toi.", tags: ["1v2 à 1v6", "Tous les bots"] },
     { id: "royale", t: "royale", g: "jouer", icon: "crown", title: "Royale ×4", desc: "Le plateau à quatre joueurs : chacun pour soi ou 2v2, tempête, alliances et trahisons.", size: "wide", art: "img/ui/arena.webp", tags: ["4 joueurs", "Tempête"] },
     { id: "variants", t: "variants", g: "jouer", icon: "flask", title: "Variantes", desc: "Élixir façon Clash Royale, Deux Rois, Protège la Dame : des règles inventées.", art: "img/clash_arena.png", tags: ["Contre un bot", "À deux"] },
@@ -64,6 +67,8 @@
       const f = faces(), pick = [f.own[2], f.own[3], f.own[0], f.own[4], f.own[6]].filter(Boolean);
       return `<div class="mc-art mc-fan">${pick.map((b, i) => `<img src="${b.img}" alt="" style="--i:${i}" loading="lazy">`).join("")}</div>`;
     }
+    if (m.art === "@rank") return `<div class="mc-art mc-rank">${["moteur", "enos", "supercalculateur"].map((k, j) => `<img src="img/rank/${k}.webp" alt="" style="--i:${j + 1}" loading="lazy">`).join("")}</div>`;
+    if (m.art === "@shop") return `<div class="mc-art mc-shop">${E.shop.art("glorius")}</div>`;
     if (m.art === "@film") return `<div class="mc-art mc-film"><div class="fl-strip">${Array.from({ length: 6 }, (_, i) => `<i style="--i:${i}"><img src="${["img/ui/knight.webp", "img/bots/enos.png", "img/ui/arena.webp", "img/bots/prime.png", "img/ui/eyeking.webp", "img/bots/eto.png"][i]}" alt="" loading="lazy"></i>`).join("")}</div><b class="fl-rec">REC</b></div>`;
     if (m.art) return `<div class="mc-art"><img src="${m.art}" alt="" loading="lazy"></div>`;
     return `<div class="mc-art mc-ghost">${ic(m.icon, "ghost")}</div>`;

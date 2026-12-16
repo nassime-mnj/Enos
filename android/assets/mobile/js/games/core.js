@@ -100,7 +100,7 @@
     st.innerHTML = `<div class="gm-top"><button class="gm-x" aria-label="Quitter"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>${esc(g.title)}</b><span class="gm-turn" id="gm-turn"></span><button class="gm-snd" aria-label="Son"></button></div>
       <div class="gm-host" id="gm-host"></div><div class="gm-hud" id="gm-hud"></div><div class="gm-end" id="gm-end" hidden></div>`;
     (document.getElementById("app") || document.body).appendChild(st); document.body.classList.add("gm-on");
-    const host = st.querySelector("#gm-host"); let inst = null, over = false;
+    const host = st.querySelector("#gm-host"), born = Date.now(); let inst = null, over = false;
     const api = {
       setup, stage: st, host, hud: st.querySelector("#gm-hud"),
       turn: (txt, who) => { const t = st.querySelector("#gm-turn"); t.textContent = txt || ""; t.dataset.who = who == null ? "" : who; },
@@ -126,6 +126,7 @@
         api.talk(winner == null ? "end_draw" : "end", { by: winner, final: true });
         const me = setup.players.find((p) => p.human), won = winner != null && setup.players[winner] && (setup.mode === "bots" ? setup.players[winner].human : true);
         G.record(g.id, setup.mode === "bots" ? !!won : true);
+        if (E.eco && me) E.eco.game({ name: g.title, won: setup.mode === "bots" && !!won, ms: Date.now() - born });      // Enyx (js/eco.js)
         const name = winner == null ? "" : setup.players[winner].name, img = winner == null ? "img/games/common/eto_sport.webp" : setup.mode === "bots" && !won ? "img/games/common/eto_lose.webp" : "img/games/common/eto_win.webp";
         const end = st.querySelector("#gm-end"); end.hidden = false;
         end.innerHTML = `<div class="gm-end-fx ${won || setup.mode !== "bots" ? "win" : "lose"}">${won || setup.mode !== "bots" ? Array.from({ length: 36 }, (_, i) => `<i style="--x:${Math.round(Math.random() * 100)};--d:${(Math.random() * 1.2).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg;--c:${["#e8b54a", "#ff3d63", "#45d8ff", "#fff"][i % 4]}"></i>`).join("") : ""}</div><div class="gm-end-c ${won || setup.mode !== "bots" ? "win" : "lose"}"><img src="${img}" alt=""><h2>${winner == null ? "Égalité" : setup.mode === "bots" ? (won ? "Victoire" : "Défaite") : esc(name) + " gagne"}</h2>

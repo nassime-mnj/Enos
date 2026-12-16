@@ -10,11 +10,13 @@
 (() => {
   const E = (window.ENOS = window.ENOS || {}), P = (E.packEdit = {});
   P.id = () => (E.rl && E.rl.active && E.rl.active() ? "rocket" : E.lol && E.lol.active && E.lol.active() ? "lol" : "");
+  /** pack des PIÈCES (1.178 : choisies à part du plateau) ; terrain et sons suivent P.id() */
+  P.pid = () => { const k = E.skins && E.skins.pieces ? E.skins.pieces().id : ""; return /^(rocket|lol)$/.test(k) ? k : ""; };
   P.sounds = () => !E.settings || (E.settings.get("pack.sound", true) !== false && E.settings.get("chess.sound", true) !== false);
   let loading = null;
   P.ensure = () => {
     if (window.ENOS_PACK) return Promise.resolve(true);
-    if (!P.id()) return Promise.resolve(false);
+    if (!P.id() && !P.pid()) return Promise.resolve(false);
     return loading || (loading = new Promise((res) => {
       const s = document.createElement("script"); s.src = (E.assetBase || "") + "js/pack_edit_data.js";
       s.onload = () => res(!!window.ENOS_PACK); s.onerror = () => { loading = null; res(false); }; document.head.appendChild(s);

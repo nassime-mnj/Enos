@@ -95,6 +95,16 @@ def sync_pc():
     files += [("js/m_gamble.js", "m_gamble.js"), ("css/gamble.css", "gamble.css"), ("audio/gamble/luxury.mp3", "audio/gamble/luxury.mp3")]   # GAMBLING (casino) + musique LUXURY (usage perso)
     # BOT « VINYMO & NASKO » : répertoire, index et morceaux de voix (deux voix clonées), moteur, couleurs des orateurs
     files += [("js/duo_lines.js", "duo_lines.js"), ("js/duo_voice.js", "duo_voice.js"), ("js/duo.js", "duo.js"), ("css/duo.css", "duo.css"), ("js/house_bots.js", "house_bots.js"), ("js/persona_engine.js", "persona_engine.js"), ("js/persona_bots.js", "persona_bots.js"), ("js/persona_voice_index.js", "persona_voice_index.js"), ("js/persona_voice.js", "persona_voice.js"), ("js/persona_talk.js", "persona_talk.js"), ("js/persona_play.js", "persona_play.js"), ("css/persona.css", "persona.css"), ("js/glorius.js", "glorius.js"), ("css/glorius.css", "glorius.css"), ("img/glorius/helm.webp", "img/glorius/helm.webp")] + [("audio/glorius/" + n, "audio/glorius/" + n) for n in sorted(os.listdir(os.path.join(MOBILE, "audio", "glorius"))) if n.endswith(".mp3")]   # GLORIUS (1.165) : thème, effets, sons (usage perso)
+    # SKINS DE L'ÉCHIQUIER + packs Rocket League / League of Legends (1.171 -> 1.177 ; PC : sélecteur static/learn/pc_skins.js). Les feuilles des packs vont dans css/
+    # (elles visent ../img/) et pack_edit_data.js dans js/ (chemin demandé par pack_edit.js). Sons et marques : usage perso (éditions privées seulement).
+    files += [("js/skins.js", "skins.js"), ("js/rl.js", "rl.js"), ("js/lol.js", "lol.js"), ("js/pack_edit.js", "pack_edit.js"), ("js/pack_edit_data.js", "js/pack_edit_data.js"),
+              ("css/rl.css", "css/rl.css"), ("css/lol.css", "css/lol.css"), ("audio/games/flick/amb_1.ogg", "audio/games/flick/amb_1.ogg")]
+    # ENYX, BOUTIQUE, THÈME, ARÈNE CLASSÉE (1.178) : css/eco.css vise ../img/, elle garde donc son sous-dossier
+    files += [(n, n.split("/")[1]) for n in ("js/eco.js", "js/rank.js", "js/m_ranked.js", "js/m_shop.js", "js/m_theme.js")] + [("css/eco.css", "css/eco.css")]
+    for d in ("img/skins", "img/rl", "img/lol", "img/eco", "img/rank", "audio/rl", "audio/lol"):
+        for root_, _, names in os.walk(os.path.join(MOBILE, *d.split("/"))):
+            rel = os.path.relpath(root_, MOBILE).replace(os.sep, "/")
+            files += [(rel + "/" + n, rel + "/" + n) for n in sorted(names) if n.endswith((".webp", ".mp3", ".ogg"))]
     files += [("audio/voice/duo/" + n, "audio/voice/duo/" + n) for n in os.listdir(os.path.join(MOBILE, "audio", "voice", "duo")) if n.endswith(".js")]
     # BILAN DE LA PARTIE + voix et roasts d'E.N.O.S. + E.N.O.S. vient voir les gaffes (mêmes fichiers que le téléphone)
     files += [("js/game_review.js", "game_review.js"), ("js/enos_peek.js", "enos_peek.js"), ("js/review_lines.js", "review_lines.js"), ("js/eto_review_lines.js", "eto_review_lines.js"), ("js/voice_review_index.js", "voice_review_index.js"), ("css/review.css", "review.css")]

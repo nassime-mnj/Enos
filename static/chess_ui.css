@@ -68,16 +68,16 @@ html[data-persona="eto"] #cs.cs-x #cs-eye{background:#eaf6ff;box-shadow:0 0 0 2p
 
 /* plateau 2D */
 #cs.cs-x #cs-board{--sq:var(--bsq);border:0;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,45,92,.55),0 0 0 7px #0d0e12,0 0 0 8px rgba(255,255,255,.06),0 30px 80px -20px #000,0 0 80px -10px rgba(239,23,72,.35)}
-#cs.cs-x .cs-sq{background:#2f333b;font-size:calc(var(--sq) * .78);transition:background .2s}
-#cs.cs-x .cs-sq.l{background:#e5dfd6}
+#cs.cs-x .cs-sq{background:var(--cs-d,#2f333b);font-size:calc(var(--sq) * .78);transition:background .2s}
+#cs.cs-x .cs-sq.l{background:var(--cs-l,#e5dfd6)}
 #cs.cs-x .cs-sq.last{box-shadow:inset 0 0 0 100px rgba(239,23,72,.32)}
 #cs.cs-x .cs-sq.sel{outline:0;background:#b3123b;box-shadow:inset 0 0 0 3px #ff2d5c}
-#cs.cs-x .cs-sq.chk{background:radial-gradient(circle,#ff2d5c 0,#c40f39 45%,#2f333b 85%)}
-#cs.cs-x .cs-sq.l.chk{background:radial-gradient(circle,#ff2d5c 0,#c40f39 45%,#e5dfd6 85%)}
+#cs.cs-x .cs-sq.chk{background:radial-gradient(circle,#ff2d5c 0,#c40f39 45%,var(--cs-d,#2f333b) 85%)}
+#cs.cs-x .cs-sq.l.chk{background:radial-gradient(circle,#ff2d5c 0,#c40f39 45%,var(--cs-l,#e5dfd6) 85%)}
 #cs.cs-x .cs-sq.tg::after{width:28%;height:28%;background:rgba(20,10,14,.35);box-shadow:none;opacity:1}
 #cs.cs-x .cs-sq.tg.cap::after{width:88%;height:88%;background:none;border:4px solid rgba(239,23,72,.6)}
 #cs.cs-x .cs-sq:hover{filter:brightness(1.07)}
-#cs.cs-x .cs-sq .co{font:700 11px "Inter",sans-serif;color:#e5dfd6;opacity:.9}#cs.cs-x .cs-sq.l .co{color:#2f333b}
+#cs.cs-x .cs-sq .co{font:700 11px "Inter",sans-serif;color:var(--cs-tl,#e5dfd6);opacity:.9}#cs.cs-x .cs-sq.l .co{color:var(--cs-td,#2f333b)}
 #cs.cs-x .cs-p[data-k],.cd-x .cs-p[data-k]{display:block;width:100%;height:100%;color:transparent!important;text-shadow:none!important;font-size:0;background-position:center;background-size:88%;background-repeat:no-repeat;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45));transition:transform .2s var(--k-ease)}
 #cs.cs-x .cs-sq:hover .cs-p[data-k]{transform:translateY(-2px) scale(1.04)}
 .cs-p[data-k=wk]{background-image:url(/static/learn/img/chess/wk.png)}.cs-p[data-k=wq]{background-image:url(/static/learn/img/chess/wq.png)}.cs-p[data-k=wr]{background-image:url(/static/learn/img/chess/wr.png)}.cs-p[data-k=wb]{background-image:url(/static/learn/img/chess/wb.png)}.cs-p[data-k=wn]{background-image:url(/static/learn/img/chess/wn.png)}.cs-p[data-k=wp]{background-image:url(/static/learn/img/chess/wp.png)}

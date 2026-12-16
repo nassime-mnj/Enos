@@ -105,7 +105,7 @@
       const FIGHT_NAMES = { ...Object.fromEntries((E.aiBots ? E.aiBots.ids : []).map((id) => [id, E.aiBots.def[id].name])), ...Object.fromEntries(RB.map((b) => [b.id, b.name])), nasko: "Nasko", penoire: "Nasko (pénoire)", vinasko: "Vinymo & Nasko", lelex: "Lelex", ghorghor: "GhorGhor", naskurieux: "Naskurieux", naskolit: "Naskolit", jester: "Le Jester", eto: "ETO", enos: "E.N.O.S.", stockfish: "Stockfish" };
       // ARÈNES des combats de bots : un personnage a la sienne (thème + musique). Deux combattants qui en ont chacun une : le joueur choisit (feuille du combat).
       const ARENA_NAME = { enos: "Arène E.N.O.S.", eto: "Arène ETO", grin: "Arène G.R.I.N.", glorius: "Arène GLORIUS", srift: "Faille de l'invocateur" };
-      const rlOk = () => !!(E.rl && E.rl.allowed());                               // pack Rocket League (1.175) : offres privées seulement (js/rl.js) ; absent sur PC
+      const rlOk = () => !!(E.rl && E.rl.allowed());                               // pack Rocket League (1.175) : offres privées seulement (js/rl.js)
       const lolOk = () => !!(E.lol && E.lol.allowed());                            // pack League of Legends (1.176) : offres privées seulement (js/lol.js)
       // 1.177 : les packs Rocket League / League of Legends ne sont plus des « thèmes » : ils suivent le SKIN choisi (Réglages › Échiquier) et s'ajoutent à la musique.
       // Seule la musique de la Faille (« srift », usage perso) reste au choix de la musique, en privé.
@@ -119,9 +119,10 @@
       // MUSIQUE ET THÈME VISUEL d'une partie (feuille de lancement, réglage « defi.theme ») : chaque musique arrive avec son habillage.
       // « auto » = comme avant (le thème du bot affronté, sinon ETO compagnon, sinon l'OST « Lethe » si elle est activée dans les Réglages).
       const THEMES = [["auto", "Automatique · le thème du bot (sinon OST « Lethe »)"], ["ost", "Classique · OST « Lethe »"], ["glorius", "GLORIUS · noir et or, frises grecques"],
-        ["enos", "E.N.O.S. · HUD rouge"], ["eto", "ETO · néon noir et bleu"], ["grin", "G.R.I.N. · cirque"], ["srift", "League of Legends · musique de la Faille de l'invocateur (privé)"], ["off", "Aucun · plateau classique, sans musique"]];
+        ["enos", "E.N.O.S. · HUD rouge"], ["eto", "ETO · néon noir et bleu"], ["grin", "G.R.I.N. · cirque"], ["srift", "League of Legends · musique de la Faille de l'invocateur (privé)"], ["perso", "Ta musique · le fichier choisi dans Thème"], ["off", "Aucun · plateau classique, sans musique"]];
       const THEME_HINT = { auto: "Contre E.N.O.S., ETO, G.R.I.N. ou GLORIUS : son arène. Sinon, l'OST « Lethe » (Réglages → OST de partie).", ost: "Plateau classique. Calme en ouverture, la musique monte quand ça chauffe (échecs, prises, brillants, gaffes, mat en vue).",
-        glorius: "Fond noir, or animé, frises grecques sur les bords, « Thermopylae » en musique.", enos: "HUD rouge vif et le thème d'E.N.O.S.", eto: "Noir profond, néons cyan et bleu et le thème d'ETO (ou le ciel : Réglages).", grin: "La musique de cirque de G.R.I.N.", srift: "La musique de la Faille de l'invocateur (League of Legends, usage perso). Le skin du pack, ses sons et son thème se règlent à part : Réglages › Échiquier.", off: "Rien : plateau classique, silence." };
+        glorius: "Fond noir, or animé, frises grecques sur les bords, « Thermopylae » en musique.", enos: "HUD rouge vif et le thème d'E.N.O.S.", eto: "Noir profond, néons cyan et bleu et le thème d'ETO (ou le ciel : Réglages).", grin: "La musique de cirque de G.R.I.N.", srift: "La musique de la Faille de l'invocateur (League of Legends, usage perso). Le skin du pack, ses sons et son thème se règlent à part : Réglages › Échiquier.", perso: "Le morceau que tu as choisi (Échecs › Thème › Musique), en boucle.", off: "Rien : plateau classique, silence." };
+      E.defiThemes = () => themeList().map((t) => [t[0], t[1], THEME_HINT[t[0]] || ""]);                     // écran « Thème » (js/m_theme.js)
       const themeList = () => THEMES.filter((t) => privOk(t[0]));
       const themePick = () => { const v = E.settings.get("defi.theme", "auto"); return themeList().some((t) => t[0] === v) ? v : "auto"; };
       /** arène retenue : celle choisie, sinon (auto) celle des Blancs, puis celle des Noirs ; "" = aucune */
@@ -336,6 +337,7 @@
       }
       function launch(id, o) {
         const m = MODES.find((x) => x.id === id), pl = players(id, o);
+        if (E.rank && !o.resume) { const f = E.rank.forfeit(); if (f) E.ui.toast(`Partie classée abandonnée : ${f.d} points`, "err", 4200); if (o.ranked) E.rank.begin(o.ranked); }   // une partie classée laissée en plan = défaite (js/rank.js)
         if (o.tc && o.tc !== "none") pl.forEach((p) => applyTc(p, o.tc));
         if (g) g.token++;
         const me = m.human ? (pl[0].human ? "w" : "b") : null;
@@ -373,6 +375,7 @@
         const thm = id === "combat" ? "auto" : themePick();                    // musique et thème choisis avant la partie (feuille de lancement) ; « auto » = comme avant
         if (thm === "ost") { if (E.chessOst) E.chessOst.start(g, true); }
         else if (thm === "off") { /* plateau classique, silence */ }
+        else if (thm === "perso") { const gm = g; if (E.myMusic) E.myMusic.url().then((u) => { if (g === gm && !g.over) { if (u) fish(true, u, 0.4); else if (E.chessOst) E.chessOst.start(g, true); } }); }   // musique personnelle (absente : OST)
         else if (thm !== "auto") ({ enos: () => enosMode(true), eto: () => etoMode(true, !etoOpp()), grin: () => grinMode(true), glorius: () => gloriusMode(true), srift: () => sriftMode(true) })[thm]();
         else if (enosOpp()) enosMode(true); else if (etoOpp()) etoMode(true); else if (grinOpp()) grinMode(true); else if (gloOpp()) gloriusMode(true);
         else if (id === "combat") { g.arena = arenaOf(o); if (g.arena === "ost") { if (E.chessOst) E.chessOst.start(g, true); } else if (g.arena) ({ enos: enosMode, eto: etoMode, grin: grinMode, glorius: gloriusMode, srift: sriftMode })[g.arena](true, true); }   // combat de bots : l'arène choisie (spectateur)
@@ -446,12 +449,14 @@
       const sideName = (c) => (g.tname ? g.tname[c] : g.pl[c].name);
       function buttons() {
         const h = g.mode.human;
-        $("#df-btns").innerHTML = g.teams
+        $("#df-btns").innerHTML = g.o.ranked
+          ? `<button class="btn" id="b-flip">RETOURNER</button><button class="btn" id="b-res">ABANDONNER</button>`      // classé : ni annulation, ni indice, ni pensée d'E.N.O.S.
+          : g.teams
           ? `<button class="btn" id="b-undo">ANNULER</button><button class="btn" id="b-pause">⏸ PAUSE</button><button class="btn" id="b-flip">RETOURNER</button><button class="btn" id="b-res">ABANDONNER</button>`
           : h
           ? `<button class="btn" id="b-undo">ANNULER</button>${g.id === "coach" ? '<button class="btn" id="b-hint">INDICE</button>' : ""}<button class="btn" id="b-flip">RETOURNER</button><button class="btn" id="b-res">ABANDONNER</button>`
           : `<button class="btn" id="b-pause">⏸ PAUSE</button><button class="btn" id="b-flip">RETOURNER</button><button class="btn" id="b-stop">ARRÊTER</button>`;
-        if (enosOpp() && E.enosMind) { $("#df-btns").insertAdjacentHTML("beforeend", '<button class="btn et-mind" id="b-mind">🧠 <span class="lg">VOIR CE QUE PENSE E.N.O.S.</span><span class="sm">SA PENSÉE</span></button>'); $("#b-mind").onclick = () => E.enosMind.open(g.fen, { flip: g.flip }); }
+        if (enosOpp() && E.enosMind && !g.o.ranked) { $("#df-btns").insertAdjacentHTML("beforeend", '<button class="btn et-mind" id="b-mind">🧠 <span class="lg">VOIR CE QUE PENSE E.N.O.S.</span><span class="sm">SA PENSÉE</span></button>'); $("#b-mind").onclick = () => E.enosMind.open(g.fen, { flip: g.flip }); }
         const on = (id, f) => { const b = $("#" + id); if (b) b.onclick = f; };
         on("b-flip", () => { g.flip = !g.flip; paint(); });
         on("b-undo", undo); on("b-hint", hint); on("b-res", resign);
@@ -459,7 +464,12 @@
         on("b-stop", () => { g.token++; finish("Partie arrêtée", true); });
       }
       const backHome = () => { E.settings.set("defi.live", null); if (E.native && E.native.keepScreen) E.native.keepScreen(false); if (g) { clearInterval(g.clkI); g.token++; L.abort && L.abort(); } if (E.botChat) E.botChat.unmountAll(); document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); if (E.grinModeOff) E.grinModeOff(); if (E.gloriusModeOff) E.gloriusModeOff(); if (E.rlModeOff) E.rlModeOff(); if (E.lolModeOff) E.lolModeOff(); $("#df-game").hidden = true; $("#df-home").hidden = false; paintHist(); paintDaily(); };
-      $("#df-back").onclick = backHome;
+      const leave = async () => {                                                // quitter une partie classée en cours = la perdre
+        if (g && g.o && g.o.ranked && !g.over && g.moves.length) { if (!(await E.ui.confirm("Quitter la partie classée ?", "Elle sera comptée comme une défaite.", "QUITTER", true))) return; if (g && !g.over) { doResign(); } return; }
+        if (g && g.o && g.o.ranked && !g.over) E.settings.set("rank.live", null);      // aucun coup joué : rien n'est compté
+        backHome();
+      };
+      $("#df-back").onclick = leave;
 
       function paint(anim) {
         const pos = B.parse(g.fen), turn = pos.turn, fogC = fogSide();
@@ -503,7 +513,7 @@
       function saveLive() {
         if (!g || (g.tc && g.tc.days)) return;
         if (g.over || !g.moves.length) { E.settings.set("defi.live", null); return; }
-        const o = { ...g.o }; delete o.resume;
+        const o = { ...g.o }; delete o.resume; if (o.ranked && E.rank) E.rank.touch();
         try { E.settings.set("defi.live", { t: g.started, at: Date.now(), id: g.id, o, moves: movesOf(), chat: (g.chat || []).slice(-40), clk: g.clk ? { ...g.clk } : null }); } catch (e) { /* stockage plein : tant pis */ }
       }
       E.defiSaveLive = saveLive;
@@ -790,7 +800,7 @@
         g.busy = false;
         paint(); saveDaily(); saveLive();
         // gaffe catastrophique du joueur : continuer ou annuler ?
-        if (g.mode.human && g.pl[turn].human && q.key === "blunder" && g.id !== "coach" && !(meta && meta.tik) && !g.ch.game_over()) {
+        if (g.mode.human && g.pl[turn].human && q.key === "blunder" && g.id !== "coach" && !g.o.ranked && !(meta && meta.tik) && !g.ch.game_over()) {
           const cancel = await new Promise((res) => E.ui.sheet({ title: "Gaffe catastrophique", html: `<p class="muted" style="margin-bottom:14px;line-height:1.5">Ton coup <b>${esc(m.san)}</b> te coûte ${q.loss} cp.${bestSan ? ` Il fallait jouer <b style="color:#7bd64d">${esc(bestSan)}</b>.` : ""}</p>`, options: [...(E.etoWhy ? [{ label: "POURQUOI ?", cls: "pri", fn: () => res("why") }] : []), { label: "ANNULER LE COUP", fn: () => res(true) }, { label: "CONTINUER", fn: () => res(false) }], onClose: () => res(false) }));
           if (cancel === "why" && tok === g.token) {                                              // les mains hologrammes rejouent la gaffe et ses conséquences, puis ramènent la partie juste avant
             const snap = g.snaps[g.snaps.length - 1]; g.busy = true; status("ETO t'explique ta gaffe…");
@@ -969,7 +979,7 @@
       function fish(on, src, vol) {
         try { if (E.chessOst) E.chessOst.stop();                                 // une musique de thème passe avant l'OST ; toute coupure l'arrête aussi
           if (!on) { const a = E._fish; E._fish = null; if (!a) return; let v = a.volume; const iv = setInterval(() => { v -= 0.05; if (v <= 0) { clearInterval(iv); a.pause(); } else a.volume = v; }, 60); return; }
-          if (E._fish || !E.settings.get("chess.sound", true)) return; const a = (E._fish = new Audio((E.assetBase || "") + (src || "audio/raph/fish.mp3"))); a.loop = true; a.volume = 0; a.base = vol || 0.5; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {});
+          if (E._fish || !E.settings.get("chess.sound", true)) return; const a = (E._fish = new Audio(/^blob:/.test(src || "") ? src : (E.assetBase || "") + (src || "audio/raph/fish.mp3"))); a.loop = true; a.volume = 0; a.base = vol || 0.5; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {});
           let v = 0; const iv = setInterval(() => { v += 0.03; const top = a.base * (a.duck ? DUCK : 1); if (v >= top || E._fish !== a) { clearInterval(iv); if (E._fish === a) a.volume = top; } else a.volume = v; }, 80); } catch (e) { /* audio indisponible */ }
       }
       // la musique s'efface quand un bot parle (voix du roster : js/persona_voice.js), puis revient
@@ -1055,9 +1065,9 @@
       // (toi = ton camp ; en combat de bots = les Blancs), maîtrise sur un brillant, ping « ? » sur tes gaffes, VICTOIRE / DÉFAITE. Pas de musique.
       function lolMode(on, spect) {
         if (on) {
-          if (!lolOk() || !g) return;
+          if (!lolOk() || !g) return; const matched = !!g.o.ranked;                // classé : la recherche d'adversaire a déjà joué ces sons
           g.lol = true; g.lolMe = bottom(); g.lolSt = E.lol.newState(); E.lol.theme(true);   // « nous » = le camp du bas (combat de bots : le bot du bas) ; ne touche plus à la musique
-          if (!g.moves.length) E.lol.intro();
+          if (!g.moves.length) { if (!matched) E.lol.intro(); }
           else g.lolSt.first = g.moves.some((x) => /x/.test(x.san || ""));        // partie reprise : le first blood a-t-il déjà eu lieu ? (les séries repartent de zéro)
         } else { if (g) g.lol = false; if (E.lol) E.lol.theme(false); }
       }
@@ -1103,7 +1113,7 @@
       function undo() {
         if (E.mind) E.mind.undo(g);
         if (g) { g.pre = null; g.psel = ""; }                                      // annuler efface aussi le premove
-        if (!g || g.busy || g.over) return;
+        if (!g || g.busy || g.over || g.o.ranked) return;
         const n = g.teams ? 1 : g.pl[g.ch.turn()].human ? 2 : 1;
         if (g.snaps.length < n) return;
         g.token++; const t = g.token; rewind(n); g.token = t;
@@ -1154,6 +1164,13 @@
             ch: g.chat || [], mv: g.moves.map((m) => [m.uci, m.san, m.q.key, m.q.loss | 0, m.ew === undefined ? null : m.ew, m.bestSan || "", m.by || ""]),
             ...(g.teams ? { teams: { w: g.teams.w.map((x) => ({ name: x.name, talk: x.talk || "", elo: x.elo || 0, human: !!x.human, kind: x.kind || "" })), b: g.teams.b.map((x) => ({ name: x.name, talk: x.talk || "", elo: x.elo || 0, human: !!x.human, kind: x.kind || "" })) } } : {}) });   // enregistrement complet : [uci, san, jugement, perte, éval Blancs, meilleur coup]
           E.settings.set("defi.hist", list.slice(-150));
+        }
+        // ENYX et classement (1.178) : la partie du joueur est payée, la partie classée compte (js/eco.js, js/rank.js, js/m_ranked.js)
+        if (g.mode.human && g.me && !stopped && !g.teams) {
+          const ww = /Blancs gagnent/.test(result) ? "w" : /Noirs gagnent/.test(result) ? "b" : "", res = !ww ? "draw" : ww === g.me ? "win" : "lose", won = g.over;
+          const gain = E.eco ? E.eco.chess({ res, mate: /mat/i.test(won), moves: g.moves.filter((x) => x.color === g.me).length, brill: g.brill[g.me], quiet: !!g.o.ranked }) : 0;
+          if (g.o.ranked && E.rankedUi) { const gg = g, out = E.rank.record(res, g.o.ranked); g.o = { ...g.o, ranked: null };
+            setTimeout(() => { if (g === gg && !$("#df-game").hidden) E.rankedUi.result({ ...out, res, gain, opp: gg.pl[gg.me === "w" ? "b" : "w"].name, why: result }); }, gg.rl && /mat/i.test(result) ? 5200 : gg.lol ? 2900 : 1100); }
         }
         const row = (c) => `<div class="df-sum"><b>${esc(sideName(c))}</b><span>précision ${(c === "w" ? accW : accB) == null ? "—" : (c === "w" ? accW : accB) + " %"}</span><span style="color:#1acfd6">✦ ${g.brill[c]} brillant${g.brill[c] > 1 ? "s" : ""}</span></div>`;
         E.vibrate(40);
@@ -1213,11 +1230,20 @@
         on("rp-speed", () => { R.speed = R.speed >= 8 ? 1 : R.speed * 2; draw(); });
         on("b-flip", () => { g.flip = !g.flip; draw(); });
         $("#rp-seek").oninput = (e) => { stop(); go(+e.target.value); };
-        $("#df-back").onclick = () => { stop(); g.token++; $("#df-game").hidden = true; $("#df-home").hidden = false; paintHist(); $("#df-back").onclick = backHome; };
+        $("#df-back").onclick = () => { stop(); g.token++; $("#df-game").hidden = true; $("#df-home").hidden = false; paintHist(); $("#df-back").onclick = leave; };
         go(0);
       }
 
-      el._api = { launch, replay, review, drawMove, get g() { return g; }, setup, raphCheck: (col) => raphCheck(col, g.token),
+      /** adversaires de l'arène classée : tous les bots au niveau fixe et affiché (ni adaptatifs, ni en test, ni ceux dont l'Elo change en cours de partie) */
+      const rankPool = () => {
+        const out = [], priv = !E.plans || E.plans.isPrivate(), gone = E.enosMem && E.enosMem.gone();
+        ["nasko", "lelex", "penoire", "ghorghor", "vinasko", "glorius", "grin", "titan", ...(E.aiBots ? E.aiBots.ids : [])].forEach((k) => { const f = FIGHT[k](); out.push({ id: k, name: f.name, elo: f.elo, img: botImg(k) }); });
+        RB.filter((b) => !b.adapt && !b.witty && !b.real && typeof b.elo === "number").forEach((b) => out.push({ id: b.id, name: b.name, elo: b.elo, img: b.img, person: b.person }));
+        out.push({ id: "brillant", name: "ETO", elo: 3650, img: "img/bots/eto.png" }); if (!gone) out.push({ id: "enos", name: "E.N.O.S.", elo: 3650, img: "img/bots/enos.png" });
+        return out.filter((b) => b.elo && b.img && (priv || !(b.person || (E.aiBots && E.aiBots.def[b.id] && E.aiBots.def[b.id].player))));
+      };
+      const live = () => { const x = liveGame(); return g && !g.over && g.o && g.o.ranked && !$("#df-game").hidden ? "ici" : x && x.o && x.o.ranked ? x : null; };
+      el._api = { rankPool, rankedLive: live, resume: (x) => launch(x.id, { ...x.o, resume: x }), home: () => backHome(), launch, replay, review, drawMove, get g() { return g; }, setup, raphCheck: (col) => raphCheck(col, g.token),
         /** familles de l'accueil (pour l'Arène PC) : [[titre, [{id, name, img, elo}]]] */
         families: () => DFG.map(([t, ids]) => [t, ids.filter((id) => MODES.some((x) => x.id === id)).map((id) => { const m = MODES.find((x) => x.id === id), d = DFN[id] || [m.t.replace(/^[^\p{L}\p{N}]+/u, "")], rb = E.botRoster && E.botRoster.byId[id], ad = E.aiBots && E.aiBots.def[id];
           return { id, name: d[0], img: d[1] && !d[1].startsWith("cc:") ? d[1] : botImg(id), elo: rb ? (rb.adapt ? "ton niveau" : (rb.title ? rb.title + " " : "") + rb.elo) : ad ? ad.elo : "" }; })]),

@@ -226,7 +226,7 @@
     // ---- fin
     finish() {
       const S = this.S, o = S.over, el = this.q("#fd-over"); this.busy = true; this.view.mine = false; this.view.fitAll(); try { E.settings.set(SAVE, ""); } catch (e) { /* rien */ }
-      const won = o.winner === null ? 0 : (this.mode === "duo" || o.winner === this.human) ? 1 : -1; Sfx.play(won > 0 ? "win" : won < 0 ? "lose" : "submit"); vib(won ? [40, 60, 40, 60, 120] : 40);
+      const won = o.winner === null ? 0 : (this.mode === "duo" || o.winner === this.human) ? 1 : -1; if (E.eco && this.mode !== "duo") E.eco.chess({ res: won > 0 ? "win" : won < 0 ? "lose" : "draw", moves: S.turnNo, mate: !!o.winner }); Sfx.play(won > 0 ? "win" : won < 0 ? "lose" : "submit"); vib(won ? [40, 60, 40, 60, 120] : 40);
       const kingPos = o.winner ? null : null; void kingPos; this.view.doFlash(won < 0 ? E.fivedView.COL.red : E.fivedView.COL.gold, 0.5); this.view.doShake(12);
       for (let i = 0; i < 8; i++) setTimeout(() => { const b = this.view.allBoards().filter((q) => q.t === FD.latest(S, q.l)); const q = b[Math.floor(Math.random() * b.length)]; if (q) { const p = this.view.pos(q.l, q.t); this.view.burst(p.x, p.y, E.fivedView.COL[i % 2 ? "gold" : "cyan"], 40, 230, 4.5, 1.4); this.view.ring(p.x, p.y, E.fivedView.COL.gold, 260, 1.1, 6); } }, 200 + i * 260);
       setTimeout(() => {

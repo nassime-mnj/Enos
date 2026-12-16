@@ -32,17 +32,22 @@
   const get = (id) => LIST.find((x) => x.id === id && ok(x)) || LIST[0];
   // skin imposé par un thème de partie (pack Rocket League : js/rl.js) ; "" = celui des Réglages
   let forced = "";
-  const cur = () => get(forced || (E.settings ? E.settings.get("chess.skin", "classic") : "classic"));
+  // 1.178 : PLATEAU et PIÈCES se choisissent à part (écran « Thème », js/m_theme.js) : « chess.board » et « chess.pieces » ; vides = « chess.skin » (l'ensemble).
+  // cur() = le PLATEAU : c'est lui qui commande le thème et les sons des packs (pièces Rocket League sur plateau League of Legends = sons de League of Legends).
+  const conf = (k) => (E.settings ? E.settings.get(k, "") || E.settings.get("chess.skin", "classic") : "classic");
+  const cur = () => get(forced || conf("chess.board")), pieces = () => get(forced || conf("chess.pieces"));
   // chemin RELATIF de l'image d'une pièce (code FEN : majuscule = Blancs), pour le skin courant ou celui demandé
   const path = (p, id) => {
-    const s = id ? get(id) : cur(), c = p === p.toUpperCase() ? "w" : "b", k = p.toLowerCase();
+    const s = id ? get(id) : pieces(), c = p === p.toUpperCase() ? "w" : "b", k = p.toLowerCase();
     return s.id !== "classic" && "kqrbnp".includes(k) ? `img/skins/${s.id}/${c}${k}.webp` : `img/chess/${c}${k}.png`;
   };
   // même chose à partir de la couleur et de la lettre (« w », « q »)
   const of = (c, k, id) => path(c === "w" ? k.toUpperCase() : k.toLowerCase(), id);
   function apply() {
     const s = cur(), st = document.documentElement.style;
-    document.documentElement.dataset.skin = s.id;
+    document.documentElement.dataset.skin = s.id; document.documentElement.dataset.pieces = pieces().id;
+    // plateau choisi par le joueur : il reste visible même quand le thème d'un bot (GLORIUS, ETO néon…) a le sien
+    if (s.id !== "classic") document.documentElement.dataset.own = "1"; else delete document.documentElement.dataset.own;
     if (s.l) { st.setProperty("--sq-l", s.l); st.setProperty("--sq-d", s.d); } else { st.removeProperty("--sq-l"); st.removeProperty("--sq-d"); }
     // plateau dessiné : URL ABSOLUE (une url() dans une variable se résout depuis la feuille qui l'utilise, css/)
     const abs = (f) => `url("${new URL(`img/skins/${s.id}/${f}`, location.href).href}")`;
@@ -59,8 +64,24 @@
     document.querySelectorAll("img.pce[data-p]").forEach((n) => { const u = path(n.dataset.p); if (!n.src.endsWith(u)) n.src = u; });
   }
   const force = (id) => { forced = id || ""; apply(); };
-  E.skins = { LIST, list, get, cur, path, of, apply, force };
+  /** choisit l'ensemble (pièces + plateau), ou une seule moitié : set("lol"), set("lol", "board"), set("rocket", "pieces") */
+  const set = (id, part) => {
+    const b = part === "pieces" ? cur().id : id, p = part === "board" ? pieces().id : id;
+    if (b === p) return E.settings.set("chess.skin", id === b ? id : b);                  // les deux pareils : un seul réglage (les deux autres sont vidés ci-dessous)
+    E.settings.set("chess.board", b); E.settings.set("chess.pieces", p);
+  };
+  /** petit plateau fixe d'aperçu (pièces d'un skin sur le plateau d'un autre) : HTML, aucun style global touché */
+  const PREV = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQ1RK1";
+  const preview = (pid, bid, fen) => {
+    const s = get(bid), abs = (f) => new URL(`img/skins/${s.id}/${f}`, location.href).href, l = s.l || "#e5dfd6", d = s.d || "#383c45";
+    const cells = (fen || PREV).replace(/\//g, "").replace(/\d/g, (n) => ".".repeat(+n));
+    return `<div class="skv${s.t ? " tex" : ""}" style="--l:${l};--d:${d}${s.t ? `;background-image:url('${abs("plateau.webp")}')` : ""}">${[...cells].map((c, i) => c === "." ? "" : `<img src="${path(c, pid)}" alt="" draggable="false" style="--x:${i % 8};--y:${i >> 3}">`).join("")}</div>`;
+  };
+  E.skins = { LIST, list, get, cur, pieces, set, preview, path, of, apply, force };
   apply();
-  if (E.on) { E.on("settings", (k) => { if (k === "chess.skin" || k === "chess.emblem") apply(); }); E.on("plan", apply); }
+  if (E.on) { E.on("settings", (k) => {
+      if (k === "chess.skin") { E.settings.set("chess.board", ""); E.settings.set("chess.pieces", ""); }                     // l'ensemble : les deux moitiés le suivent
+      if (k === "chess.skin" || k === "chess.emblem" || k === "chess.board" || k === "chess.pieces") apply();
+    }); E.on("plan", apply); }
   document.addEventListener("DOMContentLoaded", apply);                    // offre connue (js/plans.js chargé après ce fichier)
 })();

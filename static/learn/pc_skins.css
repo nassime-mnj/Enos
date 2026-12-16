@@ -1,0 +1,21 @@
+/* ÉCHIQUIER (PC) : sélecteur de skins (pc_skins.js) et habillage « bureau » des packs Rocket League / League of Legends.
+   Les feuilles partagées css/rl.css et css/lol.css visent #app (téléphone) : ici le décor est posé sur le fond de la page, à la largeur de l'écran. */
+#top-skin{display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(13,14,19,.7);color:var(--muted);font:600 14px var(--ui)}
+#top-eco{display:flex;align-items:center;gap:8px;height:42px;padding:0 15px 0 9px;border-radius:12px;border:1px solid var(--line);background:rgba(13,14,19,.7);color:#fff}#top-eco b{font:700 19px "Rajdhani",sans-serif}#top-eco:hover{border-color:var(--red2)}
+#top-skin:hover{border-color:var(--red2);color:#fff}#top-skin .hi{width:18px;height:18px}
+@media (max-width:900px){#top-skin>span{display:none}}
+#app-shop .sh-top{display:none}                                                /* le titre de la page et le solde sont déjà en haut */
+/* cartes de l'accueil : emblèmes de rang en éventail, illustration de la boutique */
+.mc-rank,.mc-shop{left:auto!important;right:0;width:62%!important;mask-image:none}.mc-rank{width:50%!important}.mc-rank img{position:absolute;top:50%;left:50%;width:clamp(84px,8vw,140px);height:auto;object-fit:contain;filter:none;transform:translate(-50%,-50%) translateX(calc((var(--i) - 2)*74%)) scale(calc(1.12 - (var(--i) - 2)*(var(--i) - 2)*.12));z-index:calc(5 - (var(--i) - 2)*(var(--i) - 2));transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.mc:hover .mc-rank img{transform:translate(-50%,-56%) translateX(calc((var(--i) - 2)*84%)) scale(calc(1.18 - (var(--i) - 2)*(var(--i) - 2)*.12))}.mc-shop .ska{inset:0}.mc-shop .ska img{width:auto;inset:auto;filter:drop-shadow(0 5px 0 #0006)}.mc-shop .ska .p1{height:60%;right:9%;bottom:30%;left:auto}.mc-shop .ska .p2{height:78%;left:22%;bottom:12%}.mc-shop .ska .p3{height:58%;left:48%;bottom:4%}
+
+/* ---- packs : le décor derrière la partie */
+html.rltheme body{background:linear-gradient(180deg,#0d142600 0,#0d142655 8vw,#0d1426f5 13.4vw,#0d1426 14vw),url("img/rl/stade.webp") 50% 0/100vw auto no-repeat,#0d1426;background-attachment:fixed}
+html.rltheme #top-t{padding:8px 14px;border-radius:6px;background:#0d1426cc}
+html.loltheme body{background:var(--lol-hex) 0 0/28px 48px,radial-gradient(80% 55% at 50% 0%,#0a3a4a 0%,#0a1428 48%,#010a13 100%),#010a13;background-attachment:fixed}
+html:is(.rltheme,.loltheme) :is(#fx-aura,#fx-embers){display:none}
+html:is(.rltheme,.loltheme) #stage,html:is(.rltheme,.loltheme) #app{background:transparent!important}       /* #app = <main> dans l'Arène (arena.js) : sans cela le décor est dessiné deux fois */
+/* colonnes de l'Arène : journal des coups et discussion aux couleurs du pack */
+html.rltheme .arena :is(#df-moves,#df-botlog){background:#0d1426e6;border:2px solid #3a4870;border-radius:6px}
+html.loltheme .arena :is(#df-moves,#df-botlog){background:#010a13e6;border:1px solid #785a28;border-radius:0}
+html.rltheme .arena .bot-bubble::before{border-bottom-color:#3a4870}html.loltheme .arena .bot-bubble::before{border-bottom-color:#c8aa6e}

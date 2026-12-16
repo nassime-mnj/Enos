@@ -186,7 +186,7 @@
     // ---- fin : le brouillard se lève
     finish() {
       const S = this.S, o = S.over, el = this.q("#fg-over"); this.busy = true; this.v.truth = S.b; this.v.reveal = 1; this.v.revealT0 = this.v.now; try { E.settings.set(SAVE, ""); } catch (e) { /* rien */ }
-      const won = !o.winner ? 0 : (this.mode === "duo" || o.winner === this.human) ? 1 : -1; snd(won ? "mate" : "move"); vib(won ? [40, 60, 40, 60, 120] : 40);
+      const won = !o.winner ? 0 : (this.mode === "duo" || o.winner === this.human) ? 1 : -1; if (E.eco && this.mode !== "duo") E.eco.chess({ res: won > 0 ? "win" : won < 0 ? "lose" : "draw", moves: Math.floor(S.ply / 2), mate: !!o.winner }); snd(won ? "mate" : "move"); vib(won ? [40, 60, 40, 60, 120] : 40);
       this.q("#fg-chip").querySelector("b").textContent = "PARTIE TERMINÉE";
       setTimeout(() => {
         el.hidden = false; const who = o.winner === "w" ? "Blancs" : o.winner === "b" ? "Noirs" : "";

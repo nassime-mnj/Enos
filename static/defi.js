@@ -75,10 +75,22 @@
     $("cs-dec").hidden = !dec;
     const dh = document.querySelector("#cs-dec > b"); if (dh) dh.textContent = ETO() ? "UNE ERREUR IMPORTANTE" : "GAFFE CATASTROPHIQUE";
     if (dec) $("cs-dec-t").innerHTML = `Votre coup <b>${esc(dec.san)}</b> (−${dec.loss} cp).<br>Il fallait jouer <b style="color:#7bd64d">${esc(dec.best)}</b>.<br>Continuer, ou l'annuler ?`;
+    if (st.over && S.st && S.ecoSeq !== st.seq) { S.ecoSeq = st.seq; payGame(st); }
     if (st.over && st.review && S.revShown !== st.seq) { S.revShown = st.seq; setTimeout(() => { if (S.st && S.st.over) showReview(st.review); }, 3200); }
     const s = $("cs-status");
     s.className = st.over ? "over" : "";
     s.textContent = st.over || (SPECT(st.mode) ? sideName(st, st.turn) + " joue…" + (st.check ? " — échec !" : "") : S.busy ? OPP() + " réfléchit…" : st.turn === st.me ? "À vous de jouer" + (st.check ? " — échec !" : "") : "…");
+  }
+  /** monnaie (Enyx, static/learn/eco.js) : une partie jouée contre E.N.O.S. ici est créditée par la page Échecs ; chaque partie une seule fois, même après un rechargement */
+  function payGame(st) {
+    if (SPECT(st.mode) || st.setup || !Array.isArray(st.moves)) return;
+    const mine = st.moves.filter((m) => m.color === st.me), key = st.fen + "|" + st.moves.length + "|" + st.over, w = /Blancs gagnent/.test(st.over) ? "w" : /Noirs gagnent/.test(st.over) ? "b" : "";
+    try {
+      if (localStorage.getItem("enos.eco.last") === key) return; localStorage.setItem("enos.eco.last", key);
+      const l = JSON.parse(localStorage.getItem("enos.eco.pending") || "[]");
+      l.push({ res: w ? (w === st.me ? "win" : "lose") : /abandon|gagne/i.test(st.over) ? "lose" : "draw", mate: /mat\b/i.test(st.over), moves: mine.length, brill: mine.filter((m) => m.key === "brilliant").length });
+      localStorage.setItem("enos.eco.pending", JSON.stringify(l.slice(-20)));
+    } catch (e) { /* stockage indisponible : pas de gain */ }
   }
   const render = () => { clearArrows(); drawBoard(); drawSide(); paintSides(); };
   // QUI TIENT QUELLE COULEUR : deux étiquettes verticales à gauche du plateau (camp du haut / camp du bas)

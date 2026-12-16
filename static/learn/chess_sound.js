@@ -28,7 +28,7 @@
   S.buffer = (kind) => load(kind);                                                      // AudioBuffer décodé d'un son embarqué (move | check | promote | mate | brilliant) ou null
 
   // TERRAIN ROCKET LEAGUE (skin « rocket », pack privé 1.175 : js/rl.js) : les pièces glissent sur le gazon (son fourni par le propriétaire,
-  // audio/rl/gazon.mp3) ; hauteur et vitesse légèrement variées à chaque coup. Absent sur PC (pas de skins).
+  // audio/rl/gazon.mp3) ; hauteur et vitesse légèrement variées à chaque coup.
   // pack Rocket League (skin « rocket ») : gazon sous chaque pièce, touches de balle sur les prises, boost au roque (sons du pack : réglage « pack.sound »)
   const turf = () => !!(E.rl && E.rl.active ? E.rl.active() && E.rl.snd() : E.skins && E.skins.cur && E.skins.cur().id === "rocket");
   function grass(vol) {

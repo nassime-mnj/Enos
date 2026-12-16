@@ -446,7 +446,7 @@
         const me = g.me, s = stats();
         s.games++; if (end.win === me) s.wins++; else if (end.win) s.losses++; else s.draws++;
         s.bets += g.bets[me]; s.net += g.cas[me]; s.jackpots += g.jack[me]; s.zero = (s.zero || 0) + g.hist.filter((h) => h.t === "bet" && h.c === me && !h.to).length;
-        E.settings.set("gamble.stats", s);
+        E.settings.set("gamble.stats", s); if (E.eco) E.eco.chess({ res: end.win === me ? "win" : end.win ? "lose" : "draw", moves: Math.ceil(g.hist.length / 2), mate: /mat/i.test(end.txt) });
         if (end.win === me) { if (E.chessSound) E.chessSound.play("mate"); SFX.win(); }
         const tok = g.token, row = (c, who) => `<tr><th>${who}</th><td>${g.bets[c]}</td><td class="up">▲${g.gain[c]}</td><td class="down">▼${g.loss[c]}</td><td class="${g.cas[c] > 0 ? "up" : g.cas[c] < 0 ? "down" : ""}"><b>${sgn(g.cas[c])}</b></td><td>${g.jack[c]}</td></tr>`;
         setTimeout(() => {

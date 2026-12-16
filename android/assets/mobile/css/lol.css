@@ -25,48 +25,65 @@ html.loltheme :is(.back,#tool-defis .back){background:#010a13cc!important;color:
 html.loltheme #df-board{border-radius:0;box-shadow:0 0 0 2px var(--lol-g),0 0 0 4px #1e2328,0 0 0 5px var(--lol-g3),0 0 22px #0ac8b955!important}
 html.loltheme .cboard{--trail:rgba(10,200,185,.9)}
 
-/* ------------------------------------------------------------------ effets (js/lol.js) : au-dessus de tout, ne captent aucun toucher */
-.lol-fx{position:fixed;pointer-events:none;z-index:9000;font-family:"Beaufort for LOL",Cinzel,"Trajan Pro",Georgia,"Times New Roman",serif;transition:opacity .4s;color:#f0e6d2}
+/* ------------------------------------------------------------------ effets (js/lol.js), refaits en 1.178 : au-dessus de tout, ne captent aucun toucher.
+   Lettrage « Faille » (fonts/faille.woff : capitales gravées ORIGINALES, dessinées par android/tools/gen_faille_font.py). Règle : seulement transform et opacity dans les @keyframes,
+   ombres et dégradés fixes — aucun filtre animé, aucune image étirée. */
+@font-face{font-family:"Faille";src:url("../fonts/faille.woff") format("woff");font-display:block}
+.lol-fx{position:fixed;pointer-events:none;z-index:9000;transition:opacity .35s;color:#f0e6d2;font-family:"Inter",sans-serif;--go:cubic-bezier(.16,1,.3,1);--hit:cubic-bezier(.2,1.5,.35,1)}
 .lol-fx.out{opacity:0}
-/* file d'attente puis partie trouvée */
-.lol-q{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 45%,#0a1428e6,#010a13d9 60%,#010a1399)}
-.lol-q b{font-size:clamp(18px,5.5vw,28px);letter-spacing:.14em;color:#f0e6d2;text-shadow:0 0 14px #0ac8b966}
-.lol-q small{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:#c8aa6e}
-.lol-ring{width:min(42vw,170px);aspect-ratio:1;border-radius:50%;border:2px solid #c8aa6e;box-shadow:0 0 0 6px #010a13,0 0 0 7px #785a28,0 0 30px #0ac8b944;display:flex;align-items:center;justify-content:center;position:relative}
-.lol-ring::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:3px solid #0000;border-top-color:#0ac8b9;animation:lolSpin 1s linear infinite}
-.lol-ring img{width:70%;height:auto}
-.lol-q .lol-cr{width:min(56vw,230px);height:auto;filter:drop-shadow(0 0 24px #0ac8b9aa);animation:lolFound .7s cubic-bezier(.2,1.4,.4,1) both}
-.lol-q.found b{font-size:clamp(24px,8vw,40px);color:#f0e6d2;animation:lolFound .6s .1s cubic-bezier(.2,1.4,.4,1) both}
-@keyframes lolSpin{to{transform:rotate(360deg)}}
-@keyframes lolFound{0%{transform:scale(.5);opacity:0}100%{transform:none;opacity:1}}
-/* annonces de prises : bandeau sur le plateau (bleu = toi, rouge = l'adversaire) */
-.lol-kill{transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;--k:#0ac8b9;--k2:#cdfafa;animation:lolKill 2.3s cubic-bezier(.2,1.3,.4,1) both}
-.lol-kill.red{--k:#e84057;--k2:#ffd1d8}
-.lol-kill.leg{--k:#c8aa6e;--k2:#fff2c8}
-.lol-kill b{position:relative;white-space:nowrap;font-size:clamp(26px,8.5vw,46px);font-weight:900;letter-spacing:.06em;color:#f0e6d2;
-  padding:6px 22px;background:linear-gradient(180deg,#010a13ee,#0a1428ee);border-top:2px solid var(--k);border-bottom:2px solid var(--k);text-shadow:0 0 12px var(--k),0 2px 0 #000;box-shadow:0 0 26px color-mix(in srgb,var(--k) 45%,transparent)}
-.lol-kill.fb b{color:#ffd1d8;--k:#e84057}
-.lol-kill small{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--k2);text-shadow:0 1px 0 #000;background:#010a13cc;padding:2px 8px}
-.lol-wing{position:absolute;top:calc(50% - 12px);width:34px;height:3px;background:linear-gradient(90deg,#0000,var(--k))}
-.lol-wing.l{right:calc(100% - 10px)}
-.lol-wing.r{left:calc(100% - 10px);transform:scaleX(-1)}
-@keyframes lolKill{0%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%)}}
-/* brillant : emblème de maîtrise */
-.lol-mastery{transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
-.lol-mastery img{width:min(40vw,170px);height:auto;filter:drop-shadow(0 0 22px #0ac8b9) drop-shadow(0 0 40px #c8aa6e88);animation:lolMast 2.6s cubic-bezier(.2,1.3,.4,1) both}
-.lol-mastery b{font-size:clamp(22px,7vw,34px);letter-spacing:.2em;color:#f0e6d2;text-shadow:0 0 14px #0ac8b9,0 2px 0 #000}
-.lol-mastery small{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#c8aa6e;text-shadow:0 1px 0 #000}
-@keyframes lolMast{0%{transform:scale(.2) rotate(-90deg);opacity:0}25%{transform:scale(1.1) rotate(8deg);opacity:1}35%{transform:scale(1) rotate(0)}100%{transform:scale(1)}}
-/* ping « ? » sur la case de la gaffe */
-.lol-ping{transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#f5c84cee 0 55%,#f5c84c55 56% 70%,#0000 71%);animation:lolPing 1.6s ease-out both}
-.lol-ping i{font-style:normal;font-family:system-ui,sans-serif;font-weight:900;font-size:28px;color:#3a2600}
-.lol-ping::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:3px solid #f5c84c;animation:lolRing 1s ease-out 2}
-@keyframes lolPing{0%{transform:translate(-50%,-160%) scale(.6);opacity:0}20%{transform:translate(-50%,-50%) scale(1.1);opacity:1}30%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-50%)}}
-@keyframes lolRing{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.5);opacity:0}}
-/* fin de partie */
-.lol-end{left:0;right:0;top:22%;display:flex;flex-direction:column;align-items:center;gap:0;animation:lolFound .6s cubic-bezier(.2,1.3,.4,1) both}
-.lol-end img{width:min(30vw,120px);height:auto;filter:drop-shadow(0 0 18px #0ac8b9)}
-.lol-end b{font-size:clamp(40px,13vw,72px);font-weight:900;letter-spacing:.14em;color:#f0e6d2;text-shadow:0 0 18px #0ac8b9,0 3px 0 #000}
-.lol-end.lose img{filter:grayscale(1) brightness(.7) drop-shadow(0 0 18px #e84057)}
-.lol-end.lose b{color:#e8dcd0;text-shadow:0 0 18px #e84057,0 3px 0 #000}
-@media (prefers-reduced-motion:reduce){.lol-fx,.lol-fx *,.lol-fx::before,.lol-fx::after{animation:none!important}}
+.lw{display:block;white-space:nowrap;font-family:"Faille","Cinzel",serif;font-weight:400;line-height:1.12;color:#f0e6d2}
+.lw s{display:inline-block;text-decoration:none;white-space:pre;background:linear-gradient(180deg,#fffaf0 8%,#f0e6d2 38%,#c8aa6e 56%,#8a6a34 92%);-webkit-background-clip:text;background-clip:text;color:transparent;will-change:transform,opacity}
+/* cristal : six facettes, éclatées puis assemblées */
+.lg{position:relative;aspect-ratio:200/260}.lg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;will-change:transform,opacity}
+.lr{position:absolute;inset:0;width:100%;height:100%;will-change:transform}
+@keyframes lolSpin{to{transform:rotate(360deg)}}@keyframes lolSpinR{to{transform:rotate(-360deg)}}
+/* ---- entrée : 0 recherche · 1,7 s choc · 3,75 s ouverture */
+.lol-q{inset:0;overflow:hidden;contain:strict}
+.lq-p{position:absolute;left:0;right:0;height:50.2%;will-change:transform}.lq-p.a{top:0;background:linear-gradient(180deg,#010a13,#0a1f30);animation:lqUp .75s 3.75s cubic-bezier(.7,0,.2,1) forwards}.lq-p.b{bottom:0;background:linear-gradient(0deg,#010a13,#0a1f30);animation:lqDn .75s 3.75s cubic-bezier(.7,0,.2,1) forwards}
+.lq-p.a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#785a28,#f0e6d2 50%,#785a28);animation:lolLine .35s 3.42s var(--go) both}
+@keyframes lqUp{to{transform:translateY(-101%)}}@keyframes lqDn{to{transform:translateY(101%)}}
+.lq-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vh;animation:lqOut .5s 3.6s ease-in forwards;will-change:transform,opacity}@keyframes lqOut{to{transform:scale(1.35);opacity:0}}
+.lq-e{position:relative;width:min(66vw,42vh,360px);aspect-ratio:1;animation:lqIn .7s var(--go) both}@keyframes lqIn{from{transform:scale(.55);opacity:0}}
+.lq-e .r1{animation:lolSpin 22s linear infinite}.lq-e .r2{animation:lolSpinR 7s linear infinite}.lq-e .r3{animation:lolSpin 12s linear infinite}
+.lq-e .lg{position:absolute;left:31%;width:38%;top:25%}
+.lq-e .lg svg{animation:lqShard 1.35s calc(var(--i)*.05s) ease-in-out both,lqJoin .34s 1.36s cubic-bezier(.6,0,.9,.4) forwards}
+@keyframes lqShard{from{transform:translate(calc(var(--x)*1.3),calc(var(--y)*1.1)) rotate(var(--r)) scale(.2);opacity:0}60%,to{transform:translate(calc(var(--x)*.42),calc(var(--y)*.34)) rotate(calc(var(--r)*.5)) scale(.62);opacity:1}}
+@keyframes lqJoin{from{transform:translate(calc(var(--x)*.42),calc(var(--y)*.34)) rotate(calc(var(--r)*.5)) scale(.62)}to{transform:none}}
+.lq-w{position:absolute;inset:8%;border-radius:50%;border:5px solid #cdfaf5;opacity:0;animation:lqWave .9s 1.7s var(--go)}.lq-w.w2{border-color:#c8aa6e;border-width:3px;animation-delay:1.82s;animation-duration:1.2s}@keyframes lqWave{0%{transform:scale(.3);opacity:1}100%{transform:scale(2.5);opacity:0}}
+.lq-ray{position:absolute;left:-100vw;right:-100vw;top:calc(50% - 2px);height:4px;background:linear-gradient(90deg,transparent,#0ac8b9 35%,#fff 50%,#0ac8b9 65%,transparent);opacity:0;animation:lqRay .8s 1.68s var(--go)}@keyframes lqRay{0%{transform:scaleX(0);opacity:1}45%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1) scaleY(.1);opacity:0}}
+.lq-t{position:relative;width:100vw;height:92px;text-align:center}.lq-t>div{position:absolute;inset:0}
+.lq-t .lw{font-size:clamp(17px,5.4vw,30px)}.lq-t .big{font-size:clamp(33px,10.4vw,80px)}
+.t1 s{animation:lwIn .45s calc(.15s + var(--i,0)*.022s) var(--go) both}.t1{animation:lolGone .18s 1.58s forwards}@keyframes lwIn{from{transform:translateY(60%);opacity:0}}@keyframes lolGone{to{opacity:0}}
+.t2 s{animation:lwSlam .42s calc(1.7s + var(--i,0)*.028s) var(--hit) both}@keyframes lwSlam{from{transform:scale(2.3) translateY(-18%);opacity:0}}
+.t2 i{display:block;width:min(74vw,620px);height:2px;margin:6px auto 9px;background:linear-gradient(90deg,transparent,#c8aa6e 20%,#f0e6d2 50%,#c8aa6e 80%,transparent);animation:lolLine .7s 2s var(--go) both}@keyframes lolLine{from{transform:scaleX(0)}}
+.t2 small{display:block;font-size:14px;font-weight:500;color:#c8aa6e;animation:lwIn .5s 2.25s var(--go) both}
+/* ---- annonces : lames qui s'ouvrent, plaque, lettres frappées une à une */
+.lol-kill{transform:translate(-50%,-50%);--k:#0ac8b9;--k2:#cdfaf5;--kd:#06343f}.lol-kill:is(.red,.fb){--k:#e84057;--k2:#ffd6dc;--kd:#420f1a}.lol-kill.leg{--k:#c8aa6e;--k2:#fff1cc;--kd:#3d2c10}.lol-kill.slain{--k:#8a93a0;--k2:#d7dde4;--kd:#1b222b}
+.lk{position:relative;display:flex;flex-direction:column;align-items:center;animation:lkOut .35s 1.95s ease-in forwards;will-change:transform,opacity}@keyframes lkOut{to{transform:translateY(-34px);opacity:0}}
+.lk-r{position:relative}.lk-b{position:relative;overflow:hidden;padding:9px 30px 7px;background:linear-gradient(180deg,var(--kd),#010a13 70%);clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%);animation:lkB .3s var(--go) both}@keyframes lkB{from{transform:scaleX(0)}}
+.lk-b::before{content:"";position:absolute;inset:0;background:linear-gradient(var(--k),var(--k)) 0 0/100% 3px no-repeat,linear-gradient(var(--k),var(--k)) 0 100%/100% 3px no-repeat}
+.lk-b .lw{font-size:clamp(25px,7.6vw,54px)}.lk-b s{background-image:linear-gradient(180deg,#fff 15%,var(--k2) 45%,var(--k) 92%);animation:lwSlam .34s calc(.1s + var(--i,0)*.024s) var(--hit) both}
+.lk-s{position:absolute;top:0;bottom:0;left:-30%;width:22%;background:#ffffff38;transform:skewX(-20deg);animation:lkS .7s .62s ease-in-out both}@keyframes lkS{to{transform:translateX(720%) skewX(-20deg)}}
+.lk-w{position:absolute;top:50%;width:min(34vw,200px);margin-top:calc(min(34vw,200px)*-.205);z-index:-1}.lk-w svg{display:block;width:100%}.lk-w .a{fill:var(--kd)}.lk-w .b{fill:var(--k)}
+.lk-w.l{right:calc(100% - 46px);animation:lkL .45s .12s var(--hit) both}.lk-w.r{left:calc(100% - 46px);animation:lkR .45s .12s var(--hit) both}@keyframes lkL{from{transform:translateX(85%) rotate(14deg);opacity:0}}@keyframes lkR{from{transform:translateX(-85%) scaleX(-1) rotate(14deg);opacity:0}to{transform:scaleX(-1)}}
+.lk-f{position:absolute;left:-60vw;right:-60vw;top:calc(50% - 1px);height:3px;background:linear-gradient(90deg,transparent,var(--k2),transparent);animation:lqRay .6s var(--go) both;z-index:-1}
+.lk-p{display:flex;gap:9px;margin-top:7px}.lk-p i{width:13px;height:13px;background:var(--k2);border:2px solid #010a13;transform:rotate(45deg);animation:lkP .3s calc(.3s + var(--i)*.07s) var(--hit) both}@keyframes lkP{from{transform:rotate(45deg) scale(3);opacity:0}}
+.lol-kill small{margin-top:7px;padding:3px 11px;background:#010a13;color:var(--k2);font-size:13px;font-weight:600}
+.penta .lk-b .lw{font-size:clamp(33px,10.4vw,74px)}.penta .lk{animation:lkOut .35s 1.95s ease-in forwards,lkShake .4s .34s linear}@keyframes lkShake{20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}}
+/* ---- maîtrise (coup brillant) */
+.lol-mastery{transform:translate(-50%,-50%);text-align:center}.lm{position:relative;width:min(38vw,190px);aspect-ratio:1;margin:0 auto 8px}.lm .r1{animation:lolSpin 9s linear infinite,lolGrow .5s var(--hit) both}@keyframes lolGrow{from{opacity:0}}
+.lm .lg{position:absolute;left:30%;width:40%;top:24%}.lm .lg svg{animation:lqJoin2 .42s calc(var(--i)*.035s) cubic-bezier(.5,0,.6,1) both}@keyframes lqJoin2{from{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.3);opacity:0}}
+.lm .lq-w{animation-delay:.52s}.lm-w{position:absolute;top:50%;width:78%;margin-top:-16%}.lm-w svg{display:block;width:100%}.lm-w .a{fill:#785a28}.lm-w .b{fill:#f0e6d2}.lm-w.l{right:60%;animation:lkL .5s .48s var(--hit) both}.lm-w.r{left:60%;animation:lkR .5s .48s var(--hit) both}
+.lol-mastery .lw{padding:6px 24px 3px;background:#010a13e8;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%);font-size:clamp(26px,8vw,46px)}.lol-mastery .lw s{animation:lwSlam .34s calc(.55s + var(--i)*.03s) var(--hit) both}.lol-mastery small{display:inline-block;padding:2px 10px;background:#010a13;color:#c8aa6e;font-size:13px;font-weight:600;animation:lwIn .4s .9s var(--go) both}
+/* ---- ping « ? » sur la case de la gaffe */
+.lol-ping{width:50px;height:50px;margin:-25px 0 0 -25px;display:grid;place-items:center;animation:lpIn .42s cubic-bezier(.3,0,.5,1.4) both}.lol-ping i{position:relative;z-index:1;width:100%;height:100%;display:grid;place-items:center;background:#f5c84c;border:3px solid #3a2600;box-sizing:border-box;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);font:900 0/1 "Inter",sans-serif}
+.lol-ping i::after{content:"?";font-size:29px;color:#3a2600;transform:rotate(45deg)}.lol-ping::before,.lol-ping::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:4px solid #f5c84c;opacity:0;animation:lpR .9s .3s ease-out 2}.lol-ping::after{animation-delay:.55s}
+@keyframes lpIn{from{transform:translateY(-170%) scale(.7);opacity:0}}@keyframes lpR{0%{transform:scale(.5);opacity:1}100%{transform:scale(2);opacity:0}}
+/* ---- fin de partie */
+.lol-end{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.le-b{position:absolute;left:0;right:0;top:50%;height:min(64vh,460px);margin-top:calc(min(64vh,460px)/-2);background:linear-gradient(180deg,transparent,#010a13f5 22%,#0a1f30f5 50%,#010a13f5 78%,transparent);animation:leB .45s var(--go) both}@keyframes leB{from{transform:scaleY(0)}}
+.le-g{position:relative;width:min(40vw,190px);aspect-ratio:1}.le-g .r1{animation:lolSpin 16s linear infinite}.le-g .lg{position:absolute;left:30%;width:40%;top:24%}.lol-end.win .lg svg{animation:lqJoin2 .5s calc(.1s + var(--i)*.04s) cubic-bezier(.5,0,.6,1) both}
+.lol-end.lose .lg svg{animation:leBreak 1.3s calc(.75s + var(--i)*.03s) cubic-bezier(.3,.1,.5,1) both}@keyframes leBreak{from{transform:none}to{transform:translate(calc(var(--x)*.5),calc(var(--y)*.3 + 46%)) rotate(var(--r)) scale(.7);opacity:.35}}
+.lol-end .lw{position:relative;font-size:clamp(54px,17vw,138px)}.lol-end .lw s{animation:lwSlam .5s calc(.35s + var(--i)*.05s) var(--hit) both}.lol-end.lose .lw s{background-image:linear-gradient(180deg,#f3e3e3 10%,#d4a3a8 45%,#8c2f3d 92%);animation-name:lwFall}@keyframes lwFall{from{transform:translateY(-60%);opacity:0}}
+.le-l{position:relative;width:min(80vw,700px);height:3px;background:linear-gradient(90deg,transparent,#c8aa6e 20%,#f0e6d2 50%,#c8aa6e 80%,transparent);animation:lolLine .8s .6s var(--go) both}.lol-end.lose .le-l{background:linear-gradient(90deg,transparent,#e84057 50%,transparent)}
+@media (prefers-reduced-motion:reduce){.lol-fx,.lol-fx *,.lol-fx::before,.lol-fx::after{animation:none!important}.lq-w,.lq-ray,.lk-f,.lk-s{opacity:0}.lol-q .t2,.lol-q.found .t1{opacity:0}.lol-q.found .t2{opacity:1}}

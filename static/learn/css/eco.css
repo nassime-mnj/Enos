@@ -1,0 +1,118 @@
+/* ENYX, BOUTIQUE, THÈME, ARÈNE CLASSÉE (1.178) — aplats nets sur obsidienne, un seul pan coupé, titres Rajdhani. Aucun dégradé décoratif ni halo ; les mouvements sont en transform / opacity. */
+:root{--ec-bg:#101116;--ec-p:#17181f;--ec-l:#2a2c36;--ec-t:#f6f0ef;--ec-m:#a5a5b0;--ec-red:#ef1748;--ec-ease:cubic-bezier(.2,.8,.2,1)}
+.enyx{width:22px;height:22px;flex:none;display:inline-block;vertical-align:middle}
+:is(.sh,.rk,.th,.itm,.mm,.rkr,.wl) :is(h2,h3){font-family:"Rajdhani","Inter",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:.95;margin:0;color:var(--ec-t)}
+:is(.sh,.rk,.th,.itm,.mm,.rkr,.wl){color:var(--ec-t)}
+:is(.sh,.rk,.th,.itm,.mm,.rkr) button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.eco-pop{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);z-index:9600;display:flex;align-items:center;gap:8px;padding:8px 16px 8px 9px;background:#101116;border:1px solid var(--ec-l);border-radius:999px;pointer-events:none;transform:translateX(-50%);animation:ecoIn .45s var(--ec-ease) both;box-shadow:0 8px 24px #0009;color:#f6f0ef;white-space:nowrap}
+.eco-pop b{font:700 21px "Rajdhani",sans-serif}.eco-pop span{font-size:13px;color:#a5a5b0}.eco-pop.out{opacity:0;transition:opacity .3s}
+@keyframes ecoIn{from{opacity:0;transform:translate(-50%,-26px)}}
+.eco-give{margin:10px 0 4px}.eco-give-b{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}.eco-give .r{display:flex;gap:8px}.eco-give input{flex:1;min-width:0;height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--ec-l);background:#0c0d11;color:#f6f0ef;font:600 16px var(--ui,sans-serif)}
+.wl-b{display:flex;align-items:center;gap:14px;margin:2px 0 14px}.wl-b b{font:700 52px/1 "Rajdhani",sans-serif}
+.wl dl{margin:0}.wl dl div,.wl-l li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--ec-l)}.wl dd{margin:0;font:700 18px "Rajdhani",sans-serif}.wl dt{color:var(--ec-m)}
+.wl h4{margin:18px 0 6px;font:700 17px "Rajdhani",sans-serif;text-transform:uppercase}.wl-l{list-style:none;margin:0;padding:0}.wl-l small{display:block;color:var(--ec-m)}.wl-l b{font:700 18px "Rajdhani",sans-serif}.wl-l .neg{color:var(--ec-m)}
+
+/* ------------------------------------------------------------------ aperçu d'un plateau */
+.skv{position:relative;width:100%;aspect-ratio:1;overflow:hidden;border-radius:6px;background:conic-gradient(var(--d) 25%,var(--l) 0 50%,var(--d) 0 75%,var(--l) 0) 0 0/25% 25%}
+.skv:not(.tex){background:conic-gradient(var(--d) 25%,var(--l) 0 50%,var(--d) 0 75%,var(--l) 0) 0 0/25% 25%}
+.skv.tex{background-color:var(--d);background-size:100% 100%;background-position:0 0;background-repeat:no-repeat}
+.skv img{position:absolute;left:0;top:0;width:12.5%;height:12.5%;object-fit:contain;transform:translate(calc(var(--x)*100%),calc(var(--y)*100%))}
+
+/* ------------------------------------------------------------------ boutique */
+.sh{max-width:1180px;margin:0 auto;padding-bottom:30px}
+.sh-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px}.sh-top h2{font-size:38px}
+.sh-bal{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 15px 0 9px;border:1px solid var(--ec-l);border-radius:999px;background:var(--ec-p);color:#fff;cursor:pointer}.sh-bal b{font:700 21px "Rajdhani",sans-serif}
+.sh-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sh-c{position:relative;display:block;padding:0;border:0;overflow:hidden;border-radius:10px;background:var(--ec-p);color:var(--ec-t);text-align:left;cursor:pointer;aspect-ratio:3/4;isolation:isolate;transition:transform .25s var(--ec-ease)}
+.sh-c:active{transform:scale(.97)}
+.sh-c.legendaire,.sh-c.feat{grid-column:span 2;aspect-ratio:16/11}.sh-c.feat{aspect-ratio:1/1}
+.sh-f{position:absolute;inset:auto 0 0;z-index:2;display:grid;grid-template-columns:1fr auto;align-items:end;gap:0 8px;padding:24px 12px 11px;background:#0d0e13;clip-path:polygon(0 18px,100% 0,100% 100%,0 100%)}
+.sh-c::after{content:"";position:absolute;inset:auto 0 0;z-index:1;height:calc(var(--fh,74px) + 5px);background:var(--r);clip-path:polygon(0 18px,100% 0,100% 100%,0 100%)}
+.sh-f{height:var(--fh,74px);box-sizing:border-box}.sh-c.feat{--fh:96px}.sh-c.legendaire{--fh:88px}
+.sh-f small{grid-column:1/-1;font:700 12.5px "Rajdhani",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--r)}
+.sh-f b{min-width:0;font:700 19px/1 "Rajdhani",sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-c.legendaire .sh-f>b{font-size:26px}.sh-c.feat .sh-f>b{font-size:33px}
+.sh-c:is(.commun,.rare,.epique):not(.feat) .sh-f{grid-template-columns:1fr;--fh:94px}.sh-c:is(.commun,.rare,.epique):not(.feat){--fh:94px}
+.sh-pr{display:inline-flex;align-items:center;gap:6px}.sh-pr b{font-size:20px!important;overflow:visible}.sh-own{font:700 16px "Rajdhani",sans-serif;color:var(--ec-m);text-transform:uppercase}
+.sh-n{margin:16px 2px 0;font-size:13px;line-height:1.5;color:var(--ec-m);max-width:70ch}
+/* illustration : le plateau incliné, trois pièces debout */
+.ska{position:absolute;inset:0 0 calc(var(--fh,74px) - 18px);overflow:hidden;perspective:700px;background:color-mix(in oklab,var(--d) 62%,#0c0d11)}
+.ska::before{content:"";position:absolute;left:-10%;right:-10%;top:0;height:46%;background:color-mix(in oklab,var(--l) 26%,var(--d));clip-path:polygon(0 0,100% 0,100% 62%,0 100%)}
+.ska-b{position:absolute;left:50%;top:50%;width:min(150%,620px);aspect-ratio:1;transform:translate(-50%,-34%) rotateX(58deg) rotateZ(-28deg);background:conic-gradient(var(--d) 25%,var(--l) 0 50%,var(--d) 0 75%,var(--l) 0) 0 0/25% 25%;box-shadow:0 0 0 8px color-mix(in oklab,var(--d) 55%,#000)}
+.ska-b.tex{background-size:100% 100%;background-repeat:no-repeat}
+.ska img{position:absolute;bottom:9%;object-fit:contain;filter:drop-shadow(0 5px 0 #0006);transition:transform .5s var(--ec-ease)}
+.ska .p1{height:62%;right:8%;bottom:24%}.ska .p2{height:72%;left:10%;bottom:16%}.ska .p3{height:56%;left:43%;bottom:5%}
+.ska[data-k=rocket]{background:#16244a url("../img/rl/stade.webp") 50% 12%/auto 46% repeat-x}.ska[data-k=rocket]::before{display:none}
+.sh-c:is(.commun,.rare,.epique):not(.feat) .ska .p1{height:50%;right:0;bottom:34%}.sh-c:is(.commun,.rare,.epique):not(.feat) .ska .p2{height:60%;left:2%;bottom:20%}.sh-c:is(.commun,.rare,.epique):not(.feat) .ska .p3{height:46%;left:40%;bottom:6%}
+@media (hover:hover){.sh-c:hover .p2{transform:translateY(-7px)}.sh-c:hover .p3{transform:translate(4px,-3px)}.sh-c:hover .p1{transform:translateY(-4px)}}
+@media (min-width:900px){
+  .sh-g{grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.sh-top h2{font-size:56px}
+  .sh-c{grid-column:span 3;aspect-ratio:4/5}.sh-c.feat{grid-column:span 6;grid-row:span 2;aspect-ratio:auto}.sh-c.legendaire:not(.feat){grid-column:span 6;aspect-ratio:2/1}.sh-c.feat .sh-f>b{font-size:46px}.sh-c.feat{--fh:118px}
+}
+/* ---- fiche */
+.itm{position:fixed;inset:0;z-index:9300;background:#08090c;overflow-y:auto;overscroll-behavior:contain;animation:itmIn .22s ease-out both}.itm.out{opacity:0;transition:opacity .22s}
+@keyframes itmIn{from{opacity:0}}
+.itm-c{position:relative;max-width:1080px;min-height:100%;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 24px);display:grid;gap:18px;align-content:center;box-sizing:border-box}
+.itm-v{position:relative;width:100%;max-width:min(100%,48vh);margin:0 auto;border-bottom:6px solid var(--r);border-radius:6px 6px 0 0;animation:itmUp .5s var(--ec-ease) both}@keyframes itmUp{from{transform:translateY(26px)}}
+.itm-t{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.itm-r{padding:5px 18px 4px 10px;background:var(--r);color:#0c0d11;font:700 15px "Rajdhani",sans-serif;text-transform:uppercase;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}.itm.legendaire .itm-r{color:#fff}
+.itm h2{font-size:clamp(38px,10vw,64px)}.itm-i>p{margin:6px 0 12px;font-size:16px;color:var(--ec-m)}.itm ul{margin:0 0 16px;padding:0;list-style:none}.itm li{padding:8px 0;border-top:1px solid var(--ec-l);font-size:14.5px}
+.itm-s{margin-bottom:10px}.itm-a{display:flex;flex-wrap:wrap;gap:8px}.itm-a .btn{flex:1 1 auto;min-height:50px}.itm-a .btn.pri{flex-basis:100%}
+.itm-buy{flex:1;display:flex;align-items:center;gap:9px;height:62px;padding:0 20px 0 14px;border:0;border-radius:10px;background:#f6f0ef;color:#101116;cursor:pointer;font-family:"Rajdhani",sans-serif;transition:transform .2s var(--ec-ease),background .2s}.itm-buy b{font-size:28px}.itm-buy span{margin-left:auto;font-weight:700;font-size:20px}.itm-buy:active{transform:scale(.98)}.itm-buy.sure{background:var(--ec-red);color:#fff}.itm-buy:disabled{background:#26272f;color:#9a9aa6;cursor:default}
+.itm-m{flex-basis:100%;margin:4px 0 0;color:var(--ec-m);font-size:14px}
+.itm-x{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);width:44px;height:44px;border:0;border-radius:50%;background:#101116;color:#fff;cursor:pointer;z-index:3}.itm-x svg{width:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.itm-won{position:absolute;left:0;right:0;top:50%;z-index:2;padding:8px 0 6px;background:var(--r);color:#fff;text-align:center;font:700 clamp(40px,12vw,68px)/1 "Rajdhani",sans-serif;text-transform:uppercase;transform:translateY(-50%) scaleX(0);opacity:0}
+.itm.won .itm-won{animation:itmWon 1.7s var(--ec-ease) both}@keyframes itmWon{0%{transform:translateY(-50%) scaleX(0);opacity:1}22%,78%{transform:translateY(-50%) scaleX(1);opacity:1}100%{transform:translateY(-50%) scaleX(1);opacity:0}}
+.itm.won .skv img{animation:itmDrop .5s var(--ec-ease) both;animation-delay:calc(1.3s + var(--x)*.035s + var(--y)*.05s)}@keyframes itmDrop{from{opacity:0;transform:translate(calc(var(--x)*100%),calc(var(--y)*100% - 70%))}}
+@media (min-width:900px){.itm-c{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px;align-items:center}.itm-v{max-width:min(100%,74vh)}.itm-i{padding-right:30px}.itm-x{right:-4px}}
+
+/* ------------------------------------------------------------------ Thème */
+.th,.rk,.sh{width:100%;box-sizing:border-box}.th{max-width:1120px;margin:0 auto;display:grid;gap:14px;padding-bottom:30px}.th-v{width:100%;max-width:min(100%,38vh);margin:0 auto}.th-v p{margin:8px 0 0;text-align:center;font-size:14px;color:var(--ec-m)}.th-v p b{color:var(--ec-t)}
+.th-t{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:12px;border-bottom:2px solid var(--ec-l)}.th-t button{height:46px;border:0;background:none;color:var(--ec-m);font:700 17px "Rajdhani",sans-serif;text-transform:uppercase;cursor:pointer;margin-bottom:-2px;border-bottom:3px solid transparent}.th-t .on{color:#fff;border-color:var(--ec-red)}
+.th-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.th-k{position:relative;display:flex;flex-direction:column;align-items:center;padding:0 0 8px;border:2px solid transparent;border-radius:10px;background:var(--ec-p);color:var(--ec-t);overflow:hidden;cursor:pointer;text-align:center}.th-k b{display:block;padding:0 4px;font:700 14.5px/1.1 "Rajdhani",sans-serif}.th-k.on{border-color:var(--ec-red)}.th-k.lock :is(.th-b,.th-p){opacity:.72}
+.th-k em{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font:700 14px "Rajdhani",sans-serif;font-style:normal;color:var(--ec-m)}
+.th-b,.th-p{display:block;width:100%;aspect-ratio:4/3;margin-bottom:7px}.th-b{background:conic-gradient(var(--d) 25%,var(--l) 0 50%,var(--d) 0 75%,var(--l) 0) 0 0/50% 66.67%}.th-b.tex{background-size:200% auto;background-position:0 0}
+.th-p{display:flex;align-items:center;justify-content:center;background:#6d707c}.th-p img{width:48%;object-fit:contain}
+.th-m,.th-ss{display:grid;gap:8px}.th-r{display:flex;align-items:center;gap:8px;padding:0 8px 0 0;border:2px solid transparent;border-radius:10px;background:var(--ec-p)}.th-r.on{border-color:var(--ec-red)}.th-rs{flex:1;min-width:0;min-height:58px;padding:9px 12px;border:0;background:none;color:var(--ec-t);text-align:left;cursor:pointer}.th-rs b{display:block;font:700 18px/1.1 "Rajdhani",sans-serif}.th-rs small{color:var(--ec-m);font-size:13px;overflow-wrap:anywhere}
+.th-pl{width:44px;height:44px;border:0;border-radius:50%;background:#2a2c36;color:#fff;cursor:pointer;flex:none}.th-pl svg{width:20px;fill:currentColor}.th-im{flex:none;min-height:40px;padding:0 12px}
+.th-s{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 14px;border-radius:10px;background:var(--ec-p);cursor:pointer}.th-s span{flex:1}.th-s b{display:block;font:700 18px "Rajdhani",sans-serif}.th-s small{color:var(--ec-m);font-size:13px}.th-s.dis{opacity:.55;cursor:default}
+.th-s input{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:28px;margin:0;border-radius:99px;background:#3a3c48;position:relative;cursor:inherit;transition:background .2s}.th-s input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s var(--ec-ease)}.th-s input:checked{background:var(--ec-red)}.th-s input:checked::after{transform:translateX(22px)}
+@media (min-width:900px){.th{grid-template-columns:minmax(300px,5fr) 7fr;gap:32px;align-items:start}.th-v{max-width:none;position:sticky;top:86px}.th-g{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+
+/* ------------------------------------------------------------------ arène classée */
+.rk-em{display:block;width:44px;height:44px;object-fit:contain;flex:none}
+.rk{max-width:1120px;margin:0 auto;display:grid;gap:26px;padding-bottom:30px}.rk-hero{display:flex;align-items:center;gap:16px;margin:4px 0 16px}.rk-em.xl{width:min(36vw,220px);height:auto;aspect-ratio:1}
+.rk-h{flex:1;min-width:0;container-type:inline-size}.rk-h small{color:var(--ec-m);font-size:14px}.rk-h h2{font-size:clamp(20px,calc(172cqw/var(--n,8)),72px)}.rk-h h2 i{font-style:normal;color:var(--t)}.rk-h p{margin:8px 0 0;color:var(--ec-m);font-size:15px}
+.rk-bar,.rkr-bar{height:12px;background:#24262f;overflow:hidden;border-radius:3px}:is(.rk-bar,.rkr-bar) i{display:block;height:100%;background:var(--t);transform-origin:0 50%;transform:scaleX(0)}
+.rk-pts{display:flex;justify-content:space-between;gap:10px;margin:8px 0 18px;font-size:14px;color:var(--ec-m)}.rk-pts b{color:var(--ec-t)}
+.rk-go{width:100%;min-height:68px;border:0;background:var(--ec-red);color:#fff;font:700 25px/1 "Rajdhani",sans-serif;cursor:pointer;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);transition:transform .2s var(--ec-ease),background .2s}.rk-go:active{transform:scale(.98)}@media (hover:hover){.rk-go:hover{background:#ff2e5e}}
+.rk-rule{margin:12px 0 18px;font-size:13.5px;line-height:1.5;color:var(--ec-m)}
+.rk-st{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:0;border-top:1px solid var(--ec-l)}.rk-st div{padding:10px 0}.rk-st div:last-child{grid-column:1/-1;border-top:1px solid var(--ec-l);display:flex;justify-content:space-between;align-items:center}.rk-st dt{font-size:12.5px;color:var(--ec-m)}.rk-st dd{margin:0;font:700 24px "Rajdhani",sans-serif}
+.rk-side h3{font-size:22px;margin:0 0 10px}.rk-ld{list-style:none;margin:0 0 24px;padding:0}.rk-ld li{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 12px;border-left:4px solid transparent;opacity:.5}.rk-ld li b{font:700 19px "Rajdhani",sans-serif}.rk-ld .done{opacity:.8}.rk-ld .on{opacity:1;background:var(--ec-p);border-color:var(--c)}.rk-ld span{margin-left:auto;font-size:13px;color:var(--c)}
+.rk-hi{list-style:none;margin:0;padding:0}.rk-hi li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--ec-l)}.rk-hi li>b{width:28px;height:28px;display:grid;place-items:center;border-radius:5px;background:#33353f;font:700 16px "Rajdhani",sans-serif}.rk-hi .win>b{background:#1f7a63}.rk-hi .lose>b{background:#8c1230}.rk-hi span{flex:1}.rk-hi small{display:block;color:var(--ec-m)}.rk-hi em{font:700 19px "Rajdhani",sans-serif;font-style:normal}
+@media (min-width:900px){.rk{grid-template-columns:7fr 5fr;gap:56px}}
+
+/* ---- file d'attente */
+.mm{position:fixed;inset:0;z-index:9500;overflow:hidden;background:#0b0c10;contain:strict;animation:itmIn .2s both}.mm.out{opacity:0;transition:opacity .3s}
+.mm-bg i{position:absolute;left:-20%;width:140%;height:34%;background:#14151b;transform:rotate(-9deg)}.mm-bg i:first-child{top:-12%}.mm-bg i:last-child{bottom:-12%;background:#1c0a11}
+.mm-s{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}.mm-s[hidden]{display:none}.mm h2{font-size:clamp(27px,7.6vw,46px)}.mm h2.big{font-size:clamp(36px,11vw,78px);animation:mmUp .5s .12s var(--ec-ease) both}@keyframes mmUp{from{opacity:0;transform:translateY(34px)}}
+.mm-reel{width:100vw;height:132px;overflow:hidden;margin-bottom:12px;border-block:3px solid #2a2c36;background:#0f1015}.mm-tr{display:flex;width:max-content;height:100%;will-change:transform;animation:mmReel 14s linear infinite}.mm-tr img{width:132px;height:132px;object-fit:cover;flex:none;filter:grayscale(1) brightness(.62)}@keyframes mmReel{to{transform:translateX(-50%)}}
+.mm-t{display:flex;align-items:baseline;gap:12px;margin:0;color:var(--ec-m)}.mm-t b{font:700 34px "Rajdhani",sans-serif;color:#fff;font-variant-numeric:tabular-nums;min-width:2.2em}.mm-x{margin-top:14px;min-width:170px}
+.mm-ring{position:relative;width:min(52vw,250px);aspect-ratio:1;animation:mmPop .5s var(--ec-ease) both}@keyframes mmPop{from{transform:scale(.6);opacity:0}}.mm-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}.mm-ring circle{fill:none;stroke:#2a2c36;stroke-width:6}
+/* compte à rebours de 10 s : deux demi-disques qui tournent (transform), pas de tracé redessiné */
+.mm-ring .h{position:absolute;top:0;width:50%;height:100%;overflow:hidden}.mm-ring .h.l{left:0}.mm-ring .h.r{right:0}.mm-ring u{position:absolute;top:0;width:200%;height:100%;box-sizing:border-box;border:calc(min(52vw,250px)*.05) solid;border-radius:50%;will-change:transform;margin:0}
+.mm-ring .h{inset-block:5%;height:90%;width:45%}.mm-ring .h.l{left:5%}.mm-ring .h.r{right:5%}
+.mm-ring .r u{right:0;border-color:var(--ec-red) var(--ec-red) transparent transparent;transform:rotate(45deg);animation:mmR 5s linear both}.mm-ring .l u{left:0;border-color:transparent transparent var(--ec-red) var(--ec-red);transform:rotate(45deg);animation:mmR 5s 5s linear both}@keyframes mmR{from{transform:rotate(45deg)}to{transform:rotate(225deg)}}
+.mm-kn{position:absolute;inset:22%}.mm-kn .rk-em{width:100%;height:100%}.mm-b{display:flex;flex-direction:column;gap:10px;width:min(78vw,340px);margin-top:10px;animation:mmUp .5s .2s var(--ec-ease) both}.mm-ok{min-height:64px!important;font:700 25px "Rajdhani",sans-serif!important}
+.vs{padding:0;display:block}.vs-p{position:absolute;left:0;right:0;height:50%;display:grid;place-items:center}.vs-p.op{top:0;background:#1c0a11;animation:vsT .6s var(--ec-ease) both}.vs-p.me{bottom:0;background:#14151b;animation:vsB .6s var(--ec-ease) both}@keyframes vsT{from{transform:translateY(-100%)}}@keyframes vsB{from{transform:translateY(100%)}}
+.vs-c{display:flex;flex-direction:column;align-items:center;gap:3px;animation:mmUp .5s .4s var(--ec-ease) both}.vs-c .rk-em,.vs-f{width:min(30vw,21vh,230px);height:min(30vw,21vh,230px);object-fit:cover;margin-bottom:6px}.vs-f{border-radius:8px}.vs-c small{color:var(--ec-m);font-size:15px}.vs-c b{font:700 clamp(27px,8vw,54px)/1 "Rajdhani",sans-serif;text-transform:uppercase}.vs-c span{font-size:14px;color:var(--ec-m)}
+.vs-m{position:absolute;left:50%;top:50%;width:104px;margin:-39px 0 0 -52px;animation:vsM .5s .5s cubic-bezier(.2,1.5,.4,1) both}.vs-m svg{display:block;width:100%;fill:#fff;stroke:#0b0c10;stroke-width:8;paint-order:stroke}@keyframes vsM{from{transform:scale(2.6);opacity:0}}
+.vs-l{position:absolute;left:0;right:0;bottom:0;height:5px;background:#24262f}.vs-l i{display:block;height:100%;background:var(--ec-red);transform-origin:0 0;animation:vsL 3s linear both}@keyframes vsL{from{transform:scaleX(0)}}
+@media (min-width:900px){.vs-p{top:0!important;bottom:0!important;height:auto}.vs-p.me{left:0;right:50%;animation-name:vsLft}.vs-p.op{left:50%;right:0;animation-name:vsRgt}@keyframes vsLft{from{transform:translateX(-100%)}}@keyframes vsRgt{from{transform:translateX(100%)}}.vs-c .rk-em,.vs-f{width:260px;height:260px}.vs-m{width:170px;margin:-64px 0 0 -85px}}
+/* ---- résultat */
+.rkr{position:fixed;inset:0;z-index:9200;display:grid;place-items:center;overflow-y:auto;background:#0b0c10;animation:itmIn .25s both}.rkr.out{opacity:0;transition:opacity .28s}.rkr-c{width:min(88vw,460px);padding:24px 0;text-align:center}.rkr h2{font-size:clamp(46px,14vw,84px);animation:mmUp .5s var(--ec-ease) both}.rkr.lose h2{color:#a5a5b0}.rkr-o{margin:4px 0 14px;color:var(--ec-m)}
+.rkr-e .rk-em{width:min(44vw,210px);height:auto;aspect-ratio:1;margin:0 auto}.rkr-e.up .rk-em{animation:rkUp .8s cubic-bezier(.2,1.5,.4,1) both}.rkr-e.down .rk-em{animation:rkDn .6s ease-out both}@keyframes rkUp{from{transform:scale(1.9) rotate(-9deg);opacity:0}}@keyframes rkDn{from{transform:translateY(-40px);opacity:0}}
+.rkr h3{margin:12px 0 10px;font-size:30px}.rkr-n{display:flex;align-items:baseline;gap:8px;margin:10px 0 14px}.rkr-n b{font:700 36px "Rajdhani",sans-serif}.rkr-n span{color:var(--ec-m)}.rkr-n em{margin-left:auto;font-style:normal;color:var(--ec-m)}
+.rkr-st{margin:0 0 12px;color:var(--ec-t)}.rkr-g{display:flex;align-items:center;gap:9px;padding:12px 0;border-top:1px solid var(--ec-l)}.rkr-g b{font:700 25px "Rajdhani",sans-serif}.rkr-g span{margin-left:auto;font-size:13.5px;color:var(--ec-m)}.rkr-b{display:grid;gap:8px;margin-top:12px}.rkr-b .btn{min-height:54px}
+@media (prefers-reduced-motion:reduce){:is(.eco-pop,.itm,.mm,.rkr),:is(.itm,.mm,.rkr) :not(u){animation-duration:.01s!important;animation-delay:0s!important}.mm-tr{animation:none!important}}
+/* thèmes des bots : le plateau choisi par le joueur reste affiché sous leur cadre (js/skins.js : data-own) */
+html[data-own][data-tex]:is(.enostheme,.etotheme,.glotheme) #df-board .cb-sq{background:var(--sq-emb,none) center/50% 50% no-repeat,var(--sq-tex,none) 0 0/100% 100% no-repeat}

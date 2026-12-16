@@ -1335,3 +1335,17 @@ Version PC (aucun changement de l'application mobile).
 - **Packs dans les edits** : skin d'un pack = ses pièces, son terrain et ses sons dans la vidéo de Chess Edit / MultiEdit (gazon, touches, démolition, but, « What a save! », brillant ; first blood, séries, legendary, maîtrise). `js/pack_edit.js` + `js/pack_edit_data.js` (2,5 Mo, chargé à la demande, data: URI pour garder le canvas exportable ; `python android/tools/gen_pack_edit.py`).
 - Tests : `t_resume.py`, `t_edit_pack.py` (nouveaux), `t_rl.py`, `t_lol.py`, `t_glorius.py`, `t_arena.py` mis à jour.
 
+
+## 1.177 (PC) — Skins et packs portés sur la version PC
+- **Échiquier** : bouton dans la barre du haut et dans le rail de la page Échecs ; les 11 skins, les interrupteurs « Thème du pack » / « Sons du pack » et l'emblème (mêmes réglages que le téléphone). Appliqué à chaud à tous les plateaux de la page et au plateau de la partie contre E.N.O.S. (fenêtre principale, `static/chess_skin.js`).
+- **Packs Rocket League / League of Legends** dans l'Arène (stade panoramique à la largeur de l'écran, colonnes habillées) et dans Chess Edit ; musique de la Faille au choix. `.ogg` ajouté aux types servis (`_LEARN_MIME`).
+- **Corrigé au passage (Arène PC)** : barre d'évaluation sans style depuis toujours (jamais remplie) ; plateau coincé dans la colonne de 290 px quand le bot n'a pas de portrait.
+- Test : `t_pc_skins.py`.
+
+## 1.178 — Arène classée, Enyx, boutique, Thème, intros RL et LoL refaites (téléphone et PC)
+- **Arène classée** (Échecs › Classé & boutique) : recherche d'adversaire, « Adversaire trouvé » à accepter en 10 s, face-à-face, partie de 10 minutes contre un bot tiré au hasard autour du niveau (jamais les 3 derniers). Huit rangs : Humain, Calculette, Programme, Algorithme, Moteur, Supercalculateur, Singularité, E.N.O.S. ; bonus de série dès la 3e victoire ; quitter après un coup = défaite ; ni annulation, ni indice.
+- **Enyx** : victoire +160, nulle +120, défaite +100, coup brillant +10 (3 par partie), autres jeux +60 / +30, nouveau rang +200. Il faut avoir joué 10 coups. Pièce et emblèmes dessinés à plat. Give dans l'Espace CEO et dans le portefeuille (CEO, Dev). Sur PC, les parties de la fenêtre principale paient aussi.
+- **Boutique** : 4 raretés, mise en avant quotidienne, fiche avec plateau en vrai, sons à écouter, achat en deux pressions. Le thème déjà équipé avant la mise à jour reste acquis.
+- **Thème** : plateau, pièces, musique (celle du bot, la sienne, ou un fichier personnel) et sons séparés. Les sons et le décor suivent le PLATEAU. Un plateau choisi reste affiché même sous le thème d'un bot. Le choix des skins quitte les Réglages.
+- **Rocket League et League of Legends** : entrée, annonces, but, maîtrise, victoire et défaite refaits (dessin vectoriel, vrai lettrage, une seule chronologie).
+- Tests : `t_ranked_shop.py` (nouveau), `t_skins.py`, `t_rl.py`, `t_glorius.py`, `t_hub.py`, `t_pc_skins.py`, `t_pc_hub.py` mis à jour. Non vérifié : fluidité sur un vrai téléphone.

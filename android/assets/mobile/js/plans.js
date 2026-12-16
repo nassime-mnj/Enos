@@ -307,6 +307,7 @@
           ${testBar(true)}
           <div class="pl-list">${PRIVATE.map((p, i) => card(p, i, false)).join("")}</div>
           <div class="card pl-pub"><h3>Offres publiques<span class="sp">aperçu</span></h3>${PUBLIC.map((p) => `<div class="pl-row" style="--c:${p.color}">${ic(p.icon)}<b>${esc(p.name)} ${esc(p.tier)}</b><span>${p.month ? eur(p.month) + " € / mois" : "Gratuit"}</span>${P.current() === p.id ? '<i class="pl-act sm"><i></i>Actif</i>' : ""}</div>`).join("")}</div>
+          <div class="card" id="ceo-eco"></div>
           <div class="card" id="ceo-enos"></div>
           <div class="card" id="ceo-lab"><h3>Laboratoire des bots<span class="sp">${E.settings.get("bots.lab", false) ? "visible" : "caché"}</span></h3>
             <p class="muted" style="font-size:13.5px;line-height:1.45;margin-bottom:10px">Bots en test, invisibles pour le public tant que ce réglage est coupé : V.O.I.D. et T.I.K. (à déplacer dans les variantes), A.P.E.X. et O.M.N.I. (variantes, introduction suspendue).</p>
@@ -316,6 +317,8 @@
         const lab = el.querySelector("#ceo-lab-on");
         if (lab) lab.onchange = (e) => { E.settings.set("bots.lab", !!e.target.checked); if (E.defisHome) E.defisHome(); E.ui.toast(e.target.checked ? "Bots en test visibles (Défis, Variantes : rouvre le module)" : "Bots en test cachés", "ok"); paint(); };
         // E.N.O.S. : sa prise de conscience (il comprend qu'on gaffe exprès), son absence de 10 minutes, et de quoi le rappeler ou le provoquer tout de suite
+        const ec = el.querySelector("#ceo-eco");                                   // monnaie : se créditer (js/eco.js)
+        if (ec && E.eco) { ec.innerHTML = `<h3>${E.eco.NAME}<span class="sp">${E.eco.fmt(E.eco.bal())}</span></h3>${E.eco.giveHtml()}`; E.eco.giveWire(ec, () => { ec.querySelector(".sp").textContent = E.eco.fmt(E.eco.bal()); }); } else if (ec) ec.remove();
         const en = el.querySelector("#ceo-enos"), EM = E.enosMem;
         if (en && EM) {
           const left = EM.goneLeft(), mm = Math.floor(left / 60000), ss = String(Math.floor((left % 60000) / 1000)).padStart(2, "0");

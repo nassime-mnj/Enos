@@ -24,12 +24,12 @@ with sync_playwright() as pw:
     check(nsk >= 8 and len(sizes) == 12 * nsk and all(w == 256 for w in sizes), "%d pièces de skins chargées en 256 px (%d)" % (12 * nsk, len([w for w in sizes if w == 256])))
 
     # Réglages : choix du skin, appliqué tout de suite
-    ev("ENOS.settingsUi.open()"); pg.wait_for_timeout(700)
-    check(ev("document.querySelectorAll('#st-skin [data-skin]').length") == len(ev("ENOS.skins.list()")), "Réglages : un bouton par skin")
-    check(ev("[...document.querySelectorAll('#st-skin img')].every(i => i.complete && i.naturalWidth > 0)"), "Réglages : aperçus chargés")
-    ev("document.querySelector('#st-skin [data-skin=carmin]').click()"); pg.wait_for_timeout(300)
+    ev("ENOS.settings.set('eco', {b: 0, own: ENOS.skins.LIST.map(s => s.id), log: []}); ENOS.ui.go('tools'); ENOS.modules.open('chesstheme')"); pg.wait_for_timeout(900)      # 1.178 : écran « Thème » (plateau et pièces séparés)
+    check(ev("document.querySelectorAll('#tool-chesstheme .th-k').length") == len(ev("ENOS.skins.list()")), "Thème : un bouton par skin")
+    check(ev("[...document.querySelectorAll('#tool-chesstheme .th-v img')].every(i => i.complete && i.naturalWidth > 0)"), "Thème : aperçu chargés")
+    ev("document.querySelector('#tool-chesstheme [data-k=carmin]').click(); document.querySelector('#tool-chesstheme [data-t=pieces]').click(); document.querySelector('#tool-chesstheme [data-k=carmin]').click()"); pg.wait_for_timeout(300)
     check(ev("ENOS.settings.get('chess.skin')") == "carmin", "réglage enregistré")
-    check(ev("document.querySelector('#st-skin [data-skin=carmin]').classList.contains('on')"), "bouton actif")
+    check(ev("document.querySelector('#tool-chesstheme [data-k=carmin]').classList.contains('on')"), "bouton actif")
     srcs = ev("[...document.querySelectorAll('#tb img.pce')].map(i => i.getAttribute('src'))")
     check(all(s.startswith("img/skins/carmin/") for s in srcs), "pièces déjà posées changées sur place")
     # Carmin (1.173) : plateau dessiné, cases transparentes, couleurs moyennes gardées pour les coordonnées et les miniatures

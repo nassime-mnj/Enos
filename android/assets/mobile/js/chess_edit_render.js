@@ -39,9 +39,9 @@
     // ------------------------------------------------------------------ chargement (images + sprites pré-rendus)
     async load() {
       if (E.editFonts) await E.editFonts.ready();                                                            // Bebas Neue + Oswald (js/edit_fonts_data.js) avant le 1er dessin
-      const pk = E.packEdit && E.packEdit.id() && (await E.packEdit.ensure()) ? E.packEdit.id() : "";       // 1.177 : skin d'un pack privé (Rocket League, League of Legends) = ses pièces et son terrain dans la vidéo
+      const okp = E.packEdit && (E.packEdit.id() || E.packEdit.pid()) && (await E.packEdit.ensure()), pk = okp ? E.packEdit.id() : "", pp = okp ? E.packEdit.pid() : "";       // 1.177 : skin d'un pack privé (Rocket League, League of Legends) = ses pièces et son terrain dans la vidéo
       this.pack = pk; this.packBoard = pk ? await loadImg(E.packEdit.img("plateau", pk)) : null;
-      const A = this.base, codes = "KQRBNPkqrbnpMEGSmegs".split(""), imgs = await Promise.all(codes.map((ch) => { const c = (ch === ch.toUpperCase() ? "w" : "b") + ch.toLowerCase(), d = pk && /[kqrbnp]/.test(c[1]) ? E.packEdit.img(c, pk) : "";
+      const A = this.base, codes = "KQRBNPkqrbnpMEGSmegs".split(""), imgs = await Promise.all(codes.map((ch) => { const c = (ch === ch.toUpperCase() ? "w" : "b") + ch.toLowerCase(), d = pp && /[kqrbnp]/.test(c[1]) ? E.packEdit.img(c, pp) : "";
         return loadImg(d || `${A}img/chess/${c}.png`); }));
       codes.forEach((ch, i) => { const im = imgs[i]; if (!im) return; this.pc[ch] = this.skin(im, ch === ch.toUpperCase()); this.red[ch] = this.tint(this.pc[ch], "#FF1111", true); this.sil[ch.toLowerCase()] = this.sil[ch.toLowerCase()] || this.tint(this.pc[ch], "#ffffff", false); });
       const need = new Set(["crown", "book", "miss", "blunder", "brilliant", "best", "great", "excellent", "inaccuracy", "mistake", "good", "next", "mate"]);

@@ -28,15 +28,8 @@
 
       <div class="f"><label for="st-anim">Animations de transition entre les pages</label><div class="r"><input id="st-anim" type="checkbox" ${E.settings.get("anim", true) ? "checked" : ""}></div></div>
 
-      <div class="sec-t">Échiquier · pièces et plateau</div>
-      <div class="f"><div class="skin-pick" id="st-skin" role="radiogroup" aria-label="Skin de l'échiquier">${E.skins ? E.skins.list().map((k) => `<button type="button" class="sk${E.skins.cur().id === k.id ? " on" : ""}" data-skin="${k.id}" role="radio" aria-checked="${E.skins.cur().id === k.id}" style="--l:${k.l || "#e5dfd6"};--d:${k.d || "#383c45"}"><span class="sk-b"><img src="${E.skins.of("b", "n", k.id)}" alt=""><img src="${E.skins.of("w", "k", k.id)}" alt=""></span><b>${esc(k.n)}</b><small>${esc(k.s)}</small></button>`).join("") : ""}</div>
-        <small>Pièces originales de la collection DualPulse. Le thème d'une partie (E.N.O.S., ETO, GLORIUS…) garde son propre plateau.</small></div>
-      <div id="st-pack" ${E.skins && /^(rocket|lol)$/.test(E.skins.cur().id) ? "" : "hidden"}>
-        <div class="f"><label for="st-pack-theme">Thème du pack (stade, Faille, bannières et effets à l'écran)</label><div class="r"><input id="st-pack-theme" type="checkbox" ${E.settings.get("pack.theme", true) !== false ? "checked" : ""}></div></div>
-        <div class="f"><label for="st-pack-sound">Sons du pack (annonces, foule, gazon, touches de balle)</label><div class="r"><input id="st-pack-sound" type="checkbox" ${E.settings.get("pack.sound", true) !== false ? "checked" : ""}></div>
-          <small>Skins Rocket League et League of Legends : le pack (pièces, thème, sons) vient avec le skin, en plus de la musique choisie pour la partie.</small></div>
-      </div>
-      <div class="f"><label for="st-emblem">Emblème au centre des plateaux dessinés (Signature)</label><div class="r"><input id="st-emblem" type="checkbox" ${E.settings.get("chess.emblem", true) !== false ? "checked" : ""}></div></div>
+      <div class="sec-t">Échiquier</div>
+      <div class="f"><button class="btn full" id="st-theme">PLATEAU, PIÈCES, MUSIQUE ET SONS</button><small>Tout se règle dans Échecs › Thème.</small></div>
 
       <div class="sec-t">Compagnon des parties · bilan et gaffes</div>
       <div class="f"><label for="st-host">Qui donne le bilan et vient voir mes gaffes</label><div class="r"><select id="st-host">${[["enos", "E.N.O.S. · roasts sans pitié"], ["eto", "ETO · le professeur"]].map(([v, n]) => `<option value="${v}" ${E.settings.get("chess.host", "enos") === v ? "selected" : ""}>${n}</option>`).join("")}</select></div>
@@ -75,16 +68,7 @@
     s.querySelectorAll("[data-replace]").forEach((b) => (b.onclick = () => { N.vault.del(b.dataset.replace); open(); }));
     s.querySelectorAll("[data-forget]").forEach((b) => (b.onclick = async () => { if (await U.confirm("Effacer ?", "La clé sera supprimée de ce téléphone.", "EFFACER", true)) { N.vault.del(b.dataset.forget); if (b.dataset.forget === "pc_token") N.pc.clear(); E.emit("settings", "pcPaired"); open(); } }));
     s.querySelectorAll("[data-voices]").forEach((b) => (b.onclick = () => pickVoice(b.dataset.voices, b.dataset.p)));
-    const emb = s.querySelector("#st-emblem");
-    if (emb) emb.onchange = () => E.settings.set("chess.emblem", emb.checked);
-    const pt = s.querySelector("#st-pack-theme"), ps = s.querySelector("#st-pack-sound");
-    if (pt) pt.onchange = () => E.settings.set("pack.theme", pt.checked);
-    if (ps) ps.onchange = () => E.settings.set("pack.sound", ps.checked);
-    s.querySelectorAll("#st-skin [data-skin]").forEach((b) => (b.onclick = () => {                     // skin de l'échiquier : appliqué tout de suite
-      E.settings.set("chess.skin", b.dataset.skin);
-      const pk = s.querySelector("#st-pack"); if (pk) pk.hidden = !/^(rocket|lol)$/.test(b.dataset.skin);
-      s.querySelectorAll("#st-skin [data-skin]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
-    }));
+    const th = s.querySelector("#st-theme"); if (th) th.onclick = () => { U.closeSheet(true); U.go("tools"); E.modules.open("chesstheme"); };
     $("#st-scan").onclick = () => { U.closeSheet(true); E.pairScan.open(); };
     $("#st-upd").onclick = async () => {
       const b = $("#st-upd"), m = $("#st-upd-msg");

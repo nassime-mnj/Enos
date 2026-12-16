@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     except Exception: pass
     secs = pg.evaluate("[...document.querySelectorAll('.hub-sec h4')].map((h) => h.textContent)")
     check(fly_mid == 1 and pg.evaluate("document.querySelectorAll('.hub-fly').length") == 0, "l'icône voyage vers l'en-tête puis disparaît (pendant : %d)" % fly_mid)
-    check(secs == ["Jouer", "Affronter", "Apprendre", "Analyser", "Créer", "Profil", "Les adversaires"], "sections façon Chess.com (+ défilé des adversaires) : %s" % secs)
+    check(secs == ["Jouer", "Classé & boutique", "Affronter", "Apprendre", "Analyser", "Créer", "Profil", "Les adversaires"], "sections façon Chess.com (+ défilé des adversaires) : %s" % secs)
     check(pg.locator(".ch-hero .sc-board .pc").count() == 32 and pg.locator(".ch-mq .mq-b").count() > 40, "page Échecs : héros 3D (32 pièces) + défilé des adversaires")
     n = pg.evaluate("document.querySelectorAll('.hub-tile').length"); check(n >= 27, "%d tuiles dans Échecs" % n)
     check(pg.evaluate("document.querySelectorAll('.hub-tile small').length") == 0, "aucune description sur les tuiles")

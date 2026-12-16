@@ -1,0 +1,72 @@
+/* =====================================================================================================================
+   PACK ROCKET LEAGUE (1.175, PRIVÉ) — html.rltheme : le stade la nuit (bande pixel art img/rl/stade.webp en haut), bleu et orange des deux équipes,
+   HUD sombre à liserés lumineux ; skin « rocket » imposé pendant la partie (js/skins.js : pièces voitures / ballon, terrain de foot).
+   Posé par rlMode() de js/m_defis.js ; effets : js/rl.js (compte à rebours, but, victoire, brillant, « What a save! »).
+   Bleu = Blancs, orange = Noirs (comme sur la planche du propriétaire).
+   ===================================================================================================================== */
+html.rltheme{--rl-b:#2f8bff;--rl-b2:#9fd4ff;--rl-o:#ff7a1a;--rl-o2:#ffd08a;--rl-n:#0d1426}
+html.rltheme body{background:var(--rl-n)}
+html.rltheme #app{isolation:isolate;color:#e8eefc;
+  background:linear-gradient(180deg,#0d142600 0,#0d142633 18vw,#0d1426f2 34vw,#0d1426 46vw),
+    url("../img/rl/stade.webp") 50% 0/auto 34vw no-repeat,
+    radial-gradient(80% 40% at 0% 100%,#ff7a1a2e,#0000 70%),radial-gradient(80% 40% at 100% 100%,#2f8bff2e,#0000 70%),var(--rl-n)!important}
+html.rltheme :is(#pager,#track,.view,.view > .scroll,#tool-defis,#tool-defis .suite-body,.subview){background:transparent!important}
+html.rltheme #df-game > .card{background:transparent!important;border:0!important;box-shadow:none!important}
+/* panneaux : bleu nuit, liseré métal, lueur orange à gauche et bleue à droite (les deux buts) */
+html.rltheme :is(#df-game .bot-banner,#df-game .df-pl,#df-game .df-judge,#df-game .ch-say){background:linear-gradient(180deg,#16213ee6,#0d1426ee)!important;border:2px solid #3a4870!important;border-radius:6px!important;
+  box-shadow:inset 3px 0 0 var(--rl-o),inset -3px 0 0 var(--rl-b),0 2px 10px #0008!important;color:#e8eefc}
+html.rltheme #df-game :is(b,span,small,.muted){color:#e8eefc}
+html.rltheme #df-game .df-pl b{letter-spacing:.06em;text-transform:uppercase}
+html.rltheme #df-btns .btn{background:#16213e!important;border:2px solid #3a4870!important;color:#fff!important;border-radius:6px!important;box-shadow:0 3px 0 #070b16!important;letter-spacing:.06em;text-transform:uppercase}
+html.rltheme #df-btns .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #070b16!important}
+html.rltheme #df-game .bot-bubble{background:#0d1426f0!important;color:#fff;border:2px solid #3a4870!important;border-left:4px solid var(--rl-o)!important;border-radius:4px;box-shadow:0 4px 12px #0009!important}
+html.rltheme #df-game .ch-evalbar{background:var(--rl-o);border:1px solid #3a4870}
+html.rltheme #df-game .ch-evalbar i{background:var(--rl-b)!important}
+html.rltheme :is(.back,#tool-defis .back){background:#16213ecc!important;color:#fff!important;border:2px solid #3a4870!important}
+/* le terrain : cadre métal et les lumières des deux buts */
+html.rltheme #df-board{border-radius:4px;box-shadow:0 0 0 3px #4a5678,0 0 0 5px #10182e,-10px 0 22px -8px var(--rl-o),10px 0 22px -8px var(--rl-b)!important}
+html.rltheme .cboard{--trail:rgba(255,225,77,.9)}
+
+/* ------------------------------------------------------------------ effets (js/rl.js), refaits en 1.178 : au-dessus de tout, ne captent aucun toucher.
+   Lettrage Inter 900 penché, tranche extrudée en aplat (text-shadow fixe, sans flou). Seulement transform et opacity dans les @keyframes. */
+.rl-fx{position:fixed;pointer-events:none;z-index:9000;font-family:"Inter",sans-serif;color:#fff;transition:opacity .35s;--B:#1f7bff;--B2:#0b3f9e;--O:#ff7a1a;--O2:#a83c00;--go:cubic-bezier(.16,1,.3,1);--hit:cubic-bezier(.2,1.5,.35,1);--x:#1f7bff;--y:#0a1020}
+.rl-fx.out{opacity:0}
+.rw{display:inline-block;white-space:nowrap;font-weight:900;line-height:1;letter-spacing:-.035em;transform:skewX(-10deg)}
+.rw s{display:inline-block;text-decoration:none;will-change:transform,opacity;text-shadow:1px 1px 0 var(--x),2px 2px 0 var(--x),3px 3px 0 var(--x),4px 4px 0 var(--x),5px 5px 0 var(--x),6px 6px 0 var(--x),7px 7px 0 var(--y),8px 8px 0 var(--y),9px 9px 0 var(--y)}
+/* ---- coup d'envoi */
+.rl-kick{inset:0;overflow:hidden;contain:strict}
+.ko-t{position:absolute;top:-10%;bottom:-10%;width:75%;will-change:transform;transform:skewX(-12deg)}
+.ko-t.b{right:50%;background:linear-gradient(90deg,var(--B2),var(--B));border-right:14px solid #bcdcff;animation:koB .34s cubic-bezier(.5,0,.9,.5) both,koBo .45s .95s cubic-bezier(.6,0,.3,1) forwards}
+.ko-t.o{left:50%;background:linear-gradient(270deg,var(--O2),var(--O));border-left:14px solid #ffe0b8;animation:koO .34s cubic-bezier(.5,0,.9,.5) both,koOo .45s .95s cubic-bezier(.6,0,.3,1) forwards}
+@keyframes koB{from{transform:translateX(-110%) skewX(-12deg)}}@keyframes koO{from{transform:translateX(110%) skewX(-12deg)}}@keyframes koBo{to{transform:translateX(-120%) skewX(-12deg)}}@keyframes koOo{to{transform:translateX(120%) skewX(-12deg)}}
+.ko-l{position:absolute;left:calc(50% - 11px);width:22px;top:-10%;bottom:-10%;background:#fff;opacity:0;animation:koL .5s .33s ease-out}@keyframes koL{0%{opacity:1;transform:skewX(-12deg) scaleX(1)}100%{opacity:0;transform:skewX(-12deg) scaleX(9)}}
+.ko-ball{position:absolute;left:50%;top:50%;width:min(44vw,260px);margin:calc(min(44vw,260px)/-2);animation:koBl .62s .3s var(--hit) both,koBo2 .26s .92s cubic-bezier(.6,0,.9,.4) forwards;will-change:transform}.ko-ball svg{display:block;width:100%}@keyframes koBl{from{transform:scale(0) rotate(-220deg)}}@keyframes koBo2{to{transform:scale(5) rotate(120deg);opacity:0}}
+.ko-v{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#0a1020b8,#0a102066 55%,#0a102000);opacity:0;animation:koV 3.1s 1s linear}@keyframes koV{0%,100%{opacity:0}8%,92%{opacity:1}}
+.ko-d,.ko-go{position:absolute;inset:0;display:grid;place-items:center}.ko-d>*,.ko-go>*{grid-area:1/1}
+.ko-d{opacity:0;animation:koD .98s var(--t) linear}@keyframes koD{0%,82%{opacity:1}100%{opacity:0}}
+.ko-d .rw{font-size:min(58vw,46vh,420px);--x:var(--B)}.ko-d:nth-of-type(odd) .rw{--x:var(--O)}.ko-d .rw s{animation:koN .98s var(--t) var(--go) both}@keyframes koN{0%{transform:scale(2.5);opacity:0}18%{transform:scale(1);opacity:1}78%{transform:scale(.95);opacity:1}100%{transform:scale(.6);opacity:0}}
+.ko-d i{width:min(70vw,56vh,500px);aspect-ratio:1;border-radius:50%;border:8px solid #fff;animation:koR .7s var(--t) var(--go) both}@keyframes koR{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+.ko-go{opacity:0;animation:koD .95s 4s linear forwards}.ko-go .rw{position:relative;font-size:min(44vw,40vh,400px);--x:var(--O)}.ko-go .rw s{animation:koG .36s calc(4s + var(--i)*.04s) var(--hit) both}@keyframes koG{from{transform:scale(.2) translateY(40%);opacity:0}}
+.ko-go>i{position:absolute;left:0;top:calc(50% - 6.5vh);width:160vw;height:13vh;background:var(--B);animation:koS .5s 4s var(--go) both}.ko-go>i+i{background:var(--O);animation-name:koS2}@keyframes koS{from{transform:translate(-165vw,-9vh) rotate(-7deg)}to{transform:translate(-30vw,-9vh) rotate(-7deg)}}@keyframes koS2{from{transform:translate(110vw,9vh) rotate(-7deg)}to{transform:translate(-30vw,9vh) rotate(-7deg)}}
+/* ---- but */
+.rl-goal{display:grid;place-items:center;--c:var(--B);--d:var(--B2);--l:#bcdcff}.rl-goal.orange{--c:var(--O);--d:var(--O2);--l:#ffe0b8}
+.rg-f{position:fixed;inset:0;background:var(--c);animation:rgF .9s ease-out both}@keyframes rgF{0%{opacity:0}8%{opacity:.85}100%{opacity:0}}
+.rg-s{position:absolute;width:70vmin;aspect-ratio:1;border-radius:50%;border:12px solid var(--l);animation:rgS 1s .1s var(--go) both}.rg-s.s2{border-color:var(--c);animation-delay:.24s;animation-duration:1.3s}@keyframes rgS{0%{transform:scale(.1);opacity:1}100%{transform:scale(2.2);opacity:0}}
+.rg-ball{position:absolute;width:38vmin;animation:rgB .55s cubic-bezier(.5,0,.8,.6) both}.rg-ball svg{display:block;width:100%}@keyframes rgB{0%{transform:translateY(70vh) scale(.3)}70%{transform:scale(1.1) rotate(300deg);opacity:1}100%{transform:scale(4.5) rotate(420deg);opacity:0}}
+.rl-burst{position:absolute;left:50%;top:50%}.rl-burst i{position:absolute;left:-8px;top:-9px;width:16px;height:18px;background:var(--l);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);animation:rgX 1.7s .38s cubic-bezier(.1,.75,.3,1) both}.rl-burst i:nth-child(3n){background:var(--c)}.rl-burst i:nth-child(4n){background:#fff}
+@keyframes rgX{0%{transform:rotate(var(--a)) translateX(0) scale(var(--s));opacity:0}6%,70%{opacity:1}100%{transform:rotate(var(--a)) translateX(var(--r)) rotate(var(--q)) scale(calc(var(--s)*.5));opacity:0}}
+.rg-w{position:absolute;left:50%;top:50%}.rg-w i{position:absolute;left:-70vw;width:140vw;height:min(36vw,260px);margin-top:calc(min(36vw,260px)/-2);background:var(--d);animation:rgW .5s .34s var(--go) both}.rg-w i+i{background:var(--c);animation-delay:.42s;height:min(30vw,216px);margin-top:calc(min(30vw,216px)/-2)}@keyframes rgW{from{transform:translateX(-150vw) rotate(-5deg)}to{transform:rotate(-5deg)}}
+.rg-p{position:relative;text-align:center;transform:rotate(-5deg)}.rg-p .rw{font-size:min(23vw,190px);--x:var(--d)}.rg-p .rw s{animation:rgG .42s calc(.48s + var(--i)*.06s) var(--hit) both}@keyframes rgG{from{transform:translateY(-130%) scale(1.8) rotate(12deg);opacity:0}}
+.rg-p small{display:table;margin:6px auto 0;padding:5px 16px;background:#0a1020;font-size:14px;font-weight:700;transform:skewX(-10deg);animation:rgT .4s 1s var(--go) both}@keyframes rgT{from{transform:translateX(-60px) skewX(-10deg);opacity:0}}
+/* ---- victoire / défaite */
+.rl-win{left:0;right:0;top:50%;height:min(46vw,300px);margin-top:calc(min(46vw,300px)/-2);display:grid;place-items:center;overflow:hidden;--c:var(--B);--d:var(--B2);--l:#bcdcff}.rl-win.orange{--c:var(--O);--d:var(--O2);--l:#ffe0b8}.rl-win>*{grid-area:1/1}
+.rv-a,.rv-b{justify-self:stretch;align-self:stretch;margin:0 -12vw;transform:skewX(-12deg)}.rv-a{background:var(--c);animation:rvA .5s var(--go) both}.rv-b{margin:12px -12vw;background:#0a1020;animation:rvB .55s .08s var(--go) both}@keyframes rvA{from{transform:translateX(-130%) skewX(-12deg)}}@keyframes rvB{from{transform:translateX(130%) skewX(-12deg)}}
+.rl-win div{position:relative;text-align:center}.rl-win .rw{font-size:min(16.5vw,150px);--x:var(--c)}.rl-win .rw s{animation:rgG .4s calc(.28s + var(--i)*.045s) var(--hit) both}.rl-win small{display:block;margin-top:8px;font-size:16px;font-weight:700;color:var(--l);animation:rgT .4s .75s var(--go) both}
+.rl-win.lose{--c:#59637a}.rl-win.lose .rw{color:#d3d8e2}
+/* ---- coup brillant */
+.rl-boost{overflow:hidden;display:grid;place-items:center}.rl-boost>i{position:absolute;left:0;width:150%;height:17%;background:linear-gradient(90deg,transparent,var(--O) 45%,#ffe14d 86%,#fff);clip-path:polygon(0 35%,92% 0,100% 50%,92% 100%,0 65%);animation:rbT .85s cubic-bezier(.4,0,.5,1) both}.rl-boost>i:nth-child(1){top:14%}.rl-boost>i:nth-child(2){top:42%;animation-delay:.1s;background:linear-gradient(90deg,transparent,var(--B) 45%,#8fe9ff 86%,#fff)}.rl-boost>i:nth-child(3){top:69%;animation-delay:.2s}
+@keyframes rbT{from{transform:translateX(-105%)}to{transform:translateX(70%)}}.rl-boost .rw{font-size:min(15vw,96px);--x:#0a6d8a;color:#d8fbff}.rl-boost .rw s{animation:rgG .38s calc(.34s + var(--i)*.035s) var(--hit) both}
+/* ---- discussion rapide « What a save! » */
+.rl-qc{display:flex;flex-direction:column;gap:1px;padding:8px 18px 9px 14px;background:#0a1020;border-left:6px solid var(--B);clip-path:polygon(0 0,100% 0,calc(100% - 11px) 100%,0 100%);animation:rlQc .35s var(--go) both}.rl-qc span{color:#9fb0d6;font-size:12px;font-weight:600}.rl-qc b{font-size:18px;font-weight:800}
+@keyframes rlQc{from{transform:translateX(-40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.rl-fx,.rl-fx *{animation:none!important}.ko-t,.ko-l,.ko-ball,.ko-v,.ko-d,.ko-go,.rg-f,.rg-s,.rg-ball{display:none}.rl-kick .rl-n{display:grid!important;place-items:center;position:absolute;inset:0;font-size:40vw}}

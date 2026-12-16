@@ -176,7 +176,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 .grp-h:not(.in){opacity:0}.grp-h.in{animation:fadeUp .8s var(--ease) both}.grp-h.in .grp-line{transform:scaleX(1)}
 .bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(190px,auto);gap:18px}
 .b-jouer [data-id=play]{grid-column:span 6;grid-row:span 2}
-.b-jouer [data-id=arena],.b-jouer [data-id=royale]{grid-column:span 6}
+.b-jouer :is([data-id=ranked],[data-id=arena],[data-id=royale]){grid-column:span 6}.b-jouer [data-id=shop]{grid-column:span 8}
 .b-apprendre .mc{grid-column:span 3}
 .b-creer [data-id=chessedit]{grid-column:span 6}.b-creer [data-id=clips],.b-creer [data-id=game]{grid-column:span 3}
 
@@ -237,7 +237,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 @keyframes float{0%,100%{translate:0 0}50%{translate:0 -10px}}
 /* portraits en éventail (Arène) */
 .mc-fan{width:48%;mask-image:none;overflow:visible}
-.mc-fan img{position:absolute;top:50%;left:56%;width:clamp(96px,7.6vw,138px);aspect-ratio:1;object-fit:cover;border-radius:50%;border:2px solid rgba(255,45,92,.7);box-shadow:0 14px 30px -8px #000,0 0 22px rgba(239,23,72,.35);
+.mc-fan img{position:absolute;top:50%;left:56%;width:clamp(96px,7.6vw,138px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;border:2px solid rgba(255,45,92,.7);box-shadow:0 14px 30px -8px #000,0 0 22px rgba(239,23,72,.35);
   transform:translate(-50%,-50%) translateX(calc((var(--i) - 2) * 40%)) rotate(calc((var(--i) - 2) * 7deg)) scale(calc(1 - (var(--i) - 2) * (var(--i) - 2) * .06));z-index:calc(5 - (var(--i) - 2) * (var(--i) - 2));transition:transform .7s var(--ease);filter:none}
 .mc:hover .mc-fan img{transform:translate(-50%,-58%) translateX(calc((var(--i) - 2) * 64%)) rotate(calc((var(--i) - 2) * 10deg)) scale(calc(1.06 - (var(--i) - 2) * (var(--i) - 2) * .05))}
 /* pellicule (Chess Edit) */
@@ -337,7 +337,7 @@ body.arena-on main{max-width:none}
 @media (max-width:1024px){
   .hero{grid-template-columns:1fr;padding:0 32px}.hero-copy{padding:40px 0 0}.hero-scene{min-height:400px}
   .sc-board{width:min(360px,56vw)}.sc-knight{height:86%}
-  .b-jouer [data-id=arena],.b-jouer [data-id=royale],.b-creer [data-id=chessedit]{grid-column:span 12}
+  .b-jouer :is([data-id=ranked],[data-id=arena],[data-id=royale],[data-id=shop]),.b-creer [data-id=chessedit]{grid-column:span 12}
   #top-search{width:auto}#top-search span:nth-of-type(1){display:none}
 }
 @media (max-width:720px){
@@ -351,11 +351,11 @@ body.arena-on main{max-width:none}
 }
 
 /* ---------- échiquier « Obsidian » (crème / graphite, surbrillances cramoisies) : même plateau que l'écran de partie du PC */
-.cboard{background:#383c45}
-.sq.l{background:#e5dfd6}.sq.d{background:#383c45}
-.sq.l i{color:#383c45}.sq.d i{color:#e5dfd6}
+.cboard{background:var(--sq-emb,none) center/50% 50% no-repeat,var(--sq-tex,none) 0 0/100% 100% no-repeat,var(--sq-d,#383c45)}   /* --sq-* : skin choisi (skins.js) */
+.sq.l{background:var(--sq-lt,var(--sq-l,#e5dfd6))}.sq.d{background:var(--sq-dt,var(--sq-d,#383c45))}
+.sq.l i{color:var(--sq-d,#383c45)}.sq.d i{color:var(--sq-l,#e5dfd6)}
 .sq.last::before{background:rgba(239,23,72,.32)}
 .sq.sel::before{background:rgba(239,23,72,.5)}
-.sq.chk.d{--sqbg:#383c45}.sq.chk.l{--sqbg:#e5dfd6}
+.sq.chk.d{--sqbg:var(--sq-dt,var(--sq-d,#383c45))}.sq.chk.l{--sqbg:var(--sq-lt,var(--sq-l,#e5dfd6))}
 .sq.tgt::after{background:rgba(20,10,14,.32)}
 .sq.cap::after{background:radial-gradient(circle,transparent 58%,rgba(239,23,72,.45) 60%)}
