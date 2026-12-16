@@ -1291,6 +1291,7 @@ Version PC (aucun changement de l'application mobile).
 - Non intégrés : cadres et emblèmes (basse définition, encore sur leur fond).
 - À valider par le propriétaire : Jade Imperial porte des pseudo-caractères chinois décoratifs sur les bandeaux (tour, roi) et une couronne de roi en forme de lotus ; le plateau concept de Jade (non utilisé) avait des fleurs de lotus et des lanternes à sceau.
 - Test : `t_skins.py` (96 pièces, plateaux dessinés carrés à grille entière, Jade : plateau et pièces).
+- **Validé par le propriétaire (16 décembre 2026)** : Jade Imperial reste tel quel (pseudo-caractères décoratifs et couronne en lotus : aucun symbole religieux).
 
 ## 1.175 — Pack Rocket League (PRIVÉ : le propriétaire et ses amis)
 - **Réservé aux offres privées** (`E.plans.isPrivate()` : Amis, Dev, CEO) : dans la version grand public, ni skin, ni thème, ni arène (un réglage « rocket » ou « rl » enregistré retombe sur le jeu d'origine / « Automatique »). Sons et marque fournis par le propriétaire = **usage perso**, à retirer avant toute diffusion. Absent sur PC (pas de skins ni d'offres dans `static/learn`).
