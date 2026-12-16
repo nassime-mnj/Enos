@@ -22,24 +22,34 @@
     if (res === "draw") return 4 + Math.round(k / 2);
     return -Math.min(Math.max(0, p), 18 - k);
   };
-  /** adversaire au hasard parmi ceux de ton niveau (jamais un des 3 derniers) ; la fenêtre s'élargit s'il n'y a pas assez de monde */
-  R.pick = (pool, p, last, rnd) => {
-    const T = R.target(p), ok = pool.filter((b) => !(last || []).includes(b.id)); let w = 180, l = [];
-    while (w < 5000) { l = ok.filter((b) => Math.abs(b.elo - T) <= w); if (l.length >= 5) break; w += 120; }
-    if (!l.length) l = pool; return l[Math.floor((rnd || Math.random)() * l.length)];
+  /** adversaires possibles autour de T Elo (jamais un des 3 derniers) : 100 Elo d'écart, un peu plus s'il y a moins de 4 bots */
+  R.near = (pool, T, last) => {
+    const ok = pool.filter((b) => !(last || []).includes(b.id)); let w = 100, l = [];
+    while (w < 5000) { l = ok.filter((b) => Math.abs(b.elo - T) <= w); if (l.length >= 4) break; w += 50; }
+    return l.length ? l : pool;
   };
-  const read = () => Object.assign({ p: 0, best: 0, w: 0, l: 0, d: 0, st: 0, last: [], hist: [], tier: 0 }, E.settings.get("rank", null) || {});
+  R.pick = (pool, T, last, rnd) => { const l = R.near(pool, T, last); return l[Math.floor((rnd || Math.random)() * l.length)]; };
+  // PLACEMENT : 5 parties pour trouver ton niveau (demande du propriétaire). Départ à 800 Elo ; une victoire fait monter l'adversaire suivant, une défaite le fait descendre, de moins en moins fort.
+  R.PLACE = { n: 5, start: 800, step: [400, 300, 220, 160, 120] };
+  /** niveau visé maintenant : celui du placement en cours, sinon celui du classement */
+  R.aim = (s) => { s = s || R.state(); return s.pl.n < R.PLACE.n ? s.pl.e : R.target(s.p); };
+  const read = () => { const s = Object.assign({ p: 0, best: 0, w: 0, l: 0, d: 0, st: 0, last: [], hist: [], tier: 0 }, E.settings.get("rank", null) || {});
+    if (!s.pl) s.pl = { n: s.w + s.l + s.d >= R.PLACE.n ? R.PLACE.n : 0, e: R.PLACE.start }; return s; };      // classement d'avant le placement : gardé s'il a au moins 5 parties
   R.state = read;
   R.TIER_BONUS = 200;
   /** enregistre un résultat -> { from, to, d, up (nouveau rang atteint pour la première fois), bonus } */
   R.record = (res, opp) => {
-    const s = read(), from = s.p, d = R.delta(res, from, opp.elo, s.st);
+    const s = read(), from = s.p, placing = s.pl.n < R.PLACE.n; let d = 0;
+    if (placing) {
+      const k = R.PLACE.step[s.pl.n]; s.pl = { n: s.pl.n + 1, e: Math.max(150, s.pl.e + (res === "win" ? k : res === "lose" ? -k : 0)) };
+      d = s.pl.n === R.PLACE.n ? Math.max(0, Math.min(2000, Math.round((s.pl.e - 300) / 0.97))) - from : 0;       // dernière partie : le classement tombe
+    } else d = R.delta(res, from, opp.elo, s.st);
     s.p = Math.max(0, from + d); s[res === "win" ? "w" : res === "draw" ? "d" : "l"]++; s.st = res === "win" ? s.st + 1 : res === "draw" ? s.st : 0; s.best = Math.max(s.best, s.p);
     s.last = [opp.id, ...s.last].slice(0, 3); s.hist.unshift({ t: Date.now(), res, d: s.p - from, name: opp.name, id: opp.id, elo: opp.elo }); s.hist.length = Math.min(s.hist.length, 20);
     const t = R.place(s.p).t.i, up = t > s.tier; if (up) s.tier = t;
     E.settings.set("rank", s); E.settings.set("rank.live", null);
     const bonus = up ? R.TIER_BONUS : 0; if (bonus && E.eco) E.eco.add(bonus, "Rang " + R.TIERS[t].n);
-    return { from, to: s.p, d: s.p - from, up, bonus };
+    return { from, to: s.p, d: s.p - from, up, bonus, pl: placing ? s.pl.n : 0, aim: R.aim(s) };
   };
   // partie classée en cours : quittée sans la finir (application fermée, autre partie lancée) = défaite, si au moins un coup a été joué
   R.begin = (o) => E.settings.set("rank.live", { id: o.id, name: o.name, elo: o.elo, n: 0 });

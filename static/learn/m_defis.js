@@ -337,7 +337,7 @@
       }
       function launch(id, o) {
         const m = MODES.find((x) => x.id === id), pl = players(id, o);
-        if (E.rank && !o.resume) { const f = E.rank.forfeit(); if (f) E.ui.toast(`Partie classée abandonnée : ${f.d} points`, "err", 4200); if (o.ranked) E.rank.begin(o.ranked); }   // une partie classée laissée en plan = défaite (js/rank.js)
+        if (E.rank && !o.resume) { const f = E.rank.forfeit(); if (f) E.ui.toast("Partie classée abandonnée : défaite", "err", 4200); if (o.ranked) E.rank.begin(o.ranked); }   // une partie classée laissée en plan = défaite (js/rank.js)
         if (o.tc && o.tc !== "none") pl.forEach((p) => applyTc(p, o.tc));
         if (g) g.token++;
         const me = m.human ? (pl[0].human ? "w" : "b") : null;

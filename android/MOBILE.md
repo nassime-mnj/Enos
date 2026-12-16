@@ -1349,3 +1349,4 @@ Version PC (aucun changement de l'application mobile).
 - **Thème** : plateau, pièces, musique (celle du bot, la sienne, ou un fichier personnel) et sons séparés. Les sons et le décor suivent le PLATEAU. Un plateau choisi reste affiché même sous le thème d'un bot. Le choix des skins quitte les Réglages.
 - **Rocket League et League of Legends** : entrée, annonces, but, maîtrise, victoire et défaite refaits (dessin vectoriel, vrai lettrage, une seule chronologie).
 - Tests : `t_ranked_shop.py` (nouveau), `t_skins.py`, `t_rl.py`, `t_glorius.py`, `t_hub.py`, `t_pc_skins.py`, `t_pc_hub.py` mis à jour. Non vérifié : fluidité sur un vrai téléphone.
+- **Correctif (retour du propriétaire : « c'est du random »)** : cinq matchs de placement (départ 800 Elo, l'adversaire suivant monte ou descend selon le résultat), tirage resserré, niveau des adversaires affiché, et seuls des adversaires possibles défilent pendant la recherche.
