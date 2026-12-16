@@ -1359,3 +1359,12 @@ Version PC (aucun changement de l'application mobile).
 - **Arène classée** : retour à la version d'origine (pas de placement) ; seuls des adversaires possibles défilent pendant la recherche.
 - **Give** : bouton visible dans la boutique (CEO et Dev) ; sur PC, il suffit de cliquer sur le solde.
 - Tests : `t_cup.py` (nouveau), `t_ranked_shop.py`, `t_pc_hub.py`, `t_pc_skins.py`. Non vérifié : fluidité sur un vrai téléphone.
+
+## 1.180 — Sport sur le téléphone (portage de la fenêtre Sport du PC)
+- **Module Sport** (Modules › Organisation › Santé) : mêmes exercices, mêmes illustrations, même identité (noir, orange feu, phases en couleur : prêt = or, effort = feu, repos = glace, fin = vert). `js/m_sport.js`, `css/sport.css`, images `img/sport/` (copiées de `static/apps/sp_*.webp`, bannière `banner.webp`).
+- **Composer** : en-tête illustré (chiffres de la semaine : séances, jours d'affilée, dernière séance), exercices en deux colonnes, pastilles de position, illustration qui s'envole vers le **dock** (résumé + COMMENCER, collé au-dessus de la barre d'onglets). « Ma séance » ouvre une feuille qu'on ferme en la glissant vers le bas : 3 / 5 séries, repos ±15 s, répétitions ±1, ordre ▲▼ (les lignes glissent à leur place), séances enregistrées.
+- **Séance plein écran** : exercice en grand, anneau du chrono, pastilles des séries, gros bouton dans la zone du pouce (COMMENCER → FINI → « SÉRIE VALIDÉE » → repos ±15 s → alerte). Vibrations, sons sans fichier. Retour = séance réduite (pastille ailleurs dans l'application, REPRENDRE sur la page Sport).
+- **Téléphone** : écran gardé allumé pendant la séance ; écran verrouillé, le repos se termine quand même (service de premier plan « Séance de sport ») et une notification annonce « C'est reparti ! ». La séance survit à une fermeture d'Android (`sport.live`, 3 h).
+- **Économie** : aucune boucle d'image (un minuteur de 250 ms pendant la séance, aucun dessin écran éteint) ; halos = calques fixes dont seule l'opacité change ; animations en transform / opacity.
+- **Pas porté** : EPITA News et le compte Moodle relié (agenda du PC) — routes réservées au PC (`_LOCAL`), les jetons de l'école ne quittent pas l'ordinateur.
+- Test : `t_sport.py` (nouveau).

@@ -48,6 +48,7 @@
     ] },
     { id: "organisation", n: "ORGANISATION", t: "Organisation", img: "cat_organisation", sections: [
       { n: "Planning", items: [["agenda"], ["syllabus"]] },
+      { n: "Santé", items: [["sport", "Sport"]] },
       { n: "Argent", items: [["expenses"], ["subs"]] },
       { n: "Fichiers", items: [["files", "Dossiers"], ["colis"], ["b-og", "Organisateur PC"]] },
     ] },

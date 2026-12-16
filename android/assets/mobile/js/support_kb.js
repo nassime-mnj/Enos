@@ -86,6 +86,7 @@ window.ENOS_SUPPORT_KB = {
     { id: "offline", q: ["ca marche sans internet", "hors ligne", "sans connexion"], a: "Les échecs, les outils et l'assistant fonctionnent hors ligne. Le chat IA, le compte et le paiement nécessitent une connexion." },
     { id: "theme", q: ["changer la couleur", "theme", "mode sombre", "personnaliser l application"], a: "Modules › Paramètres › Thèmes.", act: [["Ouvrir les Thèmes", "open:theme"]] },
     { id: "agenda", q: ["agenda", "emploi du temps", "lien zeus", "moodle", "ajouter une tache"], a: "Modules › Organisation › Agenda. Les liens Zeus et Moodle se configurent dans Réglages.", act: [["Ouvrir l'Agenda", "open:agenda"]] },
+    { id: "sport", q: ["sport", "seance de sport", "musculation", "elastique", "minuteur repos", "series"], a: "Modules › Organisation › Sport : compose ta séance, choisis 3 ou 5 séries, puis COMMENCER → FINI ; le repos se chronomètre tout seul et le téléphone te prévient quand repartir.", act: [["Ouvrir Sport", "open:sport"]] },
     { id: "pdf", q: ["modifier un pdf", "fusionner des pdf", "signer un pdf", "editeur pdf"], a: "Modules › Outils › PDF : fusionner, découper, réorganiser, annoter, signer.", act: [["Ouvrir le PDF", "open:pdf"]] },
     { id: "scan", q: ["scanner un document", "scanner", "numeriser"], a: "Modules › Outils › Scanner. Le document est redressé et exporté en PDF.", act: [["Ouvrir le Scanner", "open:scan"]] },
     // ---------------------------------------------------------------- pros, investisseurs
