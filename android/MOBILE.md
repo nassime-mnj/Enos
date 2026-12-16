@@ -1304,3 +1304,16 @@ Version PC (aucun changement de l'application mobile).
   - **un roi sort d'un échec = « What a save! »** (un peu plus fort) avec la bulle de discussion rapide ;
   - **déplacements sur le terrain = bruit de gazon** (son fourni par le propriétaire, hauteur variée à chaque coup ; `js/chess_sound.js`), dès que le terrain Rocket League est affiché (thème ou skin choisi).
 - Test : `t_rl.py` (public / privé, compte à rebours Blancs seulement, « What a save! », but puis victoire, brillant, gazon, skin rendu en sortie).
+
+## 1.176 — Pack League of Legends (PRIVÉ : le propriétaire et ses amis)
+- **Réservé aux offres privées** comme le pack Rocket League (`E.plans.isPrivate()`) : rien dans la version grand public. Sons et marque fournis par le propriétaire = **usage perso**. Absent sur PC.
+- **Skin « League of Legends »** (`img/skins/lol/`, Réglages › Échiquier) : champions de pierre de la planche du propriétaire (bleu = Blancs, rouge = Noirs ; roi à couronne, dame mage, fou encapuchonné, cavalier dragon, tour à cristal, pion lancier) ; terrain d'herbe et de pierre 1024 px avec l'emblème au centre (rangée et colonne du bord refaites en miroir : le cadre les cachait ; a1 sur l'herbe). Méthode : `android/tools/skin_concepts/lol/`.
+- **Thème de partie « League of Legends »** (« Musique et thème visuel », arène « Faille League of Legends » des combats) : `js/lol.js` (`E.lol`), `css/lol.css` (`html.loltheme` : bleu nuit hextech, liserés or, éclats cyan), skin imposé pendant la partie. À l'entrée : « Recherche d'une partie » (son de file d'attente) puis « Partie trouvée » avec le cristal. Pas de musique.
+- **Annonces** (`E.lol.kill`, logique pure, test `tests/node/lol.test.js`) — une série = les coups successifs d'un même camp qui prennent chacun une pièce :
+  - **First blood** : première prise de la partie (quel que soit le camp) ;
+  - **Legendary kill** : ta pièce prend une pièce PLUS CHÈRE qu'elle (pion 1, cavalier / fou 3, tour 5, dame 9, roi compté 4) — demande du propriétaire ;
+  - **Double, triple, quadra, pentakill** : 2e, 3e, 4e, 5e prise d'affilée ; versions « enemy » quand c'est l'adversaire qui enchaîne ;
+  - **« An ally has been slain »** : prise isolée de l'adversaire ;
+  - bandeau sur le plateau (bleu = toi, rouge = l'adversaire, or = legendary), en même temps que le bruit de la prise.
+- **Coup brillant** = emote de maîtrise (emblème qui tourne, « MAÎTRISE ») ; **gaffe du joueur** = ping « ? » sur la case ; **fin** : VICTOIRE, ou DÉFAITE avec son son ; le résultat attend 3 s.
+- Tests : `t_lol.py`, `node android/tests/node/lol.test.js`.

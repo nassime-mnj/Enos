@@ -23,6 +23,8 @@
     { id: "amethyste", n: "Amethyst", s: "Cristaux violets et argent", l: "#A689BE", d: "#571889", t: 1 },
     // 1.175 : pack Rocket League, PRIVÉ (« p » : offres privées seulement, E.plans.isPrivate() ; jamais dans la version grand public). Pixel art, terrain de foot.
     { id: "rocket", n: "Rocket League", s: "Pixel art, voitures et terrain · privé", l: "#7DAA34", d: "#244F1C", t: 1, p: 1 },
+    // 1.176 : pack League of Legends, PRIVÉ aussi. Champions de pierre (bleu = Blancs, rouge = Noirs), terrain d'herbe et de pierre, emblème au centre.
+    { id: "lol", n: "League of Legends", s: "Champions, dragons et tours · privé", l: "#8E8474", d: "#50642F", t: 1, p: 1 },
   ];
   // skin privé : visible seulement dans une offre privée (avant le chargement de js/plans.js, au démarrage, on ne tranche pas : apply() est relancé ensuite)
   const ok = (x) => !x.p || !E.plans || !E.plans.isPrivate || E.plans.isPrivate();

@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     txt = pg.inner_text(".sheet")
     check("3910" in txt and "rang" in txt and not any(w in txt.lower() for w in ("stockfish", "moteur", "bridage")), "fiche : rang 3910, aucune mention du moteur (personnage préservé)")
     opts = pg.eval_on_selector_all("#su-th option", "o => o.map(x => x.value)")
-    check(opts == ["auto", "ost", "glorius", "enos", "eto", "grin", "rl", "off"], "musique et thème (offre privée : Rocket League) : %s" % opts)
+    check(opts == ["auto", "ost", "glorius", "enos", "eto", "grin", "rl", "lol", "off"], "musique et thème (offre privée : Rocket League) : %s" % opts)
     pg.select_option("#su-th", "glorius")
     check("frises" in pg.inner_text("#su-thh"), "le choix est expliqué : « %s »" % pg.inner_text("#su-thh"))
     pg.select_option("#su-th", "auto")
