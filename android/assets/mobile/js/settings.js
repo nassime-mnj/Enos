@@ -29,7 +29,7 @@
       <div class="f"><label for="st-anim">Animations de transition entre les pages</label><div class="r"><input id="st-anim" type="checkbox" ${E.settings.get("anim", true) ? "checked" : ""}></div></div>
 
       <div class="sec-t">Échiquier · pièces et plateau</div>
-      <div class="f"><div class="skin-pick" id="st-skin" role="radiogroup" aria-label="Skin de l'échiquier">${E.skins ? E.skins.LIST.map((k) => `<button type="button" class="sk${E.skins.cur().id === k.id ? " on" : ""}" data-skin="${k.id}" role="radio" aria-checked="${E.skins.cur().id === k.id}" style="--l:${k.l || "#e5dfd6"};--d:${k.d || "#383c45"}"><span class="sk-b"><img src="${E.skins.of("b", "n", k.id)}" alt=""><img src="${E.skins.of("w", "k", k.id)}" alt=""></span><b>${esc(k.n)}</b><small>${esc(k.s)}</small></button>`).join("") : ""}</div>
+      <div class="f"><div class="skin-pick" id="st-skin" role="radiogroup" aria-label="Skin de l'échiquier">${E.skins ? E.skins.list().map((k) => `<button type="button" class="sk${E.skins.cur().id === k.id ? " on" : ""}" data-skin="${k.id}" role="radio" aria-checked="${E.skins.cur().id === k.id}" style="--l:${k.l || "#e5dfd6"};--d:${k.d || "#383c45"}"><span class="sk-b"><img src="${E.skins.of("b", "n", k.id)}" alt=""><img src="${E.skins.of("w", "k", k.id)}" alt=""></span><b>${esc(k.n)}</b><small>${esc(k.s)}</small></button>`).join("") : ""}</div>
         <small>Pièces originales de la collection DualPulse. Le thème d'une partie (E.N.O.S., ETO, GLORIUS…) garde son propre plateau.</small></div>
       <div class="f"><label for="st-emblem">Emblème au centre des plateaux dessinés (Signature)</label><div class="r"><input id="st-emblem" type="checkbox" ${E.settings.get("chess.emblem", true) !== false ? "checked" : ""}></div></div>
 

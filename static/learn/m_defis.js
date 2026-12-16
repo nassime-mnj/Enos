@@ -104,18 +104,20 @@
       const tbadge = (p) => (E.botChat ? E.botChat.badge(tt(p)) : "");
       const FIGHT_NAMES = { ...Object.fromEntries((E.aiBots ? E.aiBots.ids : []).map((id) => [id, E.aiBots.def[id].name])), ...Object.fromEntries(RB.map((b) => [b.id, b.name])), nasko: "Nasko", penoire: "Nasko (pénoire)", vinasko: "Vinymo & Nasko", lelex: "Lelex", ghorghor: "GhorGhor", naskurieux: "Naskurieux", naskolit: "Naskolit", jester: "Le Jester", eto: "ETO", enos: "E.N.O.S.", stockfish: "Stockfish" };
       // ARÈNES des combats de bots : un personnage a la sienne (thème + musique). Deux combattants qui en ont chacun une : le joueur choisit (feuille du combat).
-      const ARENA_NAME = { enos: "Arène E.N.O.S.", eto: "Arène ETO", grin: "Arène G.R.I.N.", glorius: "Arène GLORIUS" };
+      const ARENA_NAME = { enos: "Arène E.N.O.S.", eto: "Arène ETO", grin: "Arène G.R.I.N.", glorius: "Arène GLORIUS", rl: "Stade Rocket League" };
+      const rlOk = () => !!(E.rl && E.rl.allowed());                               // pack Rocket League (1.175) : offres privées seulement (js/rl.js) ; absent sur PC
       const ARENAS = [["auto", "Automatique (celle d'un combattant)"], ["enos", "Arène E.N.O.S. · HUD rouge + son thème"], ["eto", "Arène ETO · néon noir et bleu (ou ciel : Réglages) + son thème"],
-        ["grin", "Arène G.R.I.N. · cirque + sa musique"], ["glorius", "Arène GLORIUS · noir et or, frises grecques + « Thermopylae »"], ["ost", "Arène classique · OST « Lethe » (suit l'intensité de la partie)"], ["none", "Sans arène (plateau classique, sans musique)"]];
+        ["grin", "Arène G.R.I.N. · cirque + sa musique"], ["glorius", "Arène GLORIUS · noir et or, frises grecques + « Thermopylae »"], ["ost", "Arène classique · OST « Lethe » (suit l'intensité de la partie)"], ["rl", "Stade Rocket League · pixel art, sons du jeu (privé)"], ["none", "Sans arène (plateau classique, sans musique)"]];
       // MUSIQUE ET THÈME VISUEL d'une partie (feuille de lancement, réglage « defi.theme ») : chaque musique arrive avec son habillage.
       // « auto » = comme avant (le thème du bot affronté, sinon ETO compagnon, sinon l'OST « Lethe » si elle est activée dans les Réglages).
       const THEMES = [["auto", "Automatique · le thème du bot (sinon OST « Lethe »)"], ["ost", "Classique · OST « Lethe »"], ["glorius", "GLORIUS · noir et or, frises grecques"],
-        ["enos", "E.N.O.S. · HUD rouge"], ["eto", "ETO · néon noir et bleu"], ["grin", "G.R.I.N. · cirque"], ["off", "Aucun · plateau classique, sans musique"]];
+        ["enos", "E.N.O.S. · HUD rouge"], ["eto", "ETO · néon noir et bleu"], ["grin", "G.R.I.N. · cirque"], ["rl", "Rocket League · stade, voitures, sons du jeu (privé)"], ["off", "Aucun · plateau classique, sans musique"]];
       const THEME_HINT = { auto: "Contre E.N.O.S., ETO, G.R.I.N. ou GLORIUS : son arène. Sinon, l'OST « Lethe » (Réglages → OST de partie).", ost: "Plateau classique. Calme en ouverture, la musique monte quand ça chauffe (échecs, prises, brillants, gaffes, mat en vue).",
-        glorius: "Fond noir, or animé, frises grecques sur les bords, « Thermopylae » en musique.", enos: "HUD rouge vif et le thème d'E.N.O.S.", eto: "Noir profond, néons cyan et bleu et le thème d'ETO (ou le ciel : Réglages).", grin: "La musique de cirque de G.R.I.N.", off: "Rien : plateau classique, silence." };
-      const themePick = () => { const v = E.settings.get("defi.theme", "auto"); return THEMES.some((t) => t[0] === v) ? v : "auto"; };
+        glorius: "Fond noir, or animé, frises grecques sur les bords, « Thermopylae » en musique.", enos: "HUD rouge vif et le thème d'E.N.O.S.", eto: "Noir profond, néons cyan et bleu et le thème d'ETO (ou le ciel : Réglages).", grin: "La musique de cirque de G.R.I.N.", rl: "Stade la nuit, pièces voitures et ballon, foule. Compte à rebours si tu as les Blancs, « GOAL! » au mat, « This is Rocket League » sur un brillant, « What a save! » quand un roi sort d'un échec.", off: "Rien : plateau classique, silence." };
+      const themeList = () => THEMES.filter((t) => t[0] !== "rl" || rlOk());
+      const themePick = () => { const v = E.settings.get("defi.theme", "auto"); return themeList().some((t) => t[0] === v) ? v : "auto"; };
       /** arène retenue : celle choisie, sinon (auto) celle des Blancs, puis celle des Noirs ; "" = aucune */
-      const arenaOf = (o) => (o.arena === "none" ? "" : o.arena === "ost" ? "ost" : ARENA_NAME[o.arena] ? o.arena : [o.cw, o.cb].find((k) => ARENA_NAME[k]) || "");
+      const arenaOf = (o) => (o.arena === "none" ? "" : o.arena === "ost" ? "ost" : o.arena === "rl" ? (rlOk() ? "rl" : "") : ARENA_NAME[o.arena] ? o.arena : [o.cw, o.cb].find((k) => ARENA_NAME[k]) || "");
       const PRESETS = [["nasko", "penoire", "Nasko vs Pénoire"], ["lelex", "eto", "Lelex vs ETO"], ["penoire", "eto", "Pénoire vs ETO"], ["lelex", "penoire", "Lelex vs Pénoire"], ["nasko", "lelex", "Nasko vs Lelex"],
         ["penoire", "enos", "Pénoire vs E.N.O.S."], ["naskurieux", "penoire", "Naskurieux vs Pénoire"], ["naskolit", "penoire", "Naskolit vs Pénoire"], ["jester", "eto", "Le Jester vs ETO"], ["jester", "naskolit", "Le Jester vs Naskolit"], ["ghorghor", "eto", "GhorGhor vs ETO"], ["ghorghor", "nasko", "GhorGhor vs Nasko"], ["nasko", "nasko", "Nasko vs Nasko"], ["penoire", "penoire", "Pénoire vs Pénoire"], ["eto", "stockfish", "ETO vs Stockfish 19"]];
 
@@ -226,7 +228,7 @@
           body = `<p class="muted" style="margin-bottom:10px;line-height:1.5">Spectacle : choisis les deux combattants, ils se parlent pendant la partie (chat), s'affrontent à fond et la partie est <b>enregistrée</b> pour le replay.</p>
             <div class="df-presets">${PRESETS.map((p, i) => `<button data-p="${i}">${p[2]}</button>`).join("")}</div>
             <div class="df-pick"><label>Blancs<select id="su-cw" class="sel">${opt(last[0])}</select></label><label>Noirs<select id="su-cb" class="sel">${opt(last[1])}</select></label></div>
-            <label class="fld" style="margin-top:12px">Arène</label><select id="su-ar" class="sel">${ARENAS.map(([v, n]) => `<option value="${v}" ${v === E.settings.get("defi.arena", "auto") ? "selected" : ""}>${n}</option>`).join("")}</select>
+            <label class="fld" style="margin-top:12px">Arène</label><select id="su-ar" class="sel">${ARENAS.filter((a) => a[0] !== "rl" || rlOk()).map(([v, n]) => `<option value="${v}" ${v === E.settings.get("defi.arena", "auto") ? "selected" : ""}>${n}</option>`).join("")}</select>
             <p class="muted" id="su-arh" style="font-size:12px;margin-top:6px;line-height:1.4"></p>`;
         }
         else if (id === "teams") {
@@ -260,7 +262,7 @@
         const hostPick = !(m.duel || id === "combat" || id === "boss");                // parties où le joueur joue : qui donne le bilan et vient voir les gaffes
         if (hostPick) body += `<label class="fld" style="margin-top:14px">Compagnon (bilan, gaffes)</label><select id="su-host" class="sel">${[["enos", "E.N.O.S. · roasts sans pitié"], ["eto", "ETO · le professeur, thème néon"]].map(([v, n]) => `<option value="${v}" ${v === E.settings.get("chess.host", "enos") ? "selected" : ""}>${n}</option>`).join("")}</select>
           <label class="fld" style="margin-top:10px">Thème d'ETO</label><select id="su-skin" class="sel">${[["neon", "Néon · noir, cyan et bleu"], ["ciel", "Ciel · blanc et azur"], ["off", "Aucun quand il est compagnon (plateau normal)"]].map(([v, n]) => `<option value="${v}" ${v === (E.settings.get("eto.hostTheme", true) === false ? "off" : E.settings.get("eto.skin", "neon")) ? "selected" : ""}>${n}</option>`).join("")}</select>`;      // le PC n'a pas la page Réglages du téléphone : le choix est aussi ici
-        if (id !== "combat") body += `<label class="fld" style="margin-top:14px">Musique et thème visuel</label><select id="su-th" class="sel">${THEMES.map(([v, n]) => `<option value="${v}" ${v === themePick() ? "selected" : ""}>${n}</option>`).join("")}</select><p class="muted" id="su-thh" style="font-size:12px;margin-top:6px;line-height:1.4"></p>`;
+        if (id !== "combat") body += `<label class="fld" style="margin-top:14px">Musique et thème visuel</label><select id="su-th" class="sel">${themeList().map(([v, n]) => `<option value="${v}" ${v === themePick() ? "selected" : ""}>${n}</option>`).join("")}</select><p class="muted" id="su-thh" style="font-size:12px;margin-top:6px;line-height:1.4"></p>`;
         body += `<label class="fld" style="margin-top:14px">Cadence (comme Chess.com)</label><select id="su-tc" class="sel">${Object.values(K.TC).map((x) => `<option value="${x.id}" ${x.id === tcSaved ? "selected" : ""}>${x.name}</option>`).join("")}</select><p class="muted" style="font-size:12px;margin-top:6px;line-height:1.4">Bullet et blitz : jeu rapide. Différé : sans pendule, partie reprise plus tard.</p>`;
         const s = E.ui.sheet({ title: m.t, html: body, options: [{ label: "COMMENCER", cls: "pri", fn: () => {
           if (id === "enos") E.settings.set("chess.power", pow);
@@ -348,7 +350,7 @@
           if (x.dl && Date.now() > x.dl) { const c = ch.turn(); setTimeout(() => { if (g && !g.over) { g.token++; finish("Temps écoulé (3 jours) — " + (c === "w" ? "les Noirs" : "les Blancs") + " gagnent"); } }, 300); }
         }
         $("#df-home").hidden = true; $("#df-game").hidden = false;
-        document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); if (E.grinModeOff) E.grinModeOff(); if (E.gloriusModeOff) E.gloriusModeOff();
+        document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); if (E.grinModeOff) E.grinModeOff(); if (E.gloriusModeOff) E.gloriusModeOff(); if (E.rlModeOff) E.rlModeOff();
         $("#df-judge").hidden = true; $("#df-say").hidden = true; $("#df-moves").innerHTML = "";
         K.loadBook().then((ok) => { if (!ok && g) g.inBook = false; });
         // E.N.O.S. S'EST RETIRÉ (js/enos_memory.js, 10 minutes après sa prise de conscience) : sa place est VIDE — ni portrait, ni nom, ni rang, ni thème, ni musique,
@@ -361,9 +363,9 @@
         const thm = id === "combat" ? "auto" : themePick();                    // musique et thème choisis avant la partie (feuille de lancement) ; « auto » = comme avant
         if (thm === "ost") { if (E.chessOst) E.chessOst.start(g, true); }
         else if (thm === "off") { /* plateau classique, silence */ }
-        else if (thm !== "auto") ({ enos: () => enosMode(true), eto: () => etoMode(true, !etoOpp()), grin: () => grinMode(true), glorius: () => gloriusMode(true) })[thm]();
+        else if (thm !== "auto") ({ enos: () => enosMode(true), eto: () => etoMode(true, !etoOpp()), grin: () => grinMode(true), glorius: () => gloriusMode(true), rl: () => rlMode(true) })[thm]();
         else if (enosOpp()) enosMode(true); else if (etoOpp()) etoMode(true); else if (grinOpp()) grinMode(true); else if (gloOpp()) gloriusMode(true);
-        else if (id === "combat") { g.arena = arenaOf(o); if (g.arena === "ost") { if (E.chessOst) E.chessOst.start(g, true); } else if (g.arena) ({ enos: enosMode, eto: etoMode, grin: grinMode, glorius: gloriusMode })[g.arena](true, true); }   // combat de bots : l'arène choisie (spectateur)
+        else if (id === "combat") { g.arena = arenaOf(o); if (g.arena === "ost") { if (E.chessOst) E.chessOst.start(g, true); } else if (g.arena) ({ enos: enosMode, eto: etoMode, grin: grinMode, glorius: gloriusMode, rl: rlMode })[g.arena](true, true); }   // combat de bots : l'arène choisie (spectateur)
         else if (hostTheme()) etoMode(true, true);                              // ETO compagnon des parties (réglage « chess.host ») : son thème sur toutes les parties du joueur
         else if (E.chessOst) E.chessOst.start(g);                               // OST « Lethe » (réglage « chess.ost ») : elle suit l'intensité de la partie (js/chess_ost.js)
         const tok = g.token;
@@ -445,7 +447,7 @@
         on("b-pause", () => { g.paused = !g.paused; $("#b-pause").textContent = g.paused ? "▶ REPRENDRE" : "⏸ PAUSE"; if (!g.paused) next(g.token); });
         on("b-stop", () => { g.token++; finish("Partie arrêtée", true); });
       }
-      const backHome = () => { if (g) { clearInterval(g.clkI); g.token++; L.abort && L.abort(); } if (E.botChat) E.botChat.unmountAll(); document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); if (E.grinModeOff) E.grinModeOff(); if (E.gloriusModeOff) E.gloriusModeOff(); $("#df-game").hidden = true; $("#df-home").hidden = false; paintHist(); paintDaily(); };
+      const backHome = () => { if (g) { clearInterval(g.clkI); g.token++; L.abort && L.abort(); } if (E.botChat) E.botChat.unmountAll(); document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); if (E.grinModeOff) E.grinModeOff(); if (E.gloriusModeOff) E.gloriusModeOff(); if (E.rlModeOff) E.rlModeOff(); $("#df-game").hidden = true; $("#df-home").hidden = false; paintHist(); paintDaily(); };
       $("#df-back").onclick = backHome;
 
       function paint(anim) {
@@ -527,7 +529,7 @@
         if (!g || tok !== g.token || g.over) return;
         if (g.ch.game_over()) return finish(overText());
         const turn = g.ch.turn(), p = g.pl[turn];
-        if (p.human && g.pre) {                                                    // premove en attente : on le joue tout de suite s'il est légal
+        if (p.human && g.pre && !g.rlKick) {                                       // premove en attente : on le joue tout de suite s'il est légal (pas avant le « GO » du pack Rocket League)
           const pr = g.pre; g.pre = null; g.psel = "";
           const mv = g.ch.moves({ square: pr.from, verbose: true }).find((m) => m.to === pr.to);
           if (mv) { paint(); setTimeout(() => { if (g && tok === g.token && !g.over) commit(pr.from + pr.to + (mv.promotion ? "q" : ""), {}, g.token); }, 90); return; }
@@ -696,11 +698,14 @@
         g.busy = true;
         const turn = g.ch.turn(), before = g.fen, evalBefore = g.evalW, bestUci = g.bestUci; const byName = g.pl[turn].name;
         g.snaps.push({ fen: before, evalW: evalBefore, bestUci, n: g.moves.length, last: g.last, brill: { ...g.brill }, inBook: g.inBook, seen: g.seen, lostMinor: { ...g.lostMinor }, clk: g.clk ? { ...g.clk } : null, elos: { w: g.pl.w.elo, b: g.pl.b.elo } });
+        const wasCheck = g.ch.in_check();                                        // pack Rocket League : le camp qui joue était-il en échec (« What a save! ») ?
         const m = g.ch.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
         if (!m) { g.busy = false; return status("Coup illégal"); }
         if (E.mind && g.pl[turn].human) { try { E.mind.humanMoved(g, uci, m.san); } catch (e) { /* facultatif */ } }
         g.fen = g.ch.fen(); g.last = [m.from, m.to]; g.seen = L.addSeen(g.seen, g.fen);
-        E.chessSound && E.chessSound.forSan(m.san);
+        if (g.rl && E.rl && /#/.test(m.san)) E.rl.goal(turn);                   // pack Rocket League : le mat est un BUT (puis la musique de victoire)
+        else E.chessSound && E.chessSound.forSan(m.san);
+        if (g.rl && E.rl && wasCheck && !/#/.test(m.san)) E.rl.save(byName);   // le roi sort d'un échec : « What a save! »
         paint(uci);
         const thinkMs = g.pl[turn].human && g.tTurn ? performance.now() - g.tTurn : null;
         // PRISE DE CONSCIENCE : E.N.O.S. a compris que le joueur gaffe exprès ; à son premier coup contre lui, la partie s'arrête et il parle (js/enos_awake.js)
@@ -738,7 +743,7 @@
         if (g.pl[turn].lose && ["inaccuracy", "mistake", "miss", "blunder"].includes(q.key)) dropElo(turn);                  // Naskolit se trompe
         if (g.pl[victim].lose && (q.key === "best" || q.key === "brilliant")) dropElo(victim);                         // ... ou l'adversaire trouve le meilleur coup
         if (m.captured && (m.captured === "n" || m.captured === "b")) { g.lostMinor[victim]++; mvRec.minorLost = { col: victim, n: g.lostMinor[victim] }; }
-        if (q.key === "brilliant") { g.brill[turn]++; E.vibrate(30); setTimeout(() => E.chessSound && E.chessSound.play("brilliant"), 250); }
+        if (q.key === "brilliant") { g.brill[turn]++; E.vibrate(30); const rl = g.rl && E.rl; setTimeout(() => rl ? E.rl.brilliant() : E.chessSound && E.chessSound.play("brilliant"), 250); }   // Rocket League : « This is Rocket League »
         // GAFFE DU JOUEUR contre un autre bot : avant le verdict, un silence — E.N.O.S. passe la tête par le bord de l'écran, regarde la case, regarde le joueur,
         // refait l'aller-retour, et c'est seulement quand il parle que le jugement s'affiche (js/enos_peek.js).
         if (E.enosMem && g.mode.human && g.pl[turn].human) E.enosMem.move({ key: q.key, loss: q.loss, dt: thinkMs, san: m.san, fen: before, uci, n: Math.ceil(g.ch.history().length / 2) });
@@ -1002,6 +1007,20 @@
         else { clearTimeout(musT); if (E.glorius) E.glorius.theme(false); }
       }
       E.gloriusModeOff = () => gloriusMode(false);
+      // ---- PACK ROCKET LEAGUE (1.175, PRIVÉ : js/rl.js, css/rl.css) : stade la nuit, skin « rocket » imposé, foule du stade (audio/games/flick/amb_1.ogg) et sons du jeu
+      // (usage perso). Compte à rebours 3-2-1-GO seulement quand le joueur a les Blancs : le plateau est bloqué jusqu'au « GO » (un premove reste possible, il part au GO).
+      function rlMode(on, spect) {
+        if (on) {
+          if (!rlOk() || !g) return;
+          fish(false); clearTimeout(musT); g.rl = true; E.rl.theme(true);
+          musT = setTimeout(() => fish(true, "audio/games/flick/amb_1.ogg", 0.22), 300);
+          if (!spect && g.mode.human && g.me === "w" && !g.teams && !g.moves.length && g.pl.w.human === true) {
+            const gg = g, tok = g.token; g.busy = true; g.rlKick = true; status("Coup d'envoi…");
+            E.rl.kickoff().then(() => { if (g !== gg || tok !== g.token || g.over) return; g.busy = false; g.rlKick = false; status("À toi de jouer"); if (g.pre) next(g.token); });
+          }
+        } else { clearTimeout(musT); if (g) g.rl = false; if (E.rl) E.rl.theme(false); }
+      }
+      E.rlModeOff = () => rlMode(false);
       async function raphTakeover(col, tok) {
         const p = g.pl[col], bc = E.botChat; p.raph = 3; g.busy = true;
         const old = g.talk[col]; let I = old;
@@ -1098,9 +1117,10 @@
         E.vibrate(40);
         if (g.moves.length >= 8 && E.gameReview && !stopped) {                                    // BILAN DE LA PARTIE (js/game_review.js) : coups des deux camps, classement estimé, brillants possibles, coup par coup commenté
           const gg = g, rec0 = hist()[hist().length - 1], model = E.gameReview.build({ moves: g.moves, me: g.mode.human ? g.me || "" : "", result, names: { w: sideName("w"), b: sideName("b") }, pgn: g.ch.pgn() });
-          setTimeout(() => { if (g !== gg || $("#df-game").hidden) return; E.gameReview.open(model, { flip: gg.flip, onReplay: () => launch(gg.id, gg.o), onEdit: E.chessEdit && rec0 ? () => E.chessEdit.open(rec0) : null }); }, g.talk && E.botChat && E.botChat.count() ? 2400 : 900);
+          setTimeout(() => { if (g !== gg || $("#df-game").hidden) return; E.gameReview.open(model, { flip: gg.flip, onReplay: () => launch(gg.id, gg.o), onEdit: E.chessEdit && rec0 ? () => E.chessEdit.open(rec0) : null }); }, Math.max(g.talk && E.botChat && E.botChat.count() ? 2400 : 900, g.rl && /mat/i.test(result) ? 5600 : 0));   // Rocket League : le but et la victoire d'abord
         } else
-        if (g.moves.length >= 2) E.ui.sheet({ title: result, html: `${row("w")}${row("b")}<p class="muted" style="margin-top:10px;font-size:13px">${rev.critical.length ? "Moments clés : " + rev.critical.map((c) => `coup ${Math.ceil(c.n / 2)} (${c.san} ${c.label.toLowerCase()})`).join(", ") + "." : "Aucune gaffe majeure."}</p>`, options: [{ label: "COPIER LE PGN", fn: () => A.copy(g.ch.pgn()) }, ...(E.chessEdit ? [{ label: "🎬 CHESS EDIT STUDIO", fn: () => { const r = hist()[hist().length - 1]; if (r) E.chessEdit.open(r); } }] : []), { label: "REJOUER", fn: () => launch(g.id, g.o) }, { label: "FERMER" }] });
+        if (g.moves.length >= 2) { const gg = g, sheet = () => { if (g !== gg || $("#df-game").hidden) return; E.ui.sheet({ title: result, html: `${row("w")}${row("b")}<p class="muted" style="margin-top:10px;font-size:13px">${rev.critical.length ? "Moments clés : " + rev.critical.map((c) => `coup ${Math.ceil(c.n / 2)} (${c.san} ${c.label.toLowerCase()})`).join(", ") + "." : "Aucune gaffe majeure."}</p>`, options: [{ label: "COPIER LE PGN", fn: () => A.copy(g.ch.pgn()) }, ...(E.chessEdit ? [{ label: "🎬 CHESS EDIT STUDIO", fn: () => { const r = hist()[hist().length - 1]; if (r) E.chessEdit.open(r); } }] : []), { label: "REJOUER", fn: () => launch(g.id, g.o) }, { label: "FERMER" }] }); };   // pack Rocket League : après le but et la victoire
+          if (g.rl && /mat/i.test(result)) setTimeout(sheet, 5600); else sheet(); }
       }
 
       /** bilan d'une partie de l'historique */
@@ -1110,7 +1130,7 @@
       function replay(rec) {
         if (!rec || !rec.mv || !rec.mv.length) return;
         if (g) { g.token++; L.abort && L.abort(); }
-        if (E.botChat) E.botChat.unmountAll(); document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); if (E.grinModeOff) E.grinModeOff(); if (E.gloriusModeOff) E.gloriusModeOff();
+        if (E.botChat) E.botChat.unmountAll(); document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); if (E.grinModeOff) E.grinModeOff(); if (E.gloriusModeOff) E.gloriusModeOff(); if (E.rlModeOff) E.rlModeOff();
         const fens = [START], c = new Chess();
         rec.mv.forEach((m) => { c.move({ from: m[0].slice(0, 2), to: m[0].slice(2, 4), promotion: m[0][4] }); fens.push(c.fen()); });
         const R = { rec, fens, k: 0, speed: 1, playing: false };

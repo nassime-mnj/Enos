@@ -24,9 +24,21 @@
 
   S.buffer = (kind) => load(kind);                                                      // AudioBuffer décodé d'un son embarqué (move | check | promote | mate | brilliant) ou null
 
+  // TERRAIN ROCKET LEAGUE (skin « rocket », pack privé 1.175 : js/rl.js) : les pièces glissent sur le gazon (son fourni par le propriétaire,
+  // audio/rl/gazon.mp3) ; hauteur et vitesse légèrement variées à chaque coup. Absent sur PC (pas de skins).
+  const turf = () => !!(E.skins && E.skins.cur && E.skins.cur().id === "rocket");
+  function grass(vol) {
+    try {
+      const g = new Audio((E.assetBase || "") + "audio/rl/gazon.mp3"); g.preservesPitch = false; g.playbackRate = 0.9 + Math.random() * 0.25; g.volume = vol;
+      const p = g.play(); if (p && p.catch) p.catch(() => {});
+      S.lastGrass = Date.now();
+    } catch (e) { /* audio indisponible */ }
+  }
+
   /** kind : move | capture | check | promote | mate | brilliant */
   S.play = async (kind) => {
     if (!E.settings.get("chess.sound", true)) return;
+    if (turf() && (kind === "move" || kind === "capture" || kind === "check" || kind === "promote")) { grass(kind === "move" ? 1 : 0.7); if (kind === "move") return; }   // déplacement simple : le gazon seul
     try {
       const a = ac();
       if (a.state === "suspended") await a.resume();

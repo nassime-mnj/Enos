@@ -21,9 +21,16 @@
     { id: "arctique", n: "Arctic", s: "Glace, givre et cristal", l: "#BCCDDA", d: "#1E4C79", t: 1 },
     { id: "jade", n: "Jade Imperial", s: "Jade, or et dragons", l: "#E6C072", d: "#25724B", t: 1 },
     { id: "amethyste", n: "Amethyst", s: "Cristaux violets et argent", l: "#A689BE", d: "#571889", t: 1 },
+    // 1.175 : pack Rocket League, PRIVÉ (« p » : offres privées seulement, E.plans.isPrivate() ; jamais dans la version grand public). Pixel art, terrain de foot.
+    { id: "rocket", n: "Rocket League", s: "Pixel art, voitures et terrain · privé", l: "#7DAA34", d: "#244F1C", t: 1, p: 1 },
   ];
-  const get = (id) => LIST.find((x) => x.id === id) || LIST[0];
-  const cur = () => get(E.settings ? E.settings.get("chess.skin", "classic") : "classic");
+  // skin privé : visible seulement dans une offre privée (avant le chargement de js/plans.js, au démarrage, on ne tranche pas : apply() est relancé ensuite)
+  const ok = (x) => !x.p || !E.plans || !E.plans.isPrivate || E.plans.isPrivate();
+  const list = () => LIST.filter(ok);
+  const get = (id) => LIST.find((x) => x.id === id && ok(x)) || LIST[0];
+  // skin imposé par un thème de partie (pack Rocket League : js/rl.js) ; "" = celui des Réglages
+  let forced = "";
+  const cur = () => get(forced || (E.settings ? E.settings.get("chess.skin", "classic") : "classic"));
   // chemin RELATIF de l'image d'une pièce (code FEN : majuscule = Blancs), pour le skin courant ou celui demandé
   const path = (p, id) => {
     const s = id ? get(id) : cur(), c = p === p.toUpperCase() ? "w" : "b", k = p.toLowerCase();
@@ -49,7 +56,9 @@
     // pièces déjà posées (board.js : img.pce[data-p]) : changées sur place, sans reconstruire les plateaux
     document.querySelectorAll("img.pce[data-p]").forEach((n) => { const u = path(n.dataset.p); if (!n.src.endsWith(u)) n.src = u; });
   }
-  E.skins = { LIST, get, cur, path, of, apply };
+  const force = (id) => { forced = id || ""; apply(); };
+  E.skins = { LIST, list, get, cur, path, of, apply, force };
   apply();
-  if (E.on) E.on("settings", (k) => { if (k === "chess.skin" || k === "chess.emblem") apply(); });
+  if (E.on) { E.on("settings", (k) => { if (k === "chess.skin" || k === "chess.emblem") apply(); }); E.on("plan", apply); }
+  document.addEventListener("DOMContentLoaded", apply);                    // offre connue (js/plans.js chargé après ce fichier)
 })();

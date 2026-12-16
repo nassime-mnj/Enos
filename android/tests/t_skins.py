@@ -25,7 +25,7 @@ with sync_playwright() as pw:
 
     # Réglages : choix du skin, appliqué tout de suite
     ev("ENOS.settingsUi.open()"); pg.wait_for_timeout(700)
-    check(ev("document.querySelectorAll('#st-skin [data-skin]').length") == len(ev("ENOS.skins.LIST")), "Réglages : un bouton par skin")
+    check(ev("document.querySelectorAll('#st-skin [data-skin]').length") == len(ev("ENOS.skins.list()")), "Réglages : un bouton par skin")
     check(ev("[...document.querySelectorAll('#st-skin img')].every(i => i.complete && i.naturalWidth > 0)"), "Réglages : aperçus chargés")
     ev("document.querySelector('#st-skin [data-skin=carmin]').click()"); pg.wait_for_timeout(300)
     check(ev("ENOS.settings.get('chess.skin')") == "carmin", "réglage enregistré")

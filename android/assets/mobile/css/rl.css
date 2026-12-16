@@ -1,0 +1,74 @@
+/* =====================================================================================================================
+   PACK ROCKET LEAGUE (1.175, PRIVÉ) — html.rltheme : le stade la nuit (bande pixel art img/rl/stade.webp en haut), bleu et orange des deux équipes,
+   HUD sombre à liserés lumineux ; skin « rocket » imposé pendant la partie (js/skins.js : pièces voitures / ballon, terrain de foot).
+   Posé par rlMode() de js/m_defis.js ; effets : js/rl.js (compte à rebours, but, victoire, brillant, « What a save! »).
+   Bleu = Blancs, orange = Noirs (comme sur la planche du propriétaire).
+   ===================================================================================================================== */
+html.rltheme{--rl-b:#2f8bff;--rl-b2:#9fd4ff;--rl-o:#ff7a1a;--rl-o2:#ffd08a;--rl-n:#0d1426}
+html.rltheme body{background:var(--rl-n)}
+html.rltheme #app{isolation:isolate;color:#e8eefc;
+  background:linear-gradient(180deg,#0d142600 0,#0d142633 18vw,#0d1426f2 34vw,#0d1426 46vw),
+    url("../img/rl/stade.webp") 50% 0/auto 34vw no-repeat,
+    radial-gradient(80% 40% at 0% 100%,#ff7a1a2e,#0000 70%),radial-gradient(80% 40% at 100% 100%,#2f8bff2e,#0000 70%),var(--rl-n)!important}
+html.rltheme :is(#pager,#track,.view,.view > .scroll,#tool-defis,#tool-defis .suite-body,.subview){background:transparent!important}
+html.rltheme #df-game > .card{background:transparent!important;border:0!important;box-shadow:none!important}
+/* panneaux : bleu nuit, liseré métal, lueur orange à gauche et bleue à droite (les deux buts) */
+html.rltheme :is(#df-game .bot-banner,#df-game .df-pl,#df-game .df-judge,#df-game .ch-say){background:linear-gradient(180deg,#16213ee6,#0d1426ee)!important;border:2px solid #3a4870!important;border-radius:6px!important;
+  box-shadow:inset 3px 0 0 var(--rl-o),inset -3px 0 0 var(--rl-b),0 2px 10px #0008!important;color:#e8eefc}
+html.rltheme #df-game :is(b,span,small,.muted){color:#e8eefc}
+html.rltheme #df-game .df-pl b{letter-spacing:.06em;text-transform:uppercase}
+html.rltheme #df-btns .btn{background:#16213e!important;border:2px solid #3a4870!important;color:#fff!important;border-radius:6px!important;box-shadow:0 3px 0 #070b16!important;letter-spacing:.06em;text-transform:uppercase}
+html.rltheme #df-btns .btn:active{transform:translateY(2px);box-shadow:0 1px 0 #070b16!important}
+html.rltheme #df-game .bot-bubble{background:#0d1426f0!important;color:#fff;border:2px solid #3a4870!important;border-left:4px solid var(--rl-o)!important;border-radius:4px;box-shadow:0 4px 12px #0009!important}
+html.rltheme #df-game .ch-evalbar{background:var(--rl-o);border:1px solid #3a4870}
+html.rltheme #df-game .ch-evalbar i{background:var(--rl-b)!important}
+html.rltheme :is(.back,#tool-defis .back){background:#16213ecc!important;color:#fff!important;border:2px solid #3a4870!important}
+/* le terrain : cadre métal et les lumières des deux buts */
+html.rltheme #df-board{border-radius:4px;box-shadow:0 0 0 3px #4a5678,0 0 0 5px #10182e,-10px 0 22px -8px var(--rl-o),10px 0 22px -8px var(--rl-b)!important}
+html.rltheme .cboard{--trail:rgba(255,225,77,.9)}
+
+/* ------------------------------------------------------------------ effets (js/rl.js) : au-dessus de tout, ne captent aucun toucher */
+.rl-fx{position:fixed;pointer-events:none;z-index:9000;font-family:ui-monospace,"Cascadia Mono",Consolas,"Courier New",monospace;transition:opacity .4s}
+.rl-fx.out{opacity:0}
+.rl-fx b{text-transform:uppercase}
+/* coup d'envoi */
+.rl-kick{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(circle at 50% 50%,#0d1426d9,#0d1426a6 55%,#0d142633)}
+.rl-kick .rl-logo{width:min(78vw,380px);height:auto;filter:drop-shadow(0 6px 18px #000a)}
+.rl-kick .rl-n{font-size:clamp(64px,24vw,150px);line-height:1;font-weight:900;color:#fff;text-shadow:5px 5px 0 var(--rl-o,#ff7a1a),-5px -5px 0 var(--rl-b,#2f8bff),0 0 30px #fff6;animation:rlPop .95s cubic-bezier(.2,1.4,.4,1) both}
+.rl-kick .rl-n.go{color:#ffe14d;animation:rlGo .5s cubic-bezier(.2,1.6,.4,1) both}
+.rl-kick.goes{background:radial-gradient(circle at 50% 50%,#ffe14d33,#0000 60%)}
+@keyframes rlPop{0%{transform:scale(2.4);opacity:0}22%{transform:scale(1);opacity:1}80%{opacity:1}100%{transform:scale(.8);opacity:.15}}
+@keyframes rlGo{0%{transform:scale(.4);opacity:0}100%{transform:scale(1.15);opacity:1}}
+/* but : posé sur le plateau, gerbe de pixels aux couleurs de l'équipe, éclair sur tout l'écran */
+.rl-goal{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;--c:#2f8bff;--c2:#9fd4ff}
+.rl-goal.orange{--c:#ff7a1a;--c2:#ffd08a}
+.rl-goal::before{content:"";position:fixed;inset:0;background:var(--c);opacity:0;animation:rlFlash 1.1s ease-out}
+.rl-goal .rl-big{position:relative;font-size:clamp(54px,19vw,120px);font-weight:900;line-height:1;color:#fff;letter-spacing:.04em;text-shadow:6px 6px 0 var(--c),0 0 26px var(--c2),0 0 60px var(--c);animation:rlGoal 3.2s cubic-bezier(.2,1.5,.4,1) both}
+.rl-goal small{position:relative;color:#fff;font-weight:800;font-size:13px;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 2px 0 #000;background:#0d1426cc;padding:4px 10px;border-left:4px solid var(--c)}
+.rl-burst{position:absolute;left:50%;top:50%}
+.rl-burst i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;background:var(--c2);box-shadow:0 0 10px var(--c);transform:rotate(var(--a)) translateX(0);animation:rlBit 1.3s var(--d) cubic-bezier(.1,.8,.3,1) both}
+.rl-burst i:nth-child(3n){background:#fff;width:8px;height:8px}
+@keyframes rlBit{0%{transform:rotate(var(--a)) translateX(0) scale(1.4);opacity:1}100%{transform:rotate(var(--a)) translateX(var(--r)) scale(.3);opacity:0}}
+@keyframes rlFlash{0%{opacity:.55}100%{opacity:0}}
+@keyframes rlGoal{0%{transform:scale(.2) rotate(-8deg);opacity:0}12%{transform:scale(1.15) rotate(2deg);opacity:1}18%{transform:scale(1) rotate(0)}22%,30%{transform:translateX(-4px)}26%,34%{transform:translateX(4px)}38%{transform:none}100%{transform:scale(1.04)}}
+/* victoire : bandeau rayé aux couleurs de l'équipe */
+.rl-win{left:0;right:0;top:16%;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 0 12px;--c:#2f8bff;--c2:#9fd4ff;
+  background:repeating-linear-gradient(-45deg,#0d1426ee 0 14px,#16213eee 14px 28px);border-top:4px solid var(--c);border-bottom:4px solid var(--c);box-shadow:0 0 40px var(--c);animation:rlWin .6s cubic-bezier(.2,1.3,.4,1) both}
+.rl-win.orange{--c:#ff7a1a;--c2:#ffd08a}
+.rl-win b{font-size:clamp(38px,12vw,76px);font-weight:900;line-height:1;color:#fff;letter-spacing:.1em;text-shadow:4px 4px 0 var(--c),0 0 22px var(--c2)}
+.rl-win small{color:var(--c2);font-weight:800;letter-spacing:.3em;text-transform:uppercase;font-size:12px}
+@keyframes rlWin{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+/* coup brillant : traînées de turbo qui traversent le plateau */
+.rl-boost{overflow:hidden;display:flex;align-items:center;justify-content:center}
+.rl-boost i{position:absolute;left:-60%;height:9%;width:60%;border-radius:0 40px 40px 0;background:linear-gradient(90deg,#0000,var(--rl-o,#ff7a1a) 60%,#ffe14d);filter:blur(1px);animation:rlTrail .9s cubic-bezier(.3,.6,.3,1) both}
+.rl-boost i:nth-child(1){top:22%}
+.rl-boost i:nth-child(2){top:46%;animation-delay:.12s;background:linear-gradient(90deg,#0000,var(--rl-b,#2f8bff) 60%,#bff3ff)}
+.rl-boost i:nth-child(3){top:70%;animation-delay:.24s}
+.rl-boost b{position:relative;font-size:clamp(30px,10vw,58px);font-weight:900;color:#bff3ff;letter-spacing:.08em;text-shadow:3px 3px 0 #0a6d8a,0 0 22px #1acfd6;animation:rlGo .45s .2s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes rlTrail{0%{transform:translateX(0)}100%{transform:translateX(280%)}}
+/* discussion rapide « What a save! » */
+.rl-qc{display:flex;flex-direction:column;gap:1px;padding:6px 12px 7px 10px;background:#0d1426f0;border:2px solid #3a4870;border-left:5px solid var(--rl-b,#2f8bff);border-radius:4px;box-shadow:0 6px 16px #000a;animation:rlQc .3s cubic-bezier(.2,1.4,.4,1) both}
+.rl-qc span{color:#9fb0d6;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.rl-qc b{color:#fff;font-size:17px;text-transform:none;font-weight:800}
+@keyframes rlQc{0%{transform:translateX(-30px);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.rl-fx,.rl-fx *,.rl-fx::before{animation:none!important}}

@@ -1291,3 +1291,15 @@ Version PC (aucun changement de l'application mobile).
 - Non intégrés : cadres et emblèmes (basse définition, encore sur leur fond).
 - À valider par le propriétaire : Jade Imperial porte des pseudo-caractères chinois décoratifs sur les bandeaux (tour, roi) et une couronne de roi en forme de lotus ; le plateau concept de Jade (non utilisé) avait des fleurs de lotus et des lanternes à sceau.
 - Test : `t_skins.py` (96 pièces, plateaux dessinés carrés à grille entière, Jade : plateau et pièces).
+
+## 1.175 — Pack Rocket League (PRIVÉ : le propriétaire et ses amis)
+- **Réservé aux offres privées** (`E.plans.isPrivate()` : Amis, Dev, CEO) : dans la version grand public, ni skin, ni thème, ni arène (un réglage « rocket » ou « rl » enregistré retombe sur le jeu d'origine / « Automatique »). Sons et marque fournis par le propriétaire = **usage perso**, à retirer avant toute diffusion. Absent sur PC (pas de skins ni d'offres dans `static/learn`).
+- **Skin « Rocket League »** (`img/skins/rocket/`, Réglages › Échiquier) : pièces pixel art de la planche du propriétaire (bleu = Blancs, orange = Noirs ; cavaliers = voitures, pions = ballons), croix des rois remplacées par une pointe en losange ; terrain de foot 1024 px refait case par case (rond central avec écusson, ligne médiane, arcs de coin). Méthode et scripts : `android/tools/skin_concepts/rocket/`.
+- **Thème de partie « Rocket League »** (« Musique et thème visuel » avant la partie, arène « Stade Rocket League » des combats) : `js/rl.js` (`E.rl`), `css/rl.css` (`html.rltheme`) — stade la nuit en haut de l'écran, HUD bleu nuit aux liserés orange / bleu, cadre métal du terrain avec les lumières des deux buts, skin Rocket League imposé le temps de la partie (`E.skins.force`), foule du stade en fond (`audio/games/flick/amb_1.ogg`).
+- **Sons** (`audio/rl/`, retouchés) :
+  - **compte à rebours 3-2-1-GO** au début, **seulement quand le joueur a les Blancs** ; le plateau est bloqué jusqu'au « GO » (un premove reste possible, il part au GO ; le chrono ne tourne pas) ;
+  - **échec et mat = « GOAL! »** (son renforcé, gerbe de pixels aux couleurs de l'équipe), **suivi de la victoire** (la coupure de fin est cachée par un fondu réverbéré) et du bandeau VICTOIRE ; le bilan attend la fin (5,6 s) ;
+  - **coup brillant = « This is Rocket League »** avec écho et réverbération, plus fort, traînées de turbo sur le plateau ;
+  - **un roi sort d'un échec = « What a save! »** (un peu plus fort) avec la bulle de discussion rapide ;
+  - **déplacements sur le terrain = bruit de gazon** (son fourni par le propriétaire, hauteur variée à chaque coup ; `js/chess_sound.js`), dès que le terrain Rocket League est affiché (thème ou skin choisi).
+- Test : `t_rl.py` (public / privé, compte à rebours Blancs seulement, « What a save! », but puis victoire, brillant, gazon, skin rendu en sortie).
