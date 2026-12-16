@@ -16,6 +16,11 @@
     { id: "glorius", n: "GLORIUS", s: "Ivoire et bronze, frises grecques", l: "#EBD2AF", d: "#77583F", t: 1 },
     { id: "glacier", n: "ETO Glacier", s: "Glace et bleu profond", l: "#CDE3E7", d: "#285773" },
     { id: "signature", n: "Signature", s: "Bois et vagues, pièces classiques", l: "#E3CBAA", d: "#875F49", t: 1, e: 1 },
+    // 1.174 : planches concepts (pièces détourées sur fond sombre, plateau provisoire à partir des cases d'exemple, taille native)
+    { id: "obsidienne", n: "Obsidian", s: "Pierre de lave et cuivre", l: "#91451F", d: "#372A24", t: 1 },
+    { id: "arctique", n: "Arctic", s: "Glace, givre et cristal", l: "#BCCDDA", d: "#1E4C79", t: 1 },
+    { id: "jade", n: "Jade Imperial", s: "Jade, or et dragons", l: "#E6C072", d: "#25724B", t: 1 },
+    { id: "amethyste", n: "Amethyst", s: "Cristaux violets et argent", l: "#A689BE", d: "#571889", t: 1 },
   ];
   const get = (id) => LIST.find((x) => x.id === id) || LIST[0];
   const cur = () => get(E.settings ? E.settings.get("chess.skin", "classic") : "classic");

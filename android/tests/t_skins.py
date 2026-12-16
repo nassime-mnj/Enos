@@ -20,7 +20,8 @@ with sync_playwright() as pw:
     # tous les skins : 12 images chacun, toutes chargées en 256 px
     sizes = ev("""Promise.all(ENOS.skins.LIST.filter(s => s.id !== 'classic').flatMap(s => 'kqrbnpKQRBNP'.split('').map(p => new Promise(r => {
         const i = new Image(); i.onload = () => r(i.naturalWidth); i.onerror = () => r(0); i.src = ENOS.skins.path(p, s.id); }))))""")
-    check(len(sizes) == 48 and all(w == 256 for w in sizes), "48 pièces de skins chargées en 256 px (%d)" % len([w for w in sizes if w == 256]))
+    nsk = ev("ENOS.skins.LIST.length") - 1
+    check(nsk >= 8 and len(sizes) == 12 * nsk and all(w == 256 for w in sizes), "%d pièces de skins chargées en 256 px (%d)" % (12 * nsk, len([w for w in sizes if w == 256])))
 
     # Réglages : choix du skin, appliqué tout de suite
     ev("ENOS.settingsUi.open()"); pg.wait_for_timeout(700)
@@ -62,6 +63,15 @@ with sync_playwright() as pw:
     tex = ev("""Promise.all(['carmin','glorius'].map(id => new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth);
         i.onerror = () => r(0); i.src = 'img/skins/' + id + '/plateau.webp'; })))""")
     check(tex == [1536, 1536], "plateaux dessinés Carmin et GLORIUS en 1536 px (%s)" % tex)
+    # 1.174 : planches concepts, plateaux provisoires à leur taille native (jamais agrandis), tous les skins dessinés ont leur plateau
+    tex = ev("""Promise.all(ENOS.skins.LIST.filter(s => s.t).map(s => new Promise(r => { const i = new Image(); i.onload = () => r([s.id, i.naturalWidth, i.naturalHeight]);
+        i.onerror = () => r([s.id, 0, 0]); i.src = 'img/skins/' + s.id + '/plateau.webp'; })))""")
+    check(all(w >= 640 and w == h and w % 8 == 0 for _, w, h in tex), "plateaux dessinés carrés, grille entière, 640 px au moins (%s)" % tex)
+    check({"obsidienne", "arctique", "jade", "amethyste"} <= {i for i, _, _ in tex}, "les 4 skins concepts ont un plateau")
+    ev("ENOS.settings.set('chess.skin','jade')"); pg.wait_for_timeout(150)
+    check("img/skins/jade/plateau.webp" in ev("getComputedStyle(document.getElementById('tb2')).backgroundImage") and ev("document.documentElement.dataset.tex") == "jade"
+          and ev("document.querySelector('#tb2 img.pce[data-p=q]').getAttribute('src')") == "img/skins/jade/bq.webp", "Jade Imperial : plateau et pièces")
+    ev("ENOS.settings.set('chess.skin','signature')"); pg.wait_for_timeout(150)
     # texture juste dans les deux sens : a1 (bas gauche) foncée, plateau retourné = h8 en bas à gauche, foncée aussi
     pg.screenshot(path="/tmp/sk_sig.png", clip=ev("(() => { const r = document.getElementById('tb2').getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}; })()"))
     ev("ENOS.settings.set('chess.emblem', false)"); pg.wait_for_timeout(150)
