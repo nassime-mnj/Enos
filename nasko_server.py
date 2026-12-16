@@ -1274,7 +1274,7 @@ def ping():
 
 
 _VENDOR = {"codemirror.bundle.js": "codemirror.bundle.js", "wavesurfer.min.js": "wavesurfer.min.js", "wavesurfer.regions.min.js": "wavesurfer.regions.min.js"}
-_STATIC_FILES = {"chess_skin.js": "text/javascript", "toolart.js": "text/javascript", "toolart.css": "text/css", "friends.js": "text/javascript", "friends.css": "text/css", "keys.js": "text/javascript", "chess_ui.js": "text/javascript", "crashlog.js": "text/javascript", "chess_ui.css": "text/css", "subs.js": "text/javascript", "subs.css": "text/css", "roles.js": "text/javascript", "cloud.js": "text/javascript", "gaming.js": "text/javascript", "depot.js": "text/javascript", "depot.css": "text/css", "updatebar.js": "text/javascript", "updatebar.css": "text/css", "roles.css": "text/css", "accent.css": "text/css", "tour.js": "text/javascript", "tour.css": "text/css", "deeplink.js": "text/javascript", "pair.js": "text/javascript", "pair.css": "text/css", "onboarding.js": "text/javascript", "onboarding.css": "text/css", "home.js": "text/javascript", "home.css": "text/css", "agenda.js": "text/javascript", "agenda.css": "text/css", "study.js": "text/javascript", "learn_launch.js": "text/javascript", "animsetup.js": "text/javascript", "purge_launch.js": "text/javascript", "purge.js": "text/javascript", "scan_launch.js": "text/javascript", "study.css": "text/css", "cm_base.css": "text/css", "theme.js": "text/javascript", "team.js": "text/javascript", "team.css": "text/css", "themes.css": "text/css", "theme_coreboard.css": "text/css", "sysdash.js": "text/javascript", "sysdash.css": "text/css", "sysdiag.js": "text/javascript", "motion.js": "text/javascript", "motion.css": "text/css", "sec.js": "text/javascript", "security.js": "text/javascript", "security.css": "text/css", "f6.js": "text/javascript", "f6.css": "text/css", "power.js": "text/javascript",
+_STATIC_FILES = {"sport.js": "text/javascript", "sport.css": "text/css", "toolart.js": "text/javascript", "toolart.css": "text/css", "friends.js": "text/javascript", "friends.css": "text/css", "keys.js": "text/javascript", "chess_ui.js": "text/javascript", "chess_skin.js": "text/javascript", "crashlog.js": "text/javascript", "chess_ui.css": "text/css", "subs.js": "text/javascript", "subs.css": "text/css", "roles.js": "text/javascript", "cloud.js": "text/javascript", "gaming.js": "text/javascript", "depot.js": "text/javascript", "depot.css": "text/css", "updatebar.js": "text/javascript", "updatebar.css": "text/css", "roles.css": "text/css", "accent.css": "text/css", "tour.js": "text/javascript", "tour.css": "text/css", "deeplink.js": "text/javascript", "pair.js": "text/javascript", "pair.css": "text/css", "onboarding.js": "text/javascript", "onboarding.css": "text/css", "home.js": "text/javascript", "home.css": "text/css", "agenda.js": "text/javascript", "agenda.css": "text/css", "study.js": "text/javascript", "learn_launch.js": "text/javascript", "animsetup.js": "text/javascript", "purge_launch.js": "text/javascript", "purge.js": "text/javascript", "scan_launch.js": "text/javascript", "study.css": "text/css", "cm_base.css": "text/css", "theme.js": "text/javascript", "team.js": "text/javascript", "team.css": "text/css", "themes.css": "text/css", "theme_coreboard.css": "text/css", "sysdash.js": "text/javascript", "sysdash.css": "text/css", "sysdiag.js": "text/javascript", "motion.js": "text/javascript", "motion.css": "text/css", "sec.js": "text/javascript", "security.js": "text/javascript", "security.css": "text/css", "f6.js": "text/javascript", "f6.css": "text/css", "power.js": "text/javascript",
                  "imgproc.js": "text/javascript", "imgproc.css": "text/css", "anim.js": "text/javascript", "anim.css": "text/css",
                  "sync.js": "text/javascript", "sync.css": "text/css", "chill.js": "text/javascript", "chill.css": "text/css", "voicemod.js": "text/javascript", "voicemod.css": "text/css",
                  "tabs.js": "text/javascript", "tabs.css": "text/css", "env.js": "text/javascript", "env.css": "text/css", "audio.js": "text/javascript", "audio.css": "text/css", "compress.js": "text/javascript", "compress.css": "text/css", "pdfed.js": "text/javascript", "pdfed.css": "text/css", "studio.js": "text/javascript", "studio.css": "text/css", "syllabus.js": "text/javascript", "syllabus.css": "text/css", "quick.js": "text/javascript", "background.js": "text/javascript", "background.css": "text/css", "quick.css": "text/css", "quicklib.js": "text/javascript", "talk.js": "text/javascript", "talk.css": "text/css", "colis.js": "text/javascript", "colis.css": "text/css", "search.js": "text/javascript", "search.css": "text/css",
@@ -5384,6 +5384,17 @@ def notify_poll(since: int = 0):
     return {"events": nasko_notify.poll(since)}
 
 
+class SportAlert(BaseModel):
+    title: str = "C'est reparti !"
+    message: str = ""
+
+
+@app.post("/api/sport/alert", dependencies=_LOCAL)
+def sport_alert(b: SportAlert):
+    """Fin du repos (Sport) alors que la fenêtre E.N.O.S. n'est pas au premier plan : notification Windows native."""
+    return {"ok": bool(nasko_notify.toast(b.title[:60], b.message[:200]))}
+
+
 # =============================================================================== AGENDA (Zeus + Moodle + tâches) et IA proactive — réservé à ce PC
 class AgendaTask(BaseModel):
     title: str
@@ -5405,6 +5416,7 @@ class EpitaConfig(BaseModel):
     moodle_ics_url: str | None = None
     moodle_base_url: str | None = None
     moodle_token: str | None = None
+    epita_news_watch: str | None = None
 
 
 @app.get("/api/agenda/overview", dependencies=_LOCAL)
@@ -5441,6 +5453,90 @@ def epita_config_set(b: EpitaConfig):
     nasko_epita._mem.clear()
     nasko_agent.poke()
     return nasko_epita.public_status()
+
+
+@app.post("/api/epita/moodle/link", dependencies=_LOCAL)
+def epita_moodle_link():
+    """Ouvre la connexion Moodle de l'école dans le navigateur ; le jeton revient par « enos-action://token=… » (voir _handle_action_arg)."""
+    import webbrowser
+    if os.name == "nt":
+        nasko_autostart.register_notifications(find_logo("ico") or "")          # le protocole de retour doit exister avant d'ouvrir Moodle
+    if not webbrowser.open(nasko_epita.moodle_link_start(), new=2):
+        raise HTTPException(500, "impossible d'ouvrir le navigateur")
+    return {"ok": True}
+
+
+@app.post("/api/epita/moodle/unlink", dependencies=_LOCAL)
+def epita_moodle_unlink():
+    nasko_core.update_config({"moodle_token": ""})
+    nasko_epita._mem.clear()
+    return nasko_epita.public_status()
+
+
+class NewsKey(BaseModel):
+    payload: str = ""
+
+
+class NewsOpen(BaseModel):
+    id: int = 0
+    url: str = ""
+
+
+@app.get("/api/epita/news/topic", dependencies=_LOCAL)
+async def epita_news_topic(id: int):
+    """Un sujet et ses messages, pour le lecteur plein écran."""
+    try:
+        return await nasko_epita.news_topic(id)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/epita/news", dependencies=_LOCAL)
+async def epita_news(refresh: bool = False):
+    """Messages d'EPITA News : ceux du jour et les importants d'abord."""
+    return await nasko_epita.news(None, refresh)
+
+
+@app.post("/api/epita/news/link", dependencies=_LOCAL)
+def epita_news_link():
+    if os.name == "nt":
+        nasko_autostart.register_notifications(find_logo("ico") or "")          # le protocole de retour doit exister avant d'ouvrir le forum
+    import webbrowser
+    if not webbrowser.open(nasko_epita.news_link_start(), new=2):
+        raise HTTPException(500, "impossible d'ouvrir le navigateur")
+    return {"ok": True}
+
+
+@app.post("/api/epita/news/key", dependencies=_LOCAL)
+def epita_news_key(b: NewsKey):
+    """Repli : le bloc chiffré affiché par le forum, collé à la main."""
+    res = nasko_epita.news_link_finish(b.payload)
+    if not res["ok"]:
+        raise HTTPException(400, res["message"])
+    return nasko_epita.public_status()
+
+
+@app.post("/api/epita/news/unlink", dependencies=_LOCAL)
+def epita_news_unlink():
+    nasko_core.update_config({"epita_news_key": "", "epita_news_client": ""})
+    nasko_epita._mem.clear()
+    return nasko_epita.public_status()
+
+
+@app.post("/api/epita/news/open", dependencies=_LOCAL)
+def epita_news_open(b: NewsOpen):
+    """Ouvre un sujet du forum dans le navigateur (adresse construite ici : jamais une adresse venue de la page)."""
+    import webbrowser
+    from urllib.parse import urlparse
+    url = f"{nasko_epita.NEWS_BASE}/t/{int(b.id)}"
+    if b.url:                                                    # lien d'un message : https seulement, ouvert dans le navigateur (jamais dans la fenêtre d'E.N.O.S.)
+        p = urlparse(b.url if "://" in b.url else nasko_epita.NEWS_BASE + "/" + b.url.lstrip("/"))
+        if p.scheme != "https" or not p.hostname or len(b.url) > 2000:
+            raise HTTPException(400, "lien refusé (https uniquement)")
+        url = p.geturl()
+    if not webbrowser.open(url, new=2):
+        raise HTTPException(500, "impossible d'ouvrir le navigateur")
+    return {"ok": True}
 
 
 @app.get("/api/agenda/tasks", dependencies=_LOCAL)
@@ -7281,7 +7377,16 @@ def _open_window_process():
 def _handle_action_arg():
     """« ENOS.exe --action enos-action://done/<id> » (bouton d'une notification). Retourne True si le lancement normal doit continuer (ouvrir la fenêtre)."""
     i = sys.argv.index("--action")
-    res = nasko_toast.handle_action(sys.argv[i + 1] if len(sys.argv) > i + 1 else "")
+    arg = sys.argv[i + 1] if len(sys.argv) > i + 1 else ""
+    if nasko_epita.is_moodle_callback(arg):                      # retour de « CONNECTER MON MOODLE » : le jeton est vérifié puis rangé
+        nasko_notify.toast("E.N.O.S.", nasko_epita.moodle_link_finish(arg)["message"], silent=True)
+        time.sleep(2)
+        return False
+    if nasko_epita.is_news_callback(arg):                        # retour de « CONNECTER EPITA NEWS »
+        nasko_notify.toast("E.N.O.S.", nasko_epita.news_link_finish(arg)["message"], silent=True)
+        time.sleep(2)
+        return False
+    res = nasko_toast.handle_action(arg)
     if res["ok"] and res["verb"] == "open":
         return True
     if res["ok"] and res["verb"] == "briefing":
@@ -7302,6 +7407,7 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s",
                         handlers=[logging.FileHandler(_path("nasko.log"), encoding="utf-8")]
                         + ([logging.StreamHandler()] if sys.stdout else []))
+    logging.getLogger("httpx").setLevel(logging.WARNING)                    # ses lignes INFO recopiaient les adresses complètes (liens .ics avec jeton) dans nasko.log
     nasko_crash.install()                                                   # journal de plantages (crash.log)
     headless = "--server-only" in sys.argv or "--background" in sys.argv      # --background : demarrage de Windows, sans fenetre
     tray_on = False

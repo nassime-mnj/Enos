@@ -50,6 +50,7 @@
   "allow_network_access": false,
   "network_access_code": "",
   "trusted_ips": [],
+  "secure_cloud_url": "https://drive.proton.me/",
   "incognito_urls": [
     "https://temp-mail.org/fr/",
     "https://pixellab.ai/signup"
@@ -87,7 +88,6 @@
   "zeus_ics_url": "",
   "moodle_ics_url": "",
   "update_manifest_url": "",
-  "secure_cloud_url": "https://drive.proton.me/",
   "onboarding_done": false,
   "agent_enabled": true
 }

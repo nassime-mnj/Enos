@@ -11,6 +11,7 @@ import sys
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_NAME = "ENOS"
 SCHEME = "enos-action"
+NEWS_SCHEME = "discourse"
 AUMID = "ENOS.AI.Desktop"
 
 
@@ -56,12 +57,13 @@ def set_enabled(on, reg=None):
 def register_notifications(icon_path="", reg=None):
     """Protocole des boutons de notification + identité (nom / icône) des notifications. Idempotent."""
     reg = reg or _reg()
-    base = r"Software\Classes\\" + SCHEME
-    with reg.CreateKey(reg.HKEY_CURRENT_USER, base) as k:
-        reg.SetValueEx(k, "", 0, reg.REG_SZ, "URL:E.N.O.S. action")
-        reg.SetValueEx(k, "URL Protocol", 0, reg.REG_SZ, "")
-    with reg.CreateKey(reg.HKEY_CURRENT_USER, base + r"\shell\open\command") as k:
-        reg.SetValueEx(k, "", 0, reg.REG_SZ, launch_command('--action "%1"'))
+    for scheme in (SCHEME, NEWS_SCHEME):                      # « discourse » : retour de la connexion à EPITA News (clé d'API utilisateur du forum)
+        base = r"Software\Classes\\" + scheme
+        with reg.CreateKey(reg.HKEY_CURRENT_USER, base) as k:
+            reg.SetValueEx(k, "", 0, reg.REG_SZ, "URL:E.N.O.S. action")
+            reg.SetValueEx(k, "URL Protocol", 0, reg.REG_SZ, "")
+        with reg.CreateKey(reg.HKEY_CURRENT_USER, base + r"\shell\open\command") as k:
+            reg.SetValueEx(k, "", 0, reg.REG_SZ, launch_command('--action "%1"'))
     with reg.CreateKey(reg.HKEY_CURRENT_USER, r"Software\Classes\AppUserModelId\\" + AUMID) as k:
         reg.SetValueEx(k, "DisplayName", 0, reg.REG_SZ, "E.N.O.S.")
         if icon_path:

@@ -92,7 +92,7 @@ PREFIX_CAPS = (
     ("/api/academy", "academy"),               # nettoyage des builds de test du Launcher : outil du développeur, pas des étudiants
     # --- création avancée, jeux et loisirs
     ("/api/cloud", "cloud"), ("/api/mirror", "mirror"), ("/api/clipper", "gaming"), ("/api/afk", "gaming"), ("/api/babel", "gaming"), ("/api/tilt", "gaming"), ("/api/brb", "gaming"), ("/api/compress", "creator"), ("/api/youtube", "creator"), ("/api/animsetup", "creator"), ("/api/cinepulse", "creator"), ("/api/subs", "google"),
-    ("/api/chess", "leisure"), ("/api/study", "leisure"), ("/api/pet", "leisure"), ("/api/jeux", "leisure"), ("/api/chill", "leisure"), ("/ws/chess", "leisure"), ("/ws/pet", "leisure"),
+    ("/api/chess", "leisure"), ("/api/study", "leisure"), ("/api/pet", "leisure"), ("/api/jeux", "leisure"), ("/api/chill", "leisure"), ("/api/sport", "leisure"), ("/ws/chess", "leisure"), ("/ws/pet", "leisure"),
     ("/api/mobile/chess", "leisure"), ("/api/train", "leisure"), ("/api/mobile/train", "leisure"),
     ("/api/chessedit", "leisure"),
     ("/api/gamecoach", "gaming"), ("/api/lol", "gaming"), ("/api/voicemod", "gaming"),
@@ -345,7 +345,7 @@ def info():
 
 
 # ------------------------------------------------------------------ données personnelles séparées par profil
-PRIVATE_CONFIG_KEYS = ("zeus_ics_url", "moodle_ics_url", "moodle_token", "moodle_base_url", "cloud_url", "cloud_refresh", "cloud_user", "depot_forge_ics")
+PRIVATE_CONFIG_KEYS = ("zeus_ics_url", "moodle_ics_url", "moodle_token", "moodle_base_url", "cloud_url", "cloud_refresh", "cloud_user", "depot_forge_ics", "epita_news_key", "epita_news_client", "epita_news_watch")
 
 
 def data_name(name):

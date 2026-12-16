@@ -190,7 +190,7 @@ def _task_item(t):
 
 
 def _ext_item(source, e):
-    return {"id": f"{source}-{e['uid']}", "source": source, "kind": e["kind"] if source == "zeus" else "deadline",
+    return {"id": f"{source}-{e['uid']}", "source": source, "kind": e["kind"] if source == "zeus" else "info" if e.get("opens") else "deadline",   # info = une activité qui s'ouvre
             "title": e["title"], "start": e["start"], "end": e["end"], "all_day": e["all_day"], "location": e.get("location", ""),
             "notes": e.get("description", ""), "url": e.get("url", ""), "done": bool(e.get("done"))}
 

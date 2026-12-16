@@ -25,6 +25,7 @@
     rg: { art: "settings", ac: "#ef1748", cat: "Système", name: "Réglages", tag: "Thèmes, profil et appareils de confiance : E.N.O.S. à ta main." },
     tb: { art: "tabs", ac: "#ff3b3b", cat: "Système", name: "Gestion Google", tag: "Les onglets du Chrome connecté, en miniatures, fermés en un geste." },
     hb: { art: "team", ac: "#ef1748", cat: "Développement", name: "Hub équipe", tag: "Entrepôt partagé, chat et synchronisation du projet de toute l'équipe." },
+    sp: { art: "sport", ac: "#ff6a1a", cat: "IA & loisirs", name: "Sport", tag: "Compose ta séance, valide chaque série : le repos se chronomètre tout seul et E.N.O.S. te rappelle quand repartir." },
     fr: { art: "friends", ac: "#ef1748", cat: "IA & loisirs", name: "Friends", tag: "Échecs et discussions avec tes amis, chiffrés de bout en bout." },
   };
   const OFF = (() => { try { return localStorage.getItem("enos_toolart") === "off"; } catch (e) { return false; } })();

@@ -27,7 +27,7 @@
   const U = { late: ["#ff2d55", "EN RETARD"], hot: ["#ff7a1a", "URGENT"], warm: ["#f5c000", "AUJOURD'HUI"], soon: ["#3ddc97", "BIENTÔT"], calm: ["#4cc3ff", "PLUS TARD"], done: ["#5b5b66", "FAIT"] };
   function urgency(i, now) {
     if (i.done) return "done";
-    if (i.source === "zeus" && i.kind !== "exam") return "";
+    if ((i.source === "zeus" && i.kind !== "exam") || i.kind === "info") return "";
     if (!i.start) return "calm";
     const end = new Date(i.end || i.start).getTime(), start = new Date(i.start).getTime();
     if (end < now && start < now) return "late";
@@ -99,13 +99,24 @@
             <form class="ag-form" id="ag-form"><input id="ag-t" placeholder="Nouvelle tâche…" maxlength="200" required autocomplete="off"><div class="r"><input id="ag-d" type="datetime-local" style="flex:1"><button class="ag-b pri" type="submit">AJOUTER</button></div></form>
             <div class="ag-bar" id="ag-bar"><i></i></div>
             <div class="ag-tasks" id="ag-tasks"></div><p class="ag-hint">Glisse une tâche (⠿) sur la timeline pour la planifier.</p></section>
+          <section class="ag-card"><h3>EPITA News<span class="sp" id="ag-nwinfo"></span><button class="ag-b sq" type="button" id="ag-nwmax" title="Ouvrir en plein écran" aria-label="EPITA News en plein écran" style="height:26px;width:30px;margin-left:8px">⤢</button></h3><div class="ag-news" id="ag-news"></div></section>
           <section class="ag-card"><h3>Sources<span class="sp" id="ag-srcinfo"></span></h3><div class="ag-src" id="ag-src"></div><div class="ag-msg" id="ag-msg" hidden></div>
             <form class="ag-cfg" id="ag-cfg" autocomplete="off">
               <label>LIEN D'EXPORT ZEUS (.ics)</label><input id="ag-zeus" type="password" placeholder="https://zeus.ionis-it.com/api/group/…/ics" spellcheck="false">
               <label>MOODLE : LIEN D'EXPORT DU CALENDRIER (.ics)</label><input id="ag-mics" type="password" placeholder="https://moodle…/calendar/export_execute.php?userid=…&authtoken=…" spellcheck="false">
               <p>Les liens contiennent ton jeton : ils sont stockés uniquement sur ce PC (nasko_config.json), jamais renvoyés à l'écran. Zeus : Mon planning → Exporter. Moodle : Calendrier → Importer ou exporter → Exporter → copier l'URL. Champ vide = inchangé.</p>
-              <button class="ag-b pri" type="submit">ENREGISTRER</button></form></section>
-        </div></div><canvas id="ag-fx" aria-hidden="true"></canvas>`;
+              <button class="ag-b pri" type="submit">ENREGISTRER</button>
+              <label>MOODLE : COMPTE RELIÉ (CE QUI RESTE À RENDRE)</label>
+              <p id="ag-mapi-st">Le calendrier .ics ne sait pas ce que tu as déjà rendu. Relie ton compte : E.N.O.S. ouvre la connexion de l'école dans ton navigateur, tu te connectes, puis tu acceptes « Ouvrir E.N.O.S. ». Aucun mot de passe ne passe par E.N.O.S.</p>
+              <button class="ag-b" type="button" id="ag-mapi">CONNECTER MON MOODLE</button>
+              <label>EPITA NEWS : MESSAGES DU JOUR ET IMPORTANTS</label>
+              <p id="ag-nw-st">E.N.O.S. ouvre le forum de l'école : clique « Autoriser » (lecture seule), puis accepte « Ouvrir E.N.O.S. ». C'est tout.</p>
+              <button class="ag-b" type="button" id="ag-nw">CONNECTER EPITA NEWS</button>
+              <div id="ag-nw-paste" hidden><p>Si rien ne revient tout seul : copie le bloc de lettres affiché par le forum et colle-le ici.</p><textarea id="ag-nw-key" rows="3" spellcheck="false" placeholder="Bloc affiché par le forum…"></textarea><button class="ag-b" type="button" id="ag-nw-ok">VALIDER</button></div>
+              <label>MOTS SUIVIS (TOUJOURS IMPORTANTS), SÉPARÉS PAR DES VIRGULES</label><div class="r"><input id="ag-nw-watch" maxlength="200" placeholder="httpd, 42sh, ppex3…" spellcheck="false" style="flex:1"><button class="ag-b" type="button" id="ag-nw-wok">OK</button></div></form></section>
+        </div></div><canvas id="ag-fx" aria-hidden="true"></canvas>
+      <div class="ag-nwfull" id="ag-nwfull" hidden><header><b>EPITA NEWS</b><span id="ag-nwf-info"></span><button class="ag-b sq" type="button" id="ag-nwf-ref" title="Actualiser">↻</button><button class="ag-b pri" type="button" id="ag-nwf-min" title="Revenir à l'agenda (Échap)">⤡ RÉDUIRE</button></header>
+        <div class="ag-nwf-body"><div class="ag-nwf-list" id="ag-nwf-list"></div><article class="ag-nwf-read" id="ag-nwf-read"><p class="ag-hint">Choisis un message à gauche.</p></article></div></div>`;
     document.body.appendChild(s);
     $("ag-close").onclick = close;
     $("ag-syl").onclick = () => window.enosSyllabus && window.enosSyllabus.open();
@@ -131,6 +142,63 @@
       try { await api("/api/epita/config", "POST", body); $("ag-zeus").value = ""; $("ag-mics").value = ""; msg("Sources enregistrées. Synchronisation…", true); await load(true); }
       catch (x) { msg(x.message); }
     };
+    let linkPoll = 0;
+    const mapi = async (st) => {                                              // état du compte Moodle relié
+      try { st = st || await api("/api/epita/config"); } catch (x) { return false; }
+      const on = st.moodle_mode === "api";
+      $("ag-mapi").textContent = on ? "DÉCONNECTER MON MOODLE" : "CONNECTER MON MOODLE";
+      $("ag-mapi").dataset.on = on ? "1" : "";
+      if (on) $("ag-mapi-st").textContent = "Compte relié : l'agenda montre ce qu'il te reste à rendre (un rendu fait disparaît), avec la matière.";
+      return on;
+    };
+    $("ag-mapi").onclick = async () => {
+      clearInterval(linkPoll);
+      try {
+        if ($("ag-mapi").dataset.on) { await mapi(await api("/api/epita/moodle/unlink", "POST", {})); $("ag-mapi-st").textContent = "Compte Moodle déconnecté."; return load(true); }
+        await api("/api/epita/moodle/link", "POST", {});
+        msg("Connecte-toi dans le navigateur, puis accepte « Ouvrir E.N.O.S. ».", true);
+        let n = 0;
+        linkPoll = setInterval(async () => { if (await mapi()) { clearInterval(linkPoll); msg("Moodle est relié. Synchronisation…", true); load(true); } else if (++n > 150) clearInterval(linkPoll); }, 2000);
+      } catch (x) { msg(x.message); }
+    };
+    mapi();
+    // ---- EPITA News : même principe, retour automatique par le protocole ; collage du bloc en repli
+    let nwPoll = 0;
+    const nws = async (st) => {
+      try { st = st || await api("/api/epita/config"); } catch (x) { return false; }
+      $("ag-nw").textContent = st.news ? "DÉCONNECTER EPITA NEWS" : "CONNECTER EPITA NEWS";
+      $("ag-nw").dataset.on = st.news ? "1" : "";
+      if (st.news) { $("ag-nw-st").textContent = "Forum relié (lecture seule)."; $("ag-nw-paste").hidden = true; }
+      if (document.activeElement !== $("ag-nw-watch")) $("ag-nw-watch").value = st.news_watch || "";
+      return !!st.news;
+    };
+    $("ag-nw").onclick = async () => {
+      clearInterval(nwPoll);
+      try {
+        if ($("ag-nw").dataset.on) { await nws(await api("/api/epita/news/unlink", "POST", {})); $("ag-nw-st").textContent = "Forum déconnecté."; return loadNews(true); }
+        await api("/api/epita/news/link", "POST", {});
+        msg("Clique « Autoriser » sur le forum, puis accepte « Ouvrir E.N.O.S. ».", true);
+        let n = 0;
+        nwPoll = setInterval(async () => { if (await nws()) { clearInterval(nwPoll); msg("EPITA News est relié.", true); loadNews(true); } else if (++n === 10) $("ag-nw-paste").hidden = false; else if (n > 300) clearInterval(nwPoll); }, 2000);
+      } catch (x) { msg(x.message); }
+    };
+    $("ag-nw-ok").onclick = async () => {
+      try { clearInterval(nwPoll); await nws(await api("/api/epita/news/key", "POST", { payload: $("ag-nw-key").value })); $("ag-nw-key").value = ""; msg("EPITA News est relié.", true); loadNews(true); }
+      catch (x) { msg(x.message); }
+    };
+    $("ag-nw-wok").onclick = async () => { try { await api("/api/epita/config", "POST", { epita_news_watch: $("ag-nw-watch").value }); msg("Mots suivis enregistrés.", true); loadNews(true); } catch (x) { msg(x.message); } };
+    $("ag-news").onclick = (e) => { const a = e.target.closest("[data-nw]"); if (a) newsFull(+a.dataset.nw); };
+    $("ag-nwmax").onclick = () => newsFull();
+    $("ag-nwf-min").onclick = () => { $("ag-nwfull").hidden = true; };
+    $("ag-nwf-ref").onclick = () => loadNews(true);
+    $("ag-nwf-list").onclick = (e) => { const a = e.target.closest("[data-nw]"); if (a) readTopic(+a.dataset.nw); };
+    $("ag-nwf-read").onclick = (e) => {
+      const a = e.target.closest("[data-href],[data-open]"); if (!a) return;
+      e.preventDefault();
+      api("/api/epita/news/open", "POST", a.dataset.open ? { id: +a.dataset.open } : { url: a.dataset.href }).catch((x) => msg(x.message));
+    };
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("ag-nwfull") && !$("ag-nwfull").hidden) { e.stopPropagation(); $("ag-nwfull").hidden = true; } }, true);
+    nws();
     const wk = $("ag-week");
     wk.addEventListener("pointerdown", onDown);
     wk.addEventListener("click", onWeekClick);
@@ -199,6 +267,65 @@
     if (!wk.dataset.scrolled) { wk.scrollTop = Math.max(0, (new Date().getHours() - h0 - 1) * HH); wk.dataset.scrolled = "1"; }
     $("ag-info").textContent = `${timed.length} élément${timed.length > 1 ? "s" : ""}`;
     renderSources();
+  }
+
+  // ------------------------------------------------------------------ EPITA News : messages du jour et importants
+  let newsOpen = 0;
+  function newsFull(id) {                                                     // lecteur plein écran ; « RÉDUIRE » ou Échap revient à l'agenda
+    $("ag-nwfull").hidden = false;
+    if (id) readTopic(id);
+    else if (!newsOpen) { const first = $("ag-nwf-list").querySelector("[data-nw]"); if (first) readTopic(+first.dataset.nw); }
+  }
+  // Le HTML des messages vient du forum : on ne garde qu'une liste fermée de balises, sans attribut ; les liens s'ouvrent dans le navigateur.
+  const NW_TAGS = new Set(["P", "BR", "UL", "OL", "LI", "STRONG", "B", "EM", "I", "CODE", "PRE", "BLOCKQUOTE", "H1", "H2", "H3", "H4", "HR", "TABLE", "THEAD", "TBODY", "TR", "TD", "TH", "S", "U", "KBD", "DETAILS", "SUMMARY", "SPAN", "DIV", "ASIDE"]);
+  function nwClean(node, out) {
+    node.childNodes.forEach((n) => {
+      if (n.nodeType === 3) return out.appendChild(document.createTextNode(n.nodeValue));
+      if (n.nodeType !== 1) return;
+      const t = n.tagName;
+      if (t === "SCRIPT" || t === "STYLE" || t === "IFRAME" || t === "SVG" || t === "BUTTON" || (n.classList && n.classList.contains("meta"))) return;
+      if (t === "IMG") { if (n.classList.contains("emoji")) out.appendChild(document.createTextNode(n.getAttribute("alt") || "")); else { const s = document.createElement("span"); s.className = "img"; s.textContent = "[image : à voir dans le navigateur]"; out.appendChild(s); } return; }
+      if (t === "A") {
+        const a = document.createElement("a"), h = n.getAttribute("href") || "";
+        if (/^(https:\/\/|\/)/.test(h)) { a.dataset.href = h; a.href = "#"; a.title = h; }
+        nwClean(n, a); return out.appendChild(a);
+      }
+      const el = NW_TAGS.has(t) ? document.createElement(t.toLowerCase()) : document.createDocumentFragment();
+      nwClean(n, el); out.appendChild(el);
+    });
+    return out;
+  }
+  async function readTopic(id) {
+    newsOpen = id;
+    const box = $("ag-nwf-read");
+    $("ag-nwf-list").querySelectorAll(".on").forEach((x) => x.classList.remove("on"));
+    const cur = $("ag-nwf-list").querySelector(`[data-nw="${id}"]`); if (cur) cur.classList.add("on");
+    box.innerHTML = '<p class="ag-hint">Chargement…</p>';
+    let t; try { t = await api("/api/epita/news/topic?id=" + id); } catch (x) { if (newsOpen === id) box.innerHTML = `<p class="ag-hint">${esc(x.message)}</p>`; return; }
+    if (newsOpen !== id) return;
+    box.innerHTML = `<h2>${esc(t.title)}</h2><div class="bar"><span>${t.total} message${t.total > 1 ? "s" : ""}</span><button class="ag-b" type="button" data-open="${t.id}">OUVRIR DANS LE NAVIGATEUR</button></div>`;
+    t.posts.forEach((p) => {
+      const sec = document.createElement("section");
+      sec.innerHTML = `<h4>${esc(p.user)}${p.staff ? ' <em class="k imp">ÉQUIPE</em>' : ""}<small>${p.created ? esc(p.created.slice(8, 10) + "/" + p.created.slice(5, 7) + " à " + p.created.slice(11, 16)) : ""}</small></h4>`;
+      const body = document.createElement("div"); body.className = "msg";
+      nwClean(new DOMParser().parseFromString(p.html, "text/html").body, body);
+      sec.appendChild(body); box.appendChild(sec);
+    });
+    if (t.total > t.posts.length) box.insertAdjacentHTML("beforeend", `<p class="ag-hint">${t.total - t.posts.length} autre(s) message(s) : ouvre le sujet dans le navigateur.</p>`);
+    box.scrollTop = 0;
+  }
+
+  async function loadNews(refresh) {
+    const box = $("ag-news"); if (!box) return;
+    let d; try { d = await api("/api/epita/news" + (refresh ? "?refresh=true" : "")); } catch (x) { return; }
+    if (!d.configured) { $("ag-nwinfo").textContent = "non relié"; box.innerHTML = '<p class="ag-hint">Relie le forum plus bas (« CONNECTER EPITA NEWS ») pour voir ici les messages du jour.</p>'; return; }
+    $("ag-nwinfo").textContent = d.error ? "cache" : d.today + " aujourd'hui" + (d.important ? " · " + d.important + " important" + (d.important > 1 ? "s" : "") : "");
+    const hm = (s) => s.slice(11, 16), dm = (s) => s.slice(8, 10) + "/" + s.slice(5, 7);
+    box.innerHTML = d.items.slice(0, 40).map((i) => `<button type="button" class="ag-nw${i.important ? " imp" : ""}${i.today ? " day" : ""}${i.unread ? " unr" : ""}" data-nw="${i.id}" title="${esc(i.title)}">
+        <b>${i.important ? '<em class="k imp">' + esc(i.why === "suivi" ? "SUIVI" : "IMPORTANT") + "</em>" : ""}${i.new ? '<em class="k">NOUVEAU</em>' : ""}${esc(i.title)}</b>
+        <small>${i.today ? "aujourd'hui " + hm(i.bumped) : dm(i.bumped)}${i.category ? " · " + esc(i.category) : ""}${i.replies ? " · " + i.replies + " rép." : ""}</small></button>`).join("") || '<p class="ag-hint">Aucun message.</p>';
+    $("ag-nwf-list").innerHTML = box.innerHTML; $("ag-nwf-info").textContent = $("ag-nwinfo").textContent;
+    const cur = newsOpen && $("ag-nwf-list").querySelector(`[data-nw="${newsOpen}"]`); if (cur) cur.classList.add("on");
   }
 
   function renderSources() {
@@ -415,6 +542,7 @@
     try {
       data = await api(`/api/agenda/overview?days=7&start=${ymd(weekStart)}${refresh ? "&refresh=true" : ""}`);
       await loadTasks();
+      loadNews(refresh);
       if (!drag) render();
     } catch (e) { msg(e.message); }
     busy = false;

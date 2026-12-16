@@ -157,6 +157,8 @@ def _alerts(d, items, now, cfg):
     sent = 0
     llm_left = MAX_LLM if nasko_llm.configured(cfg) else 0
     for it in items:
+        if it["kind"] == "info":                          # activité Moodle qui s'ouvre : rien à rendre, pas d'alerte
+            continue
         tiers = TIERS.get(it["kind"], (24,))
         start = datetime.fromisoformat(it["start"])
         if it["all_day"] and it["kind"] != "deadline":

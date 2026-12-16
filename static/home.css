@@ -140,6 +140,10 @@ html.os header #tag{order:4}
 .hm-q{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px 10px;border-radius:12px;border:1px solid var(--hm-line);background:#121215;color:var(--hm-text);cursor:pointer;font:700 11px var(--hm-ui);letter-spacing:1px;text-align:center;transition:.25s cubic-bezier(.2,.9,.2,1)}
 .hm-q svg{width:26px;height:26px;fill:none;stroke:var(--hm-red);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:.25s}
 .hm-q:hover{transform:translateY(-3px);border-color:var(--hm-red);box-shadow:var(--hm-glow)}.hm-q:hover svg{transform:scale(1.15)}
+/* grands écrans (1440p, 4K) : le tableau de bord grandit au lieu de rester une colonne de 1500 px au milieu */
+@media (min-width:1800px){#home{zoom:1.1}.hm-grid{max-width:1640px}.hm-feed{max-height:300px}}
+@media (min-width:2300px){#home{zoom:1.18}.hm-grid{max-width:1800px}}
+@media (min-width:3000px){#home{zoom:1.45}}
 @media (max-width:1100px){.hm-hw,.hm-day,.hm-ai,.hm-quick{grid-column:1/-1}.hm-cols{grid-template-columns:1fr}.hm-clock{margin-left:0;text-align:left}}
 
 /* ---------- LANCEUR D'APPLICATIONS */

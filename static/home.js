@@ -37,6 +37,7 @@
     wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',
+    dumbbell: '<path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/>',
     bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0"/>',
   };
   const svg = (k, cls) => `<svg viewBox="0 0 24 24"${cls ? ` class="${cls}"` : ""} aria-hidden="true">${IC[k] || IC.grid}</svg>`;
@@ -47,7 +48,7 @@
     "b-assist": ["term", "dev"], "b-site": ["globe", "dev"], "b-pk": ["box", "dev"], "b-mob": ["phone", "sys"], "b-pet": ["eye", "ia"], "b-vac": ["eye", "ia"],
     "b-dev": ["wrench", "dev"], "b-dep": ["git", "dev"], "b-st": ["chess", "ia"], "b-df": ["chess", "ia"], "b-gs": ["git", "dev"], "b-rg": ["gear", "sys"], "b-se": ["shield", "sys"],
     "b-au": ["music", "crea"], "b-yt": ["yt", "crea"], "b-api": ["gauge", "sys"], "b-sys": ["cpu", "sys"], "b-dc": ["trash", "sys"], "b-og": ["folder", "sys"], "b-cp": ["box", "crea"], "b-cine": ["film", "crea"], "b-subs": ["gauge", "sys"], "b-pdf": ["file", "crea"], "b-sm": ["film", "crea"], "b-syl": ["cal", "school"], "b-qt": ["wrench", "sys"],
-    "b-colis": ["box", "crea"], "b-vm": ["music", "crea"], "b-academy": ["code", "school"], "b-animsetup": ["film", "crea"], "b-friends": ["users", "ia"], "b-checkup": ["shield", "sys"],
+    "b-colis": ["box", "crea"], "b-vm": ["music", "crea"], "b-academy": ["code", "school"], "b-animsetup": ["film", "crea"], "b-friends": ["users", "ia"], "b-sp": ["dumbbell", "ia"], "b-checkup": ["shield", "sys"],
   };
   const CHESS = new Set(["b-st", "b-learn", "b-royale", "b-variants", "b-chessedit", "b-clips", "b-backup", "b-arena", "b-adv"]);    // regroupés derrière « Échecs »
   const CATS = [["all", "TOUT"], ["fav", "FAVORIS"], ["school", "ÉCOLE"], ["dev", "DÉVELOPPEMENT"], ["crea", "CRÉATION"], ["sys", "SYSTÈME"], ["ia", "IA & LOISIRS"]];
