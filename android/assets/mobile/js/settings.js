@@ -31,6 +31,11 @@
       <div class="sec-t">Échiquier · pièces et plateau</div>
       <div class="f"><div class="skin-pick" id="st-skin" role="radiogroup" aria-label="Skin de l'échiquier">${E.skins ? E.skins.list().map((k) => `<button type="button" class="sk${E.skins.cur().id === k.id ? " on" : ""}" data-skin="${k.id}" role="radio" aria-checked="${E.skins.cur().id === k.id}" style="--l:${k.l || "#e5dfd6"};--d:${k.d || "#383c45"}"><span class="sk-b"><img src="${E.skins.of("b", "n", k.id)}" alt=""><img src="${E.skins.of("w", "k", k.id)}" alt=""></span><b>${esc(k.n)}</b><small>${esc(k.s)}</small></button>`).join("") : ""}</div>
         <small>Pièces originales de la collection DualPulse. Le thème d'une partie (E.N.O.S., ETO, GLORIUS…) garde son propre plateau.</small></div>
+      <div id="st-pack" ${E.skins && /^(rocket|lol)$/.test(E.skins.cur().id) ? "" : "hidden"}>
+        <div class="f"><label for="st-pack-theme">Thème du pack (stade, Faille, bannières et effets à l'écran)</label><div class="r"><input id="st-pack-theme" type="checkbox" ${E.settings.get("pack.theme", true) !== false ? "checked" : ""}></div></div>
+        <div class="f"><label for="st-pack-sound">Sons du pack (annonces, foule, gazon, touches de balle)</label><div class="r"><input id="st-pack-sound" type="checkbox" ${E.settings.get("pack.sound", true) !== false ? "checked" : ""}></div>
+          <small>Skins Rocket League et League of Legends : le pack (pièces, thème, sons) vient avec le skin, en plus de la musique choisie pour la partie.</small></div>
+      </div>
       <div class="f"><label for="st-emblem">Emblème au centre des plateaux dessinés (Signature)</label><div class="r"><input id="st-emblem" type="checkbox" ${E.settings.get("chess.emblem", true) !== false ? "checked" : ""}></div></div>
 
       <div class="sec-t">Compagnon des parties · bilan et gaffes</div>
@@ -72,8 +77,12 @@
     s.querySelectorAll("[data-voices]").forEach((b) => (b.onclick = () => pickVoice(b.dataset.voices, b.dataset.p)));
     const emb = s.querySelector("#st-emblem");
     if (emb) emb.onchange = () => E.settings.set("chess.emblem", emb.checked);
+    const pt = s.querySelector("#st-pack-theme"), ps = s.querySelector("#st-pack-sound");
+    if (pt) pt.onchange = () => E.settings.set("pack.theme", pt.checked);
+    if (ps) ps.onchange = () => E.settings.set("pack.sound", ps.checked);
     s.querySelectorAll("#st-skin [data-skin]").forEach((b) => (b.onclick = () => {                     // skin de l'échiquier : appliqué tout de suite
       E.settings.set("chess.skin", b.dataset.skin);
+      const pk = s.querySelector("#st-pack"); if (pk) pk.hidden = !/^(rocket|lol)$/.test(b.dataset.skin);
       s.querySelectorAll("#st-skin [data-skin]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
     }));
     $("#st-scan").onclick = () => { U.closeSheet(true); E.pairScan.open(); };

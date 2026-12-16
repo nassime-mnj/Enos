@@ -1,5 +1,6 @@
-"""Pack Rocket League (1.175, PRIVÉ : js/rl.js, css/rl.css, skin « rocket ») : absent de la version grand public (skin, thème, arène) ;
-dans une offre privée : skin pixel art (pièces + terrain), thème « stade » qui impose le skin le temps de la partie, foule du stade,
+"""Pack Rocket League (1.175, PRIVÉ : js/rl.js, css/rl.css, skin « rocket ») : absent de la version grand public (skin, pack) ;
+dans une offre privée : skin pixel art (pièces + terrain) ; 1.177 = le pack SUIT LE SKIN (thème « stade » + sons, interrupteurs « pack.theme » / « pack.sound »)
+EN PLUS de la musique choisie (plus de thème « rl »), foule du stade sur son propre canal, touches de balle sur les prises (dame : démolition), boost au roque,
 compte à rebours 3-2-1-GO seulement quand le joueur a les Blancs (plateau bloqué jusqu'au GO), « GOAL! » puis victoire au mat,
 « What a save! » quand un roi sort d'un échec, « This is Rocket League » sur un brillant ; aucune erreur JavaScript."""
 import os
@@ -29,9 +30,9 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(500)
 
     # ---- fichiers : sons retouchés, images du stade, skin
-    dur = ev("""async () => { const out = {}; for (const n of ['countdown', 'but', 'victoire', 'brillant', 'sauvetage']) { const a = new Audio('audio/rl/' + n + '.mp3');
+    dur = ev("""async () => { const out = {}; for (const n of ['countdown', 'but', 'victoire', 'brillant', 'sauvetage', 'touche_1', 'touche_6', 'demolition', 'tir', 'boost']) { const a = new Audio('audio/rl/' + n + '.mp3');
         await new Promise((r) => { a.onloadedmetadata = r; a.onerror = r; setTimeout(r, 4000); }); out[n] = Math.round(a.duration * 10) / 10; } return out; }""")
-    check(5 < dur["countdown"] < 6.2 and 5 < dur["but"] < 6.5 and 11 < dur["victoire"] < 13 and 8.5 < dur["brillant"] < 10.5 and 2 < dur["sauvetage"] < 3, "sons décodés : %s" % dur)
+    check(5 < dur["countdown"] < 6.2 and 5 < dur["but"] < 6.5 and 11 < dur["victoire"] < 13 and 8.5 < dur["brillant"] < 10.5 and 2 < dur["sauvetage"] < 3 and all(0.2 < dur[k] < 3.5 for k in ("touche_1", "touche_6", "demolition", "tir", "boost")), "sons décodés : %s" % dur)
     for f in ["img/rl/stade.webp", "img/rl/logo.webp", "img/skins/rocket/plateau.webp"]:
         r = pg.request.get(URL + f)
         check(r.ok and len(r.body()) > 5000, "fichier %s" % f)
@@ -49,11 +50,11 @@ with sync_playwright() as pw:
     pg.wait_for_selector("#su-th", timeout=5000)
     check("rl" not in pg.eval_on_selector_all("#su-th option", "o => o.map(x => x.value)"), "public : pas de thème Rocket League")
     pg.click(".sheet button >> text=ANNULER")
-    ev("ENOS.settings.set('defi.theme', 'rl')")
+    ev("ENOS.settings.set('chess.skin', 'rocket')")
     ev(A + ".launch('coach', {color: 'w', elo: 800})")
     pg.wait_for_timeout(700)
     s = state(pg)
-    check(not s["rl"] and not s["kick"] and s["skin"] == "classic", "public : un thème « rl » enregistré ne fait rien : %s" % {k: s[k] for k in ("rl", "kick", "skin")})
+    check(not s["rl"] and not s["kick"] and s["skin"] == "classic", "public : un skin « rocket » enregistré ne fait rien : %s" % {k: s[k] for k in ("rl", "kick", "skin")})
     ev(A + ".g.paused = true")
 
     # ---- offre privée (appli du propriétaire et des amis)
@@ -64,24 +65,28 @@ with sync_playwright() as pw:
     check(ev("!!document.querySelector('#st-skin [data-skin=rocket]')"), "privé : bouton du skin dans les Réglages")
     ev("document.querySelector('#st-skin [data-skin=rocket]').click()"); pg.wait_for_timeout(300)
     check(ev("ENOS.skins.cur().id") == "rocket" and "img/skins/rocket/plateau.webp" in ev("getComputedStyle(document.documentElement).getPropertyValue('--sq-tex')"), "privé : skin choisi, terrain de foot en fond")
-    ev("ENOS.settings.set('chess.skin', 'classic')")
+    check(ev("!document.querySelector('#st-pack').hidden"), "Réglages : interrupteurs du pack affichés avec le skin")
+    ev("document.querySelector('#st-skin [data-skin=classic]').click()"); pg.wait_for_timeout(200)
+    check(ev("document.querySelector('#st-pack').hidden"), "… et cachés avec un autre skin")
+    ev("ENOS.settings.set('chess.skin', 'rocket')")
     pg.reload(); pg.wait_for_selector("#tabbar"); pg.wait_for_timeout(500)
     check(ev("ENOS.plans.current()") == "enos_std" and ev("ENOS.skins.list().some(s => s.id === 'rocket')"), "après redémarrage : offre Amis, skin toujours proposé")
     open_tool(pg, "defis")
     ev(A + ".setup('coach')")
     pg.wait_for_selector("#su-th", timeout=5000)
-    check("rl" in pg.eval_on_selector_all("#su-th option", "o => o.map(x => x.value)"), "privé : thème Rocket League proposé")
-    pg.select_option("#su-th", "rl")
-    check("GOAL" in pg.inner_text("#su-thh"), "le thème est expliqué")
+    check("rl" not in pg.eval_on_selector_all("#su-th option", "o => o.map(x => x.value)"), "privé : Rocket League n'est plus une musique")
+    pg.select_option("#su-th", "ost")
+    check("Rocket League" in pg.inner_text("#su-thh"), "la feuille rappelle que le pack s'ajoute à la musique")
     pg.click(".sheet button >> text=ANNULER")
 
-    # ---- partie avec les Blancs : compte à rebours, plateau bloqué jusqu'au GO, skin imposé, foule
-    ev("ENOS.settings.set('defi.theme', 'rl')")
+    # ---- partie avec les Blancs : compte à rebours, plateau bloqué jusqu'au GO, skin du pack, foule + la musique choisie
+    ev("ENOS.settings.set('defi.theme', 'glorius')")
     ev(A + ".launch('coach', {color: 'w', elo: 800})")
     pg.wait_for_timeout(500)
     s = state(pg)
     check(s["rl"] and s["kick"] and s["busy"] and "countdown" in s["played"], "Blancs : thème, compte à rebours, plateau bloqué : %s" % {k: s[k] for k in ("rl", "kick", "busy")})
-    check(s["skin"] == "rocket" and "/img/skins/rocket/" in s["pce"], "skin Rocket League imposé pendant la partie (réglage : classique)")
+    check(s["skin"] == "rocket" and "/img/skins/rocket/" in s["pce"], "skin Rocket League (celui des Réglages)")
+    check(not ev("document.documentElement.classList.contains('glotheme')"), "musique GLORIUS : son habillage laisse la place au stade")
     pg.wait_for_timeout(1200)
     pg.screenshot(path=SH + "rl_countdown.png")
     tap(pg, "e2"); tap(pg, "e4")
@@ -90,13 +95,14 @@ with sync_playwright() as pw:
     check("GO" in ev("(document.querySelector('.rl-kick .rl-n') || {}).textContent || ''"), "« GO! » affiché au déblocage")
     pg.wait_for_timeout(1200)
     s = state(pg)
-    check(s["mus"] == "amb_1.ogg", "foule du stade en fond : %s" % s["mus"])
+    check(s["mus"] == "ost.mp3" and "foule" in s["played"], "la musique choisie (GLORIUS) + la foule sur son propre canal : %s" % s["mus"])
     pg.screenshot(path=SH + "rl_partie.png")
     tap(pg, "e2"); tap(pg, "e4")
     pg.wait_for_function(A + ".g.moves.length >= 1", timeout=8000)
     check(ev(A + ".g.moves[0].san") == "e4", "après le GO : on joue")
     check(ev("Date.now() - (ENOS.chessSound.lastGrass || 0)") < 15000, "déplacement sur le terrain : bruit de gazon")
     ev(A + ".g.paused = true")
+    ev("ENOS.settings.set('defi.theme', 'off')")
 
     # ---- partie avec les Noirs : pas de compte à rebours
     ev("ENOS.rl.stop()")
@@ -132,6 +138,16 @@ with sync_playwright() as pw:
     check(p.index("but") < p.index("victoire"), "« GOAL! » puis la musique de victoire : %s" % p)
     pg.screenshot(path=SH + "rl_victoire.png")
 
+    check(not ev("!!document.querySelector('.rl-win.lose')"), "but du camp du bas : VICTOIRE")
+    ev("ENOS.rl.goal('b', false)")
+    pg.wait_for_selector(".rl-win.lose", timeout=7000)
+    check("DÉFAITE" in ev("document.querySelector('.rl-win.lose').textContent"), "but du camp du haut : DÉFAITE (sans musique de victoire)")
+
+    # ---- prises et roque : touches de balle, démolition, boost
+    ev("ENOS.rl.stop(); ENOS.chessSound.play('capture', {san: 'exd5', captured: 'p'}); ENOS.chessSound.play('capture', {san: 'Nxd8', captured: 'q'}); ENOS.chessSound.play('move', {san: 'O-O'})")
+    pl = state(pg)["played"][-3:]
+    check(pl[0].startswith("touche_") and pl[1] == "demolition" and pl[2] == "boost", "prise = touche de balle, dame prise = démolition, roque = boost : %s" % pl)
+
     # ---- brillant
     ev("ENOS.rl.brilliant()")
     pg.wait_for_timeout(500)
@@ -141,8 +157,10 @@ with sync_playwright() as pw:
     # ---- sortie de partie : tout s'arrête, skin rendu
     ev("ENOS.rlModeOff()")
     s = state(pg)
-    check(not s["rl"] and s["skin"] == "classic" and not ev("document.querySelectorAll('.rl-fx').length"), "fin du thème : skin des Réglages rendu, effets retirés")
-    ev("ENOS.chessSound.lastGrass = 0; ENOS.chessSound.play('move')")
+    check(not s["rl"] and not ev("document.querySelectorAll('.rl-fx').length"), "fin de partie : thème et effets retirés")
+    ev("ENOS.settings.set('pack.sound', false); ENOS.chessSound.lastGrass = 0; ENOS.chessSound.play('move')")
+    check(not ev("ENOS.chessSound.lastGrass"), "sons du pack coupés : pas de gazon")
+    ev("ENOS.settings.set('pack.sound', true); ENOS.settings.set('chess.skin', 'classic'); ENOS.chessSound.lastGrass = 0; ENOS.chessSound.play('move')")
     check(not ev("ENOS.chessSound.lastGrass"), "plateau classique : pas de gazon")
     ev("ENOS.settings.set('chess.skin', 'rocket'); ENOS.chessSound.play('capture')")
     check(ev("ENOS.chessSound.lastGrass") > 0, "skin Rocket League choisi dans les Réglages : gazon aussi hors du thème")

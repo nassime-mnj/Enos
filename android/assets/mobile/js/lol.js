@@ -3,7 +3,11 @@
 // Sons fournis par le propriétaire (audio/lol/, usage perso : à retirer avant toute diffusion), niveaux harmonisés ; visuels tirés de sa planche
 // (pièces et terrain = skin « lol », js/skins.js ; img/lol/ : emblème, cristal). Bleu = Blancs, rouge = Noirs.
 //   E.lol.allowed()            le pack est-il disponible (offre privée) ?
-//   E.lol.theme(on)            thème « faille » (css/lol.css : html.loltheme), skin League of Legends imposé pendant la partie
+// 1.177 : le pack est LIÉ AU SKIN « lol » (Réglages › Échiquier) — choisir le skin = son thème et ses sons, en plus de la musique choisie
+// (jamais classé « musique » ; la musique de la Faille est une musique à part, « srift »). Interrupteurs « pack.theme » (thème, bannières) et « pack.sound » (annonces).
+// Point de vue : « nous » = le camp du BAS de l'écran (le joueur ; en combat de bots, le bot du bas), l'ennemi = celui du haut.
+//   E.lol.active()             skin League of Legends en place (et pack disponible) ?
+//   E.lol.theme(on)            thème « faille » (css/lol.css : html.loltheme) si « pack.theme »
 //   E.lol.intro()              « recherche d'une partie » puis « partie trouvée » (sons du client)
 //   E.lol.kill(st, mv)         LOGIQUE PURE : annonce d'une prise (voir plus bas) -> clé du son ou ""
 //   E.lol.onMove(g, col, m)    après chaque coup de m_defis.js : tient la série de prises et annonce
@@ -14,9 +18,12 @@
 (() => {
   const E = (window.ENOS = window.ENOS || {}), L = (E.lol = {});
   const base = () => E.assetBase || "";
-  const soundOn = () => !E.settings || E.settings.get("chess.sound", true) !== false;
+  const setting = (k, d) => (E.settings ? E.settings.get(k, d) : d);
+  const soundOn = () => setting("chess.sound", true) !== false && setting("pack.sound", true) !== false;
   const reduced = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   L.allowed = () => !!(E.plans && E.plans.isPrivate && E.plans.isPrivate());
+  L.active = () => L.allowed() && !!(E.skins && E.skins.cur && E.skins.cur().id === "lol");
+  L.look = () => setting("pack.theme", true) !== false;
 
   // ------------------------------------------------------------------ annonces (logique pure, testée par android/tests/node/lol.test.js)
   // Une « série » = les coups successifs d'un même camp qui prennent chacun une pièce (un coup sans prise la remet à zéro).
@@ -63,6 +70,7 @@
 
   const host = () => [...document.querySelectorAll("#df-board")].find((e) => e.offsetParent) || document.getElementById("df-board");
   const fx = (cls, html, ms) => {
+    if (!L.look()) { const d = document.createElement("div"); d.innerHTML = html; return d; }   // thème coupé : bannières invisibles, les annonces restent à l'oral
     const d = document.createElement("div"); d.className = "lol-fx " + cls; d.innerHTML = html; document.body.appendChild(d);
     if (ms) later(() => { d.classList.add("out"); later(() => d.remove(), 450); }, ms);
     return d;
@@ -72,8 +80,8 @@
   // ------------------------------------------------------------------ thème
   L.theme = (on) => {
     const H = document.documentElement;
-    if (on && L.allowed()) { H.classList.add("loltheme"); if (E.skins && E.skins.force) E.skins.force("lol"); }
-    else { H.classList.remove("loltheme"); if (E.skins && E.skins.force) E.skins.force(""); L.stop(); }
+    if (on && L.allowed() && L.look()) H.classList.add("loltheme");
+    else { H.classList.remove("loltheme"); if (!on) L.stop(); }
   };
 
   // ------------------------------------------------------------------ entrée : file d'attente, puis partie trouvée
@@ -95,11 +103,12 @@
     document.querySelectorAll(".lol-kill").forEach((x) => x.remove());
     const enemy = /^e_|ally_slain/.test(key);
     const d = fx("lol-kill " + (enemy ? "red" : "blue") + (key === "first_blood" ? " fb" : "") + (key === "legendary" ? " leg" : ""),
-      `<i class="lol-wing l"></i><b>${LABEL[key]}</b><i class="lol-wing r"></i>${enemy && key !== "ally_slain" ? "<small>l'adversaire enchaîne</small>" : ""}`, 2300);
+      `<i class="lol-wing l"></i><b>${LABEL[key]}</b><i class="lol-wing r"></i>${enemy && key !== "ally_slain" ? "<small>" + (L.vs ? "le camp du haut enchaîne" : "l'adversaire enchaîne") + "</small>" : ""}`, 2300);
     onBoard(d, 0.3);
   };
   L.onMove = (g, col, m) => {
     if (!g.lolSt) g.lolSt = L.newState();
+    L.vs = !g.me;                                                              // combat de bots : « nous » = le bot du bas
     const key = L.kill(g.lolSt, { col, me: g.lolMe || "w", piece: m.piece, captured: m.captured || "" });
     if (key) L.announce(key);                                                  // tout de suite, avec le bruit de la prise (un délai serait retardé par le calcul du moteur)
     return key;

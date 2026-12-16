@@ -1,5 +1,6 @@
-"""Pack League of Legends (1.176, PRIVÉ : js/lol.js, css/lol.css, skin « lol ») : absent de la version grand public (skin, thème, arène) ;
-dans une offre privée : skin (champions de pierre, terrain d'herbe et de pierre), thème qui impose le skin le temps de la partie,
+"""Pack League of Legends (1.176, PRIVÉ : js/lol.js, css/lol.css, skin « lol ») : absent de la version grand public (skin, pack, musique) ;
+dans une offre privée : 1.177 = le pack SUIT LE SKIN (thème + sons, interrupteurs « pack.theme » / « pack.sound ») en plus de la musique choisie
+(musique de la Faille « srift » au choix, plus de thème « lol ») ; en combat de bots, « nous » = le bot du bas ;
 « recherche d'une partie » puis « partie trouvée » à l'entrée, first blood à la première prise, maîtrise sur un brillant, ping « ? »,
 VICTOIRE au mat, DÉFAITE ; aucune erreur JavaScript. La logique des annonces est testée par tests/node/lol.test.js."""
 import os
@@ -47,13 +48,13 @@ with sync_playwright() as pw:
     open_tool(pg, "defis")
     ev(A + ".setup('coach')")
     pg.wait_for_selector("#su-th", timeout=5000)
-    check("lol" not in pg.eval_on_selector_all("#su-th option", "o => o.map(x => x.value)"), "public : pas de thème League of Legends")
+    check(not {"lol", "srift"} & set(pg.eval_on_selector_all("#su-th option", "o => o.map(x => x.value)")), "public : ni thème ni musique League of Legends")
     pg.click(".sheet button >> text=ANNULER")
-    ev("ENOS.settings.set('defi.theme', 'lol')")
+    ev("ENOS.settings.set('defi.theme', 'srift'); ENOS.settings.set('chess.skin', 'lol')")
     ev(A + ".launch('coach', {color: 'w', elo: 800})")
     pg.wait_for_timeout(600)
     s = state(pg)
-    check(not s["lol"] and not s["q"] and s["skin"] == "classic", "public : un thème « lol » enregistré ne fait rien")
+    check(not s["lol"] and not s["q"] and s["skin"] == "classic" and not ev("ENOS._fish && /faille/.test(ENOS._fish.src)"), "public : skin « lol » et musique « srift » enregistrés ne font rien")
     ev(A + ".g.paused = true")
 
     # ---- offre privée
@@ -63,18 +64,19 @@ with sync_playwright() as pw:
     open_tool(pg, "defis")
     ev(A + ".setup('coach')")
     pg.wait_for_selector("#su-th", timeout=5000)
-    check("lol" in pg.eval_on_selector_all("#su-th option", "o => o.map(x => x.value)"), "privé : thème League of Legends proposé")
-    pg.select_option("#su-th", "lol")
-    check("First blood" in pg.inner_text("#su-thh"), "le thème est expliqué")
+    opts = pg.eval_on_selector_all("#su-th option", "o => o.map(x => x.value)")
+    check("srift" in opts and "lol" not in opts and "rl" not in opts, "privé : musique de la Faille proposée, les packs ne sont plus des thèmes (%s)" % opts)
+    pg.select_option("#su-th", "srift")
+    check("Faille" in pg.inner_text("#su-thh") and "s'ajoutent" in pg.inner_text("#su-thh"), "la musique est expliquée, avec le pack du skin")
     pg.click(".sheet button >> text=ANNULER")
 
-    # ---- entrée : file d'attente, partie trouvée ; skin imposé
-    ev("ENOS.settings.set('defi.theme', 'lol')")
+    # ---- entrée : file d'attente, partie trouvée ; le skin choisi + la musique choisie (OST « Lethe »)
+    ev("ENOS.settings.set('defi.theme', 'ost')")
     ev(A + ".launch('coach', {color: 'b', elo: 800})")
     pg.wait_for_timeout(500)
     s = state(pg)
     check(s["lol"] and s["q"] and s["played"][:1] == ["file"], "entrée : thème + « recherche d'une partie »")
-    check(s["skin"] == "lol" and "/img/skins/lol/" in s["pce"], "skin League of Legends imposé pendant la partie")
+    check(s["skin"] == "lol" and "/img/skins/lol/" in s["pce"], "skin League of Legends (celui des Réglages)")
     pg.screenshot(path=SH + "lol_file.png")
     pg.wait_for_timeout(1700)
     s = state(pg)
@@ -131,9 +133,46 @@ with sync_playwright() as pw:
     check(True, "… puis s'ouvre")
     pg.screenshot(path=SH + "lol_victoire.png")
 
-    ev("ENOS.lolModeOff()")
+    ev("ENOS.lolModeOff(); ENOS.ui.closeSheet(true)")
+    pg.wait_for_timeout(300)
     s = state(pg)
-    check(not s["lol"] and s["skin"] == "classic" and not ev("document.querySelectorAll('.lol-fx').length"), "fin du thème : skin des Réglages rendu, effets retirés")
+    check(not s["lol"] and not ev("document.querySelectorAll('.lol-fx').length"), "fin de partie : thème et effets retirés")
+
+    # ---- musique de la Faille : une musique comme les autres, avec le pack par-dessus
+    ev("ENOS.settings.set('defi.theme', 'srift')")
+    ev(A + ".launch('coach', {color: 'w', elo: 800})")
+    pg.wait_for_timeout(900)
+    check(ev("!!(ENOS._fish && /faille[.]ogg/.test(ENOS._fish.src))") and state(pg)["lol"], "musique de la Faille + thème du pack")
+    dur = ev("""new Promise((r) => { const a = new Audio('audio/lol/faille.ogg'); a.onloadedmetadata = () => r(a.duration); a.onerror = () => r(-1); setTimeout(() => r(-2), 6000); })""")
+    check(dur > 1200, "faille.ogg décodée (%.0f s)" % dur)
+    ev(A + ".g.paused = true; ENOS.lolModeOff()")
+
+    # ---- interrupteurs : thème coupé = sons seuls ; tout coupé = rien
+    ev("ENOS.settings.set('defi.theme', 'off'); ENOS.settings.set('pack.theme', false)")
+    ev(A + ".launch('coach', {color: 'w', elo: 800, resume: %s})" % res(["e2e4", "d7d5"]))
+    pg.wait_for_timeout(700)
+    tap(pg, "e4"); tap(pg, "d5")
+    pg.wait_for_timeout(700)
+    s = state(pg)
+    check(not s["lol"] and s["played"][-1:] == ["first_blood"] and not ev("document.querySelectorAll('.lol-fx').length"), "thème coupé : annonce à l'oral, aucune bannière ni décor")
+    ev(A + ".g.paused = true; " + A + ".g.token++; ENOS.lolModeOff()")
+    ev("ENOS.settings.set('pack.sound', false)")
+    ev(A + ".launch('coach', {color: 'w', elo: 800})")
+    pg.wait_for_timeout(500)
+    check(not ev(A + ".g.lol") and not state(pg)["q"], "thème et sons coupés : le pack ne fait rien (le skin reste)")
+    ev(A + ".g.paused = true; ENOS.settings.set('pack.theme', true); ENOS.settings.set('pack.sound', true)")
+
+    # ---- combat de bots : « nous » = le bot du bas
+    ev("ENOS.settings.set('defi.arena', 'none')")
+    ev(A + ".launch('combat', {arena: 'none'})")
+    pg.wait_for_timeout(600)
+    me = ev(A + ".g.lolMe"); fl = ev(A + ".g.flip")
+    check(me == ("b" if fl else "w"), "combat : point de vue = camp du bas (%s, flip=%s)" % (me, fl))
+    ev(A + ".g.token++; " + A + ".g.paused = true")
+    k = ev("(() => { const g = { lolMe: 'w', me: null, lolSt: ENOS.lol.newState() }; ENOS.lol.onMove(g, 'b', { piece: 'p', captured: 'p' }); return ENOS.lol.onMove(g, 'b', { piece: 'n', captured: 'p' }); })()")
+    pg.wait_for_timeout(300)
+    check(k == "e_double" and "camp du haut" in ev("(document.querySelector('.lol-kill') || {}).textContent || ''"), "combat : le bot du haut enchaîne = « enemy double kill », bandeau « le camp du haut enchaîne »")
+    ev("ENOS.lolModeOff(); ENOS.settings.set('chess.skin', 'classic')")
     ev("ENOS.plans.simulate('')")
     check(not errs, "aucune erreur JavaScript : %s" % errs[:3])
     b.close()
