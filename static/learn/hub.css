@@ -176,7 +176,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 .grp-h:not(.in){opacity:0}.grp-h.in{animation:fadeUp .8s var(--ease) both}.grp-h.in .grp-line{transform:scaleX(1)}
 .bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(190px,auto);gap:18px}
 .b-jouer [data-id=play]{grid-column:span 6;grid-row:span 2}
-.b-jouer :is([data-id=ranked],[data-id=arena],[data-id=royale]){grid-column:span 6}.b-jouer [data-id=shop]{grid-column:span 8}
+.b-jouer :is([data-id=cups],[data-id=ranked],[data-id=arena],[data-id=royale]){grid-column:span 6}.b-jouer [data-id=shop]{grid-column:span 8}
 .b-apprendre .mc{grid-column:span 3}
 .b-creer [data-id=chessedit]{grid-column:span 6}.b-creer [data-id=clips],.b-creer [data-id=game]{grid-column:span 3}
 
@@ -337,7 +337,7 @@ body.arena-on main{max-width:none}
 @media (max-width:1024px){
   .hero{grid-template-columns:1fr;padding:0 32px}.hero-copy{padding:40px 0 0}.hero-scene{min-height:400px}
   .sc-board{width:min(360px,56vw)}.sc-knight{height:86%}
-  .b-jouer :is([data-id=ranked],[data-id=arena],[data-id=royale],[data-id=shop]),.b-creer [data-id=chessedit]{grid-column:span 12}
+  .b-jouer :is([data-id=cups],[data-id=ranked],[data-id=arena],[data-id=royale],[data-id=shop]),.b-creer [data-id=chessedit]{grid-column:span 12}
   #top-search{width:auto}#top-search span:nth-of-type(1){display:none}
 }
 @media (max-width:720px){

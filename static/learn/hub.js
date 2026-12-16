@@ -16,7 +16,8 @@
   const MODES = [
     { id: "play", act: "play", g: "jouer", icon: "eye", title: "Jouer contre E.N.O.S.", desc: "Stockfish jusqu'à 3650 Elo, chaque coup jugé en direct, trash talk et voix. Choisis ton défi.", art: "img/ui/eyeking.webp", size: "xl", tags: ["Stockfish", "Jugement des coups", "Voix"],
       subs: [["enos", "Défi E.N.O.S.", "eye"], ["coach", "Cours avec ETO", "grad"], ["speedrun", "Speedrun", "zap"], ["titans", "Choc des titans", "swords"], ["boss", "Boss final", "skull"]] },
-    { id: "ranked", t: "ranked", g: "jouer", icon: "trophy", title: "Arène classée", desc: "Un adversaire au hasard, de ton niveau. Huit rangs à gravir.", size: "wide", art: "@rank", tags: ["Recherche d'adversaire", "8 rangs"] },
+    { id: "cups", t: "cups", g: "jouer", icon: "trophy", title: "Tournois", desc: "Des tournois jour et nuit, avec ou sans toi. Inscris-toi, joue, ou regarde les parties en direct.", size: "wide", art: "img/cup/asie.webp", tags: ["16 joueurs", "En direct", "6 univers"] },
+    { id: "ranked", t: "ranked", g: "jouer", icon: "medal", title: "Arène classée", desc: "Un adversaire au hasard, de ton niveau. Huit rangs à gravir.", size: "wide", art: "@rank", tags: ["Recherche d'adversaire", "8 rangs"] },
     { id: "arena", t: "arena", g: "jouer", icon: "swords", title: "Arène des bots", desc: "Bots E.N.O.S., légendes, joueurs pro, streamers : affronte-les ou fais-les combattre entre eux.", size: "wide", art: "@bots", tags: ["Chat", "Titres GM/IM", "Combats"] },
     { id: "shop", t: "shop", g: "jouer", icon: "cart", title: "Boutique", desc: "Des thèmes d'échiquier, gagnés en jouant.", size: "wide", art: "@shop", tags: ["Enyx", "4 raretés"] },
     { id: "chesstheme", t: "chesstheme", g: "jouer", icon: "palette", title: "Thème", desc: "Plateau, pièces, musique et sons : mélange tout.", art: "img/skins/obsidienne/wk.webp", tags: ["Pièces", "Plateau", "Musique"] },

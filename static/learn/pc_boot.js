@@ -52,7 +52,7 @@
       } catch (e) { $("#app-game").innerHTML = `<div class="card"><p class="muted">Revue indisponible : ${E.esc(e.message)}</p></div>`; }
       return;
     }
-    if (built[t]) { const m0 = (GAME_IDS.includes(t) || /^(coach|ranked|shop|chesstheme)$/.test(t)) && E.suite.modules.find((x) => x.id === t); if (m0 && m0.onShow) m0.onShow(); return; }
+    if (built[t]) { const m0 = (GAME_IDS.includes(t) || /^(coach|cups|ranked|shop|chesstheme)$/.test(t)) && E.suite.modules.find((x) => x.id === t); if (m0 && m0.onShow) m0.onShow(); return; }
     built[t] = true;
     try {
       for (const f of need[t] || (GAME_IDS.includes(t) ? need.games : [])) { if (!built["f:" + f]) { await load(f); built["f:" + f] = true; } }
@@ -65,7 +65,7 @@
   document.querySelectorAll("[data-i]").forEach((b) => b.insertAdjacentHTML("afterbegin", E.hubIcon(b.dataset.i)));          // icônes de la barre latérale
   const ti = $("#top-search .ts-i"), tp = $("#top-play .tp-i"); if (ti) ti.outerHTML = E.hubIcon("search"); if (tp) tp.outerHTML = E.hubIcon("play");
   if (E.hub) E.hub.init();
-  const H = location.hash.slice(1), TABS = [...GAME_IDS, "advisor", "course", "game", "arena", "ranked", "shop", "chesstheme", "simul", "royale", "variants", "gamble", "chessedit", "clips", "backup", "learn", "coach", "prime"];
+  const H = location.hash.slice(1), TABS = [...GAME_IDS, "advisor", "course", "game", "arena", "cups", "ranked", "shop", "chesstheme", "simul", "royale", "variants", "gamble", "chessedit", "clips", "backup", "learn", "coach", "prime"];
   show(TABS.includes(H) ? H : "hub");
   if (window.parent !== window) {
     const b = $("#close");

@@ -17,9 +17,9 @@
 
   S.wallet = () => {
     const G = C.GAIN, ago = (t) => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-    const s = E.ui.sheet({ title: C.NAME, options: [{ label: "FERMER" }], html: `<div class="wl"><div class="wl-b">${C.coin(64)}<b>${C.fmt(C.bal())}</b></div>
+    const s = E.ui.sheet({ title: C.NAME, options: [{ label: "BOUTIQUE", fn: () => { if (document.getElementById("app-shop")) E.suite.open("shop"); else { E.ui.go("tools"); E.modules.open("shop"); } } }, { label: "FERMER" }], html: `<div class="wl"><div class="wl-b">${C.coin(64)}<b>${C.fmt(C.bal())}</b></div>${C.canGive() ? `<h4>Give</h4>${C.giveHtml()}` : ""}
       <dl><div><dt>Partie d'échecs gagnée</dt><dd>+${G.win}</dd></div><div><dt>Nulle</dt><dd>+${G.draw}</dd></div><div><dt>Défaite</dt><dd>+${G.lose}</dd></div><div><dt>Coup brillant (3 par partie)</dt><dd>+${G.brill}</dd></div><div><dt>Autres jeux, gagné / joué</dt><dd>+${G.gameWin} / +${G.game}</dd></div><div><dt>Nouveau rang en classé</dt><dd>+${E.rank ? E.rank.TIER_BONUS : 200}</dd></div></dl>
-      <p class="muted">Une partie d'échecs compte à partir de 10 coups joués.</p>${C.canGive() ? `<h4>Give</h4>${C.giveHtml()}` : ""}
+      <p class="muted">Une partie d'échecs compte à partir de 10 coups joués.</p>
       ${C.log().length ? `<h4>Derniers mouvements</h4><ul class="wl-l">${C.log().slice(0, 8).map(([t, n, w]) => `<li><span>${esc(w)}<small>${ago(t)}</small></span><b class="${n < 0 ? "neg" : ""}">${n > 0 ? "+" : "−"}${C.fmt(Math.abs(n))}</b></li>`).join("")}</ul>` : ""}</div>` });
     C.giveWire(s, () => { s.querySelector(".wl-b b").textContent = C.fmt(C.bal()); });
   };
@@ -62,7 +62,7 @@
     build(el) {
       const paint = (this._p = () => {
         const l = K.list().filter((s) => s.id !== "classic"), f = daily(l), n = l.filter((s) => C.owned(s.id)).length;
-        el.innerHTML = `<div class="sh"><div class="sh-top"><h2>Boutique</h2>${purse()}</div>
+        el.innerHTML = `<div class="sh"><div class="sh-top"><h2>Boutique</h2>${purse()}</div>${C.canGive() ? `<button type="button" class="sh-give" data-purse>${C.coin(26)}<b>ME GIVE DES ${C.NAME.toUpperCase()}</b></button>` : ""}
           <div class="sh-g">${card(f, "feat")}${ORDER.flatMap((r) => l.filter((s) => s !== f && C.rarityId(s.id) === r)).map((s) => card(s)).join("")}</div>
           <p class="sh-n">${n} thème${n > 1 ? "s" : ""} sur ${l.length}. La mise en avant change chaque jour. Les ${C.NAME} se gagnent en jouant, jamais avec de l'argent.</p></div>`;
       });

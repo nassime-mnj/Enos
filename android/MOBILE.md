@@ -1349,4 +1349,13 @@ Version PC (aucun changement de l'application mobile).
 - **Thème** : plateau, pièces, musique (celle du bot, la sienne, ou un fichier personnel) et sons séparés. Les sons et le décor suivent le PLATEAU. Un plateau choisi reste affiché même sous le thème d'un bot. Le choix des skins quitte les Réglages.
 - **Rocket League et League of Legends** : entrée, annonces, but, maîtrise, victoire et défaite refaits (dessin vectoriel, vrai lettrage, une seule chronologie).
 - Tests : `t_ranked_shop.py` (nouveau), `t_skins.py`, `t_rl.py`, `t_glorius.py`, `t_hub.py`, `t_pc_skins.py`, `t_pc_hub.py` mis à jour. Non vérifié : fluidité sur un vrai téléphone.
-- **Correctif (retour du propriétaire : « c'est du random »)** : cinq matchs de placement (départ 800 Elo, l'adversaire suivant monte ou descend selon le résultat), tirage resserré, niveau des adversaires affiché, et seuls des adversaires possibles défilent pendant la recherche.
+
+## 1.179 — Tournois : un monde qui tourne sans toi
+- **Tournois** (Échecs › Classé & boutique ; sur PC, menu Tournois) : un nouveau tournoi de seize joueurs toutes les cinq minutes, jour et nuit, application ouverte ou non. Hall avec la rencontre à ne pas manquer en direct, les tournois en cours, ceux qui vont commencer (les inscrits arrivent un à un), le fil des éliminations, les titres du jour et ton palmarès.
+- **Arbre des deux côtés**, six univers dessinés (Néon, Lanternes, Colisée, Polaire, Route de la soie, Club Minuit), chacun avec ses couleurs, ses cadres, ses particules, son trophée et son entrée animée.
+- **Spectateur** : toutes les parties se regardent en direct, coup par coup, avec les pendules, l'avantage et les faits de la partie. 660 parties jouées d'avance par Stockfish à six niveaux.
+- **Participants au hasard**, de 1 à 3910 Elo, jamais dans deux tournois à la fois. Primes : 50, 100, 200, puis 800 Enyx pour le titre, en plus du gain de chaque partie.
+- Éliminé, le tournoi continue : tu peux regarder la suite ou t'inscrire ailleurs. Nulle : on rejoue, couleurs inversées. Absent dix minutes : forfait.
+- **Arène classée** : retour à la version d'origine (pas de placement) ; seuls des adversaires possibles défilent pendant la recherche.
+- **Give** : bouton visible dans la boutique (CEO et Dev) ; sur PC, il suffit de cliquer sur le solde.
+- Tests : `t_cup.py` (nouveau), `t_ranked_shop.py`, `t_pc_hub.py`, `t_pc_skins.py`. Non vérifié : fluidité sur un vrai téléphone.

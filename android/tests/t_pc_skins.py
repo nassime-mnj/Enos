@@ -79,7 +79,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(1500); top.screenshot(path=SH + "pc_item.png"); pg.click(".itm-x")
     ev("ENOS.skins.set('signature')"); check("embleme.webp" in look()[2], "fenêtre principale : emblème")
     ev("ENOS.skins.set('glacier')"); check(look()[1] == "rgb(205, 227, 231)", "fenêtre principale : skin sans plateau dessiné = couleurs des cases")
-    pg.click("#top-eco"); pg.wait_for_selector("#app-shop .sh-c"); pg.wait_for_timeout(900); top.screenshot(path=SH + "pc_shop.png")
+    ev("ENOS.suite.open('shop')"); pg.wait_for_selector("#app-shop .sh-c"); pg.wait_for_timeout(900); top.screenshot(path=SH + "pc_shop.png")
     ev("ENOS.suite.open('ranked')"); pg.wait_for_selector("#rk-go"); pg.wait_for_timeout(500); top.screenshot(path=SH + "pc_ranked.png")
     ev("ENOS.suite.open('hub')"); pg.wait_for_timeout(900); ev("document.querySelector('[data-id=ranked]').scrollIntoView({block: 'center'})"); pg.wait_for_timeout(900); top.screenshot(path=SH + "pc_hub_new.png")
     # partie finie dans la fenêtre principale : créditée une fois par la page Échecs

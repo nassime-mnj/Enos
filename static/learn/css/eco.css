@@ -22,6 +22,7 @@
 .sh{max-width:1180px;margin:0 auto;padding-bottom:30px}
 .sh-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px}.sh-top h2{font-size:38px}
 .sh-bal{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 15px 0 9px;border:1px solid var(--ec-l);border-radius:999px;background:var(--ec-p);color:#fff;cursor:pointer}.sh-bal b{font:700 21px "Rajdhani",sans-serif}
+.sh-give{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin:0 0 12px;border:2px solid var(--ec-red);border-radius:10px;background:#1c0a11;color:#fff;cursor:pointer}.sh-give b{font:700 20px "Rajdhani",sans-serif}.sh-give:active{transform:scale(.985)}
 .sh-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .sh-c{position:relative;display:block;padding:0;border:0;overflow:hidden;border-radius:10px;background:var(--ec-p);color:var(--ec-t);text-align:left;cursor:pointer;aspect-ratio:3/4;isolation:isolate;transition:transform .25s var(--ec-ease)}
 .sh-c:active{transform:scale(.97)}

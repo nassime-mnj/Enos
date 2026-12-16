@@ -11,5 +11,5 @@
   share();
   const b = document.getElementById("top-skin"), w = document.getElementById("top-eco");
   if (b) { b.onclick = () => E.suite.open("chesstheme"); b.querySelector(".tk-i").outerHTML = E.hubIcon("palette"); }
-  if (w) { const paint = () => { w.innerHTML = E.eco.coin(24) + `<b>${E.eco.fmt(E.eco.bal())}</b>`; }; w.onclick = () => E.suite.open("shop"); E.on("eco", paint); paint(); }
+  if (w) { const paint = () => { w.innerHTML = E.eco.coin(24) + `<b>${E.eco.fmt(E.eco.bal())}</b>`; }; w.onclick = () => E.shop.wallet(); E.on("eco", paint); paint(); }
 })();

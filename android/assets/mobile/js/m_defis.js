@@ -337,7 +337,7 @@
       }
       function launch(id, o) {
         const m = MODES.find((x) => x.id === id), pl = players(id, o);
-        if (E.rank && !o.resume) { const f = E.rank.forfeit(); if (f) E.ui.toast("Partie classée abandonnée : défaite", "err", 4200); if (o.ranked) E.rank.begin(o.ranked); }   // une partie classée laissée en plan = défaite (js/rank.js)
+        if (E.rank && !o.resume) { const f = E.rank.forfeit(); if (f) E.ui.toast("Partie classée abandonnée : défaite", "err", 4200); const u = E.cup && E.cup.forfeit(); if (u) E.ui.toast("Match de tournoi abandonné : éliminé", "err", 4200); if (o.ranked) (o.ranked.cup ? E.cup : E.rank).begin(o.ranked); }   // une partie classée laissée en plan = défaite (js/rank.js)
         if (o.tc && o.tc !== "none") pl.forEach((p) => applyTc(p, o.tc));
         if (g) g.token++;
         const me = m.human ? (pl[0].human ? "w" : "b") : null;
@@ -465,8 +465,8 @@
       }
       const backHome = () => { E.settings.set("defi.live", null); if (E.native && E.native.keepScreen) E.native.keepScreen(false); if (g) { clearInterval(g.clkI); g.token++; L.abort && L.abort(); } if (E.botChat) E.botChat.unmountAll(); document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); if (E.grinModeOff) E.grinModeOff(); if (E.gloriusModeOff) E.gloriusModeOff(); if (E.rlModeOff) E.rlModeOff(); if (E.lolModeOff) E.lolModeOff(); $("#df-game").hidden = true; $("#df-home").hidden = false; paintHist(); paintDaily(); };
       const leave = async () => {                                                // quitter une partie classée en cours = la perdre
-        if (g && g.o && g.o.ranked && !g.over && g.moves.length) { if (!(await E.ui.confirm("Quitter la partie classée ?", "Elle sera comptée comme une défaite.", "QUITTER", true))) return; if (g && !g.over) { doResign(); } return; }
-        if (g && g.o && g.o.ranked && !g.over) E.settings.set("rank.live", null);      // aucun coup joué : rien n'est compté
+        if (g && g.o && g.o.ranked && !g.over && g.moves.length) { if (!(await E.ui.confirm(g.o.ranked.cup ? "Quitter le tournoi ?" : "Quitter la partie classée ?", g.o.ranked.cup ? "Tu seras éliminé." : "Elle sera comptée comme une défaite.", "QUITTER", true))) return; if (g && !g.over) { doResign(); } return; }
+        if (g && g.o && g.o.ranked && !g.over) E.settings.set(g.o.ranked.cup ? "cup.live" : "rank.live", null);      // aucun coup joué : rien n'est compté
         backHome();
       };
       $("#df-back").onclick = leave;
@@ -513,7 +513,7 @@
       function saveLive() {
         if (!g || (g.tc && g.tc.days)) return;
         if (g.over || !g.moves.length) { E.settings.set("defi.live", null); return; }
-        const o = { ...g.o }; delete o.resume; if (o.ranked && E.rank) E.rank.touch();
+        const o = { ...g.o }; delete o.resume; if (o.ranked && E.rank) (o.ranked.cup ? E.cup : E.rank).touch();
         try { E.settings.set("defi.live", { t: g.started, at: Date.now(), id: g.id, o, moves: movesOf(), chat: (g.chat || []).slice(-40), clk: g.clk ? { ...g.clk } : null }); } catch (e) { /* stockage plein : tant pis */ }
       }
       E.defiSaveLive = saveLive;
@@ -1169,8 +1169,8 @@
         if (g.mode.human && g.me && !stopped && !g.teams) {
           const ww = /Blancs gagnent/.test(result) ? "w" : /Noirs gagnent/.test(result) ? "b" : "", res = !ww ? "draw" : ww === g.me ? "win" : "lose", won = g.over;
           const gain = E.eco ? E.eco.chess({ res, mate: /mat/i.test(won), moves: g.moves.filter((x) => x.color === g.me).length, brill: g.brill[g.me], quiet: !!g.o.ranked }) : 0;
-          if (g.o.ranked && E.rankedUi) { const gg = g, out = E.rank.record(res, g.o.ranked); g.o = { ...g.o, ranked: null };
-            setTimeout(() => { if (g === gg && !$("#df-game").hidden) E.rankedUi.result({ ...out, res, gain, opp: gg.pl[gg.me === "w" ? "b" : "w"].name, why: result }); }, gg.rl && /mat/i.test(result) ? 5200 : gg.lol ? 2900 : 1100); }
+          if (g.o.ranked && E.rankedUi) { const gg = g, cp = !!g.o.ranked.cup, out = (cp ? E.cup : E.rank).record(res, g.o.ranked); g.o = { ...g.o, ranked: null };
+            setTimeout(() => { if (g === gg && !$("#df-game").hidden) (cp ? E.cupUi : E.rankedUi).result({ ...out, res, gain, opp: gg.pl[gg.me === "w" ? "b" : "w"].name, why: result }); }, gg.rl && /mat/i.test(result) ? 5200 : gg.lol ? 2900 : 1100); }
         }
         const row = (c) => `<div class="df-sum"><b>${esc(sideName(c))}</b><span>précision ${(c === "w" ? accW : accB) == null ? "—" : (c === "w" ? accW : accB) + " %"}</span><span style="color:#1acfd6">✦ ${g.brill[c]} brillant${g.brill[c] > 1 ? "s" : ""}</span></div>`;
         E.vibrate(40);
@@ -1242,7 +1242,7 @@
         out.push({ id: "brillant", name: "ETO", elo: 3650, img: "img/bots/eto.png" }); if (!gone) out.push({ id: "enos", name: "E.N.O.S.", elo: 3650, img: "img/bots/enos.png" });
         return out.filter((b) => b.elo && b.img && (priv || !(b.person || (E.aiBots && E.aiBots.def[b.id] && E.aiBots.def[b.id].player))));
       };
-      const live = () => { const x = liveGame(); return g && !g.over && g.o && g.o.ranked && !$("#df-game").hidden ? "ici" : x && x.o && x.o.ranked ? x : null; };
+      const live = (cup) => { const x = liveGame(), k = (o) => !!(o && o.ranked && !!o.ranked.cup === !!cup); return g && !g.over && k(g.o) && !$("#df-game").hidden ? "ici" : x && k(x.o) ? x : null; };      // classée, ou match de tournoi (cup)
       el._api = { rankPool, rankedLive: live, resume: (x) => launch(x.id, { ...x.o, resume: x }), home: () => backHome(), launch, replay, review, drawMove, get g() { return g; }, setup, raphCheck: (col) => raphCheck(col, g.token),
         /** familles de l'accueil (pour l'Arène PC) : [[titre, [{id, name, img, elo}]]] */
         families: () => DFG.map(([t, ids]) => [t, ids.filter((id) => MODES.some((x) => x.id === id)).map((id) => { const m = MODES.find((x) => x.id === id), d = DFN[id] || [m.t.replace(/^[^\p{L}\p{N}]+/u, "")], rb = E.botRoster && E.botRoster.byId[id], ad = E.aiBots && E.aiBots.def[id];
