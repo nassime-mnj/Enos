@@ -528,6 +528,12 @@ final class LocalBridge {
         }
     }
 
+    /** Écran allumé pendant une partie ou un rendu vidéo (true), extinction normale sinon (false). */
+    @JavascriptInterface
+    public void keepScreen(boolean on) {
+        if (ok()) act.screenOn(on);
+    }
+
     /** Super Enos : true = l'entraînement continue en arrière-plan (notification permanente + verrou de réveil), false = relâche. */
     @JavascriptInterface
     public void keepAlive(boolean on, String text) {

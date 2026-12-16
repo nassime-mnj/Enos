@@ -348,10 +348,11 @@
         if (o.resume) {                                                          // reprise d'une partie en différé : on rejoue les coups enregistrés (jugements conservés)
           const x = o.resume, ch = g.ch; g.seen = L.startSeen(START); let last = null;
           x.moves.forEach((mm) => { const mv = ch.move({ from: mm.uci.slice(0, 2), to: mm.uci.slice(2, 4), promotion: mm.uci[4] }); if (!mv) return; g.moves.push({ ...mm }); g.seen = L.addSeen(g.seen, ch.fen()); last = mv; if (mm.q && mm.q.key === "brilliant") g.brill[mm.color]++; });
-          g.fen = ch.fen(); g.last = last ? [last.from, last.to] : null; const lm = g.moves[g.moves.length - 1]; g.evalW = lm && lm.ew != null ? lm.ew : 0; g.bestUci = ""; g.inBook = false; g.chat = x.chat || []; g.started = x.t;
+          g.fen = ch.fen(); g.last = last ? [last.from, last.to] : null; const lm = g.moves[g.moves.length - 1]; g.evalW = lm && lm.ew != null ? lm.ew : 0; g.bestUci = ""; g.inBook = false; g.chat = x.chat || []; g.started = x.t; if (x.clk && g.clk) { g.clk = { ...x.clk }; g.clkT = performance.now(); }
           if (x.dl && Date.now() > x.dl) { const c = ch.turn(); setTimeout(() => { if (g && !g.over) { g.token++; finish("Temps écoulé (3 jours) — " + (c === "w" ? "les Noirs" : "les Blancs") + " gagnent"); } }, 300); }
         }
         $("#df-home").hidden = true; $("#df-game").hidden = false;
+        if (E.native && E.native.keepScreen) E.native.keepScreen(true);        // 1.177 : l'écran ne s'éteint pas pendant la partie (il n'est plus forcé allumé partout)
         document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); if (E.grinModeOff) E.grinModeOff(); if (E.gloriusModeOff) E.gloriusModeOff(); if (E.rlModeOff) E.rlModeOff(); if (E.lolModeOff) E.lolModeOff();
         $("#df-judge").hidden = true; $("#df-say").hidden = true; $("#df-moves").innerHTML = "";
         K.loadBook().then((ok) => { if (!ok && g) g.inBook = false; });
@@ -449,7 +450,7 @@
         on("b-pause", () => { g.paused = !g.paused; $("#b-pause").textContent = g.paused ? "▶ REPRENDRE" : "⏸ PAUSE"; if (!g.paused) next(g.token); });
         on("b-stop", () => { g.token++; finish("Partie arrêtée", true); });
       }
-      const backHome = () => { if (g) { clearInterval(g.clkI); g.token++; L.abort && L.abort(); } if (E.botChat) E.botChat.unmountAll(); document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); if (E.grinModeOff) E.grinModeOff(); if (E.gloriusModeOff) E.gloriusModeOff(); if (E.rlModeOff) E.rlModeOff(); if (E.lolModeOff) E.lolModeOff(); $("#df-game").hidden = true; $("#df-home").hidden = false; paintHist(); paintDaily(); };
+      const backHome = () => { E.settings.set("defi.live", null); if (E.native && E.native.keepScreen) E.native.keepScreen(false); if (g) { clearInterval(g.clkI); g.token++; L.abort && L.abort(); } if (E.botChat) E.botChat.unmountAll(); document.documentElement.classList.remove("ghor", "enosmode"); if (E.raphFish) E.raphFish(false); if (E.enosModeOff) E.enosModeOff(); if (E.etoModeOff) E.etoModeOff(); if (E.grinModeOff) E.grinModeOff(); if (E.gloriusModeOff) E.gloriusModeOff(); if (E.rlModeOff) E.rlModeOff(); if (E.lolModeOff) E.lolModeOff(); $("#df-game").hidden = true; $("#df-home").hidden = false; paintHist(); paintDaily(); };
       $("#df-back").onclick = backHome;
 
       function paint(anim) {
@@ -483,11 +484,22 @@
       }
       // ---- PARTIES EN DIFFÉRÉ : enregistrées après chaque coup, reprises depuis l'accueil
       const dailyList = () => E.settings.get("defi.daily", []);
+      const movesOf = () => g.moves.map((x) => ({ uci: x.uci, san: x.san, color: x.color, q: x.q, ew: x.ew, bestSan: x.bestSan, n: x.n, before: x.before, after: x.after, loss: x.loss, key: x.key, label: x.label, best: x.best, by: x.by || "" }));
       function saveDaily() {
         if (!g || !g.tc || !g.tc.days) return; const list = dailyList().filter((x) => x.t !== g.started);
-        if (!g.over) list.push({ t: g.started, id: g.id, o: { color: g.o.color, elo: g.o.elo, pow: g.o.pow, boss: g.o.boss, cw: g.o.cw, cb: g.o.cb, t1: g.o.t1, t2: g.o.t2, tc: g.o.tc }, names: [g.tname ? g.tname.w : g.pl.w.name, g.tname ? g.tname.b : g.pl.b.name], dl: Date.now() + g.tc.days * 864e5, moves: g.moves.map((x) => ({ uci: x.uci, san: x.san, color: x.color, q: x.q, ew: x.ew, bestSan: x.bestSan, n: x.n, before: x.before, after: x.after, loss: x.loss, key: x.key, label: x.label, best: x.best, by: x.by || "" })), chat: g.chat || [] });
+        if (!g.over) list.push({ t: g.started, id: g.id, o: { color: g.o.color, elo: g.o.elo, pow: g.o.pow, boss: g.o.boss, cw: g.o.cw, cb: g.o.cb, t1: g.o.t1, t2: g.o.t2, tc: g.o.tc }, names: [g.tname ? g.tname.w : g.pl.w.name, g.tname ? g.tname.b : g.pl.b.name], dl: Date.now() + g.tc.days * 864e5, moves: movesOf(), chat: g.chat || [] });
         E.settings.set("defi.daily", list.slice(-6));
       }
+      // ---- 1.177 : PARTIE EN COURS gardée en mémoire (l'application tuée en arrière-plan par Android ne fait plus perdre la partie : elle reprend à l'ouverture des Défis)
+      const LIVE_MS = 6 * 3600e3;
+      function saveLive() {
+        if (!g || (g.tc && g.tc.days)) return;
+        if (g.over || !g.moves.length) { E.settings.set("defi.live", null); return; }
+        const o = { ...g.o }; delete o.resume;
+        try { E.settings.set("defi.live", { t: g.started, at: Date.now(), id: g.id, o, moves: movesOf(), chat: (g.chat || []).slice(-40), clk: g.clk ? { ...g.clk } : null }); } catch (e) { /* stockage plein : tant pis */ }
+      }
+      E.defiSaveLive = saveLive;
+      const liveGame = () => { const x = E.settings.get("defi.live", null); return x && x.moves && x.moves.length && Date.now() - (x.at || 0) < LIVE_MS && MODES.some((m) => m.id === x.id) ? x : null; };
       function paintDaily() {
         const l = dailyList(); $("#df-dcard").hidden = !l.length;
         $("#df-daily").innerHTML = l.map((x, i) => `<div class="it"><span class="n">${esc(x.names[0])} – ${esc(x.names[1])}<small>${x.moves.length} coups · échéance ${new Date(x.dl).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</small></span><button class="mini" data-dres="${i}">REPRENDRE</button><button class="mini" data-ddel="${i}">✕</button></div>`).join("");
@@ -768,7 +780,7 @@
           if (tok !== g.token) return;
         } else judge(g.moves[g.moves.length - 1], meta);
         g.busy = false;
-        paint(); saveDaily();
+        paint(); saveDaily(); saveLive();
         // gaffe catastrophique du joueur : continuer ou annuler ?
         if (g.mode.human && g.pl[turn].human && q.key === "blunder" && g.id !== "coach" && !(meta && meta.tik) && !g.ch.game_over()) {
           const cancel = await new Promise((res) => E.ui.sheet({ title: "Gaffe catastrophique", html: `<p class="muted" style="margin-bottom:14px;line-height:1.5">Ton coup <b>${esc(m.san)}</b> te coûte ${q.loss} cp.${bestSan ? ` Il fallait jouer <b style="color:#7bd64d">${esc(bestSan)}</b>.` : ""}</p>`, options: [...(E.etoWhy ? [{ label: "POURQUOI ?", cls: "pri", fn: () => res("why") }] : []), { label: "ANNULER LE COUP", fn: () => res(true) }, { label: "CONTINUER", fn: () => res(false) }], onClose: () => res(false) }));
@@ -1100,7 +1112,7 @@
         g.over = result; g.busy = false; g.token++; clearInterval(g.clkI);
         if (E.chessOst) E.chessOst.end();                                                    // l'OST redescend
         if (g.lol && E.lol && g.mode.human && g.me && !stopped) { const w2 = /Blancs gagnent/.test(result) ? "w" : /Noirs gagnent/.test(result) ? "b" : ""; E.lol.end(!w2 ? "draw" : w2 === g.me ? "win" : "lose"); }   // VICTOIRE / DÉFAITE
-        if (E.mind && g.mode.human) { const w = /Blancs gagnent/.test(result) ? "w" : /Noirs gagnent/.test(result) ? "b" : ""; E.mind.end(g, stopped ? "" : !w ? "draw" : w === g.me ? "win" : "lose"); } if (g.tc && g.tc.days) saveDaily();
+        if (E.mind && g.mode.human) { const w = /Blancs gagnent/.test(result) ? "w" : /Noirs gagnent/.test(result) ? "b" : ""; E.mind.end(g, stopped ? "" : !w ? "draw" : w === g.me ? "win" : "lose"); } if (g.tc && g.tc.days) saveDaily(); E.settings.set("defi.live", null); if (E.native && E.native.keepScreen) E.native.keepScreen(false);
         { const rb = ["w", "b"].map((c) => g.pl[c] && g.pl[c].roster && E.botRoster && E.botRoster.byId[g.pl[c].roster]).find((b) => b && b.adapt);                // bot adaptatif : il suit ton niveau
           if (rb && g.me && !stopped) { const win = /Blancs gagnent/.test(result) ? "w" : /Noirs gagnent/.test(result) ? "b" : ""; E.botRoster.adapted(win === g.me, !!win && win !== g.me); } }
         paint(); status(result);
@@ -1197,6 +1209,9 @@
           return { id, name: d[0], img: d[1] && !d[1].startsWith("cc:") ? d[1] : botImg(id), elo: rb ? (rb.adapt ? "ton niveau" : (rb.title ? rb.title + " " : "") + rb.elo) : ad ? ad.elo : "" }; })]),
         fighters: () => ({ ...FIGHT_NAMES }) };
       paintHist(); paintDaily();
+      // 1.177 : retour dans l'application après qu'Android l'a fermée → la partie en cours reprend (js/nav_state.js pose E._navResume)
+      document.addEventListener("visibilitychange", () => { if (document.hidden && g && !g.over && !$("#df-game").hidden) saveLive(); });
+      if (E._navResume === "defis") { E._navResume = ""; const x = liveGame(); if (x) setTimeout(() => launch(x.id, { ...x.o, resume: x }), 60); }
     },
   });
 })();

@@ -179,7 +179,7 @@
   // œil rouge d'E.N.O.S. (canvas) : iris qui respire, pupille qui suit le doigt, clignements, halo quand il parle
   function drawEnos() {
     const cv = $("#eye-enos");
-    if (!cv || cv.hidden || !cv.offsetParent) { EYE.raf = requestAnimationFrame(drawEnos); return; }
+    if (!cv || cv.hidden || !cv.offsetParent || document.hidden) { EYE.raf = 0; clearTimeout(EYE.idle); EYE.idle = setTimeout(drawEnos, 500); return; }   // 1.177 (chauffe) : œil caché = on dort (plus d'image à chaque rafraîchissement de l'écran)
     const c = cv.getContext("2d"), W = cv.width, t = performance.now() / 1000, cx = W / 2, cy = W / 2;
     c.clearRect(0, 0, W, W);
     const glow = EYE.speaking ? 0.55 + 0.35 * Math.sin(t * 12) : EYE.thinking ? 0.35 + 0.2 * Math.sin(t * 5) : 0.25 + 0.08 * Math.sin(t * 1.6);

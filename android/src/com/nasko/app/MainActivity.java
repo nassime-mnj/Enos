@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
         webUpd = new WebUpdater(this, prefs, updater.installedCode());
         webUpd.promoteIfStaged();                    // lot web téléchargé au lancement précédent : activé avant d'afficher la page
         downloader = new Downloader(this, updater);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);   // la visu F6 ne doit pas s'éteindre
+        // 1.177 (chauffe) : l'écran n'est plus forcé allumé en permanence ; seulement sur l'interface du PC (visu F6) ou à la demande de la page (partie, rendu vidéo)
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
         web = new WebView(this);
@@ -260,6 +260,7 @@ public class MainActivity extends Activity {
         super.onResume();
         paused = false;
         web.onResume();
+        web.resumeTimers();
         if (offline) ui.post(probe);
     }
 
@@ -269,8 +270,20 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().flush();
         ui.removeCallbacks(probe);
         paused = true;
-        if (!keepAlive) web.onPause();                 // entraînement en cours : on ne gèle pas la page (sinon Stockfish s'arrête avec l'écran)
+        if (onLocalApp) web.evaluateJavascript("window.ENOS&&ENOS.navSave&&ENOS.navSave()", null);   // garde l'écran en cours (reprise au retour, 1.177)
+        if (!keepAlive) { web.onPause(); web.pauseTimers(); }   // entraînement en cours : on ne gèle pas la page (sinon Stockfish s'arrête avec l'écran) ; sinon minuteries JS en pause (chauffe, 1.177)
         super.onPause();
+    }
+
+    /** Écran maintenu allumé (true) ou extinction normale (false). 1.177 : n'est plus permanent (chauffe) ; la page le demande pendant une partie ou un rendu. */
+    void screenOn(final boolean on) {
+        ui.post(new Runnable() {
+            @Override
+            public void run() {
+                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            }
+        });
     }
 
     /** Super Enos : garde l'application active en arrière-plan (service de premier plan + verrou de réveil) ou relâche. Appelé par le pont, sur le thread principal. */
@@ -282,7 +295,7 @@ public class MainActivity extends Activity {
                 if (on == keepAlive) return;
                 keepAlive = on;
                 // le moteur de la page reste prioritaire même écran éteint / application cachée (sinon Android le tue en premier pendant un rendu lourd)
-                if (Build.VERSION.SDK_INT >= 26 && web != null) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, !on);
+                if (Build.VERSION.SDK_INT >= 26 && web != null) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);   // 1.177 : plus jamais « abandonnable » en arrière-plan (sinon Android tue la page et l'application repart de zéro)
                 if (on) {
                     if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                         requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 12);     // sans elle, le service tourne mais la notification reste cachée
@@ -291,8 +304,7 @@ public class MainActivity extends Activity {
                             @Override
                             public void onReceive(android.content.Context c, Intent i) {
                                 keepAlive = false;
-                                if (Build.VERSION.SDK_INT >= 26 && web != null) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);
-                                if (paused && web != null) web.onPause();
+                                if (paused && web != null) { web.onPause(); web.pauseTimers(); }
                                 if (onLocalApp && web != null) web.evaluateJavascript("window.ENOS&&(ENOS.onKeepAliveStop&&ENOS.onKeepAliveStop(),ENOS.trainUi&&ENOS.trainUi.stopFromNative())", null);
                             }
                         };
@@ -303,7 +315,7 @@ public class MainActivity extends Activity {
                     TrainService.start(MainActivity.this, text);
                 } else {
                     TrainService.stop(MainActivity.this);
-                    if (paused && web != null) web.onPause();
+                    if (paused && web != null) { web.onPause(); web.pauseTimers(); }
                 }
             }
         });
@@ -463,7 +475,7 @@ public class MainActivity extends Activity {
                 String r = webUpd.run(apply);
                 emit(id, "webupd", r);
                 if (id == 0 && r.contains("\"ready\"")) ui.post(new Runnable() { @Override public void run() { if (onLocalApp && web != null) web.evaluateJavascript("ENOS.ui&&ENOS.ui.toast('Mise à jour prête : Réglages › METTRE À JOUR','ok')", null); } });
-                if (r.contains("\"applied\"")) ui.post(new Runnable() { @Override public void run() { if (web != null) web.loadUrl(LOCAL_APP); } });
+                if (id != 0 && r.contains("\"applied\"")) ui.post(new Runnable() { @Override public void run() { if (web != null) web.loadUrl(LOCAL_APP); } });
             }
         }).start();
     }
@@ -698,6 +710,7 @@ public class MainActivity extends Activity {
             onAsset = url != null && url.startsWith("file:///android_asset/");
             onLocalApp = url != null && url.startsWith("file:///android_asset/mobile/");
             curHost = onAsset ? "" : hostOf(url);
+            screenOn(!onAsset);                          // interface du PC (visu F6) : l'écran reste allumé ; l'application locale le demande elle-même (keepScreen)
         }
 
         @Override

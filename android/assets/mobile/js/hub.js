@@ -147,7 +147,7 @@
     const light = (q, c) => { const e = sq.querySelector(`[data-s="${q}"]`); if (e) { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); } };
     const wave = (q) => { if (reduced()) return; const [x0, y0] = pos(q); sq.querySelectorAll("i").forEach((e) => { e.style.setProperty("--w", (Math.hypot(e.dataset.x - x0, e.dataset.y - y0) * 55).toFixed(0) + "ms"); e.classList.remove("wv"); void e.offsetWidth; e.classList.add("wv"); }); };
     const burst = (q, big) => { if (reduced()) return; const [x, y] = pos(q); for (let k = 0; k < (big ? 18 : 9); k++) { const p = document.createElement("b"); p.className = "spk"; const a = Math.random() * 6.28, r = (big ? 60 : 34) + Math.random() * 40; p.style.cssText = `--x:${x};--y:${y};--dx:${(Math.cos(a) * r).toFixed(0)}px;--dy:${(Math.sin(a) * r).toFixed(0)}px;--t:${(450 + Math.random() * 450).toFixed(0)}ms`; fx.appendChild(p); setTimeout(() => p.remove(), 1000); } };
-    const visible = () => el.offsetParent !== null && !document.hidden;
+    const visible = () => el.offsetParent !== null && !document.hidden && !el.closest(".view:not(.on)");   // 1.177 (chauffe) : les pages du pager restent posées côte à côte → on vérifie aussi l'onglet actif
     function step() {
       if (!live()) return;
       if (!visible()) return setTimeout(step, 800);                                             // module ouvert par-dessus, appli en arrière-plan : la partie attend
@@ -164,12 +164,12 @@
       setTimeout(step, mv.captured ? 1500 : 1150);
     }
     setup(); setTimeout(step, 900);
-    // parallaxe au doigt / gyroscope absent : respiration lente
-    let tx = 0, ty = 0, cx = 0, cy = 0;
-    el.addEventListener("pointermove", (e) => { const r = el.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width - 0.5; ty = (e.clientY - r.top) / r.height - 0.5; }, { passive: true });
-    el.addEventListener("pointerleave", () => { tx = 0; ty = 0; });
-    const frame = (t) => { if (!live()) return; if (visible()) { cx += (tx - cx) * 0.06; cy += (ty - cy) * 0.06; el.style.setProperty("--px", cx.toFixed(4)); el.style.setProperty("--py", cy.toFixed(4)); el.style.setProperty("--idle", reduced() ? 0 : Math.sin(t / 2600).toFixed(4)); } requestAnimationFrame(frame); };
-    requestAnimationFrame(frame);
+    // parallaxe au doigt. 1.177 (chauffe) : plus de « respiration » recalculée à chaque image ; la boucle ne tourne que pendant que le doigt bouge, puis s'arrête une fois posée
+    let tx = 0, ty = 0, cx = 0, cy = 0, rafP = 0;
+    const frame = () => { rafP = 0; if (!live() || !visible()) return; cx += (tx - cx) * 0.06; cy += (ty - cy) * 0.06; el.style.setProperty("--px", cx.toFixed(4)); el.style.setProperty("--py", cy.toFixed(4)); if (Math.abs(tx - cx) + Math.abs(ty - cy) > 0.002) rafP = requestAnimationFrame(frame); };
+    const kick = () => { if (!rafP) rafP = requestAnimationFrame(frame); };
+    el.addEventListener("pointermove", (e) => { const r = el.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width - 0.5; ty = (e.clientY - r.top) / r.height - 0.5; kick(); }, { passive: true });
+    el.addEventListener("pointerleave", () => { tx = 0; ty = 0; kick(); });
   }
   function refreshRecents() {                                                                   // met à jour « Récents » sans rejouer l'animation d'entrée des icônes
     const main = root && root.querySelector(".hub-main"); if (!main) return; const old = main.querySelector(".hub-rec"); const rec = recents().map((id) => ({ id, m: meta(id) })).filter((x) => x.m).slice(0, 5);

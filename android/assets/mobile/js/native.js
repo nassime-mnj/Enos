@@ -179,6 +179,7 @@
     },
   };
   // Super Enos : true = l'entraînement continue en arrière-plan (service de premier plan Android + verrou de réveil), false = relâche
+  N.keepScreen = (on) => { try { if (N.available && B.keepScreen) B.keepScreen(!!on); } catch (e) { /* ancienne coque : écran toujours allumé */ } };   // 1.177 : écran allumé pendant une partie ou un rendu seulement
   N.keepAlive = (on, text) => { try { if (N.available && B.keepAlive) B.keepAlive(!!on, text || ""); } catch (e) { /* ancienne coque sans service : l'entraînement s'arrête avec l'écran */ } };
   N.openPcUi = () => { if (N.available) B.openPcUi(); };
   /** notification simple ; module : écran ouvert quand on la touche (ex. « multiedit ») */

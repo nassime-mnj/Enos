@@ -116,13 +116,16 @@
   function loop(now) {
     raf = 0;
     if (!faces.size) return;
+    let shown = false;
     if (now - last >= 33) {
       const dt = Math.min(0.1, (now - last) / 1000 || 0.033); last = now;
       if (!document.hidden) faces.forEach((f) => {
         if (!f.host.isConnected) { faces.delete(f); return; }
-        if (f.host.getBoundingClientRect().width > 0) f.frame(now, dt);
+        if (f.host.getBoundingClientRect().width > 0) { shown = true; f.frame(now, dt); }
       });
-    }
+    } else shown = true;
+    if (!faces.size) return;
+    if (!shown) { raf = setTimeout(() => { raf = requestAnimationFrame(loop); }, 400); return; }   // 1.177 (chauffe) : visage caché = on dort
     raf = requestAnimationFrame(loop);
   }
   function ensureLoop() { if (!raf && faces.size) { last = 0; raf = requestAnimationFrame(loop); } }

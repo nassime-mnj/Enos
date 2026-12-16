@@ -1,0 +1,11 @@
+/* 1.177 — ÉCONOMIE D'ÉNERGIE (le téléphone chauffait quand E.N.O.S. était ouvert, même sur les menus).
+   Chargé en DERNIER : ne change pas le style, seulement ce qui faisait travailler le processeur graphique sans raison. */
+
+/* les pages du pager restent posées côte à côte : leurs animations décoratives s'arrêtent quand on n'est pas dessus */
+.view:not(.on) *, .view:not(.on) *::before, .view:not(.on) *::after { animation-play-state: paused !important; }
+
+/* flou d'arrière-plan sous l'en-tête et la barre d'onglets : recalculé à chaque image dès que quelque chose bouge derrière.
+   Fond presque opaque à la place (même rendu à l'œil sur fond obsidienne). */
+#top { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(8, 9, 13, .95); }
+#tabbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(12, 13, 17, .96); }
+.ch-scene .ch-cap { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10, 11, 14, .86); }

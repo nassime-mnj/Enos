@@ -44,8 +44,9 @@
 
   async function probe() {
     if (busy) return;
-    busy = true;
     clearTimeout(timer);
+    if (document.hidden) { timer = setTimeout(probe, 60000); return; }   // 1.177 (chauffe) : application cachée = pas de recherche du PC (relancée au retour par visibilitychange)
+    busy = true;
     const cfg = N.pc.config();
     if (!cfg.paired) { busy = false; set("unpaired"); return; }
     if (L.state !== "online") set("probing");

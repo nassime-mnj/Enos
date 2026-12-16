@@ -24,7 +24,7 @@
     return ctx;
   };
   A.setVol = (bus, v) => { if (E.settings) E.settings.set("games.vol." + bus, v); if (buses[bus]) buses[bus].gain.value = v; };
-  const unlock = () => { const c = A.ctx(); if (c && c.state === "suspended") c.resume().catch(() => {}); };
+  const unlock = () => { if (!ctx) return; if (ctx.state === "suspended" && !document.hidden) ctx.resume().catch(() => {}); };   // 1.177 (chauffe) : ne crée plus le contexte audio au premier toucher (il est créé au premier son)
   ["pointerdown", "touchstart", "keydown"].forEach((t) => window.addEventListener(t, unlock, { passive: true }));
   /** charge les sons (une fois) */
   const loadData = () => dataP || (dataP = new Promise((res) => {

@@ -9,6 +9,9 @@
 
   S.ac = () => (ctx ??= new (window.AudioContext || window.webkitAudioContext)());        // contexte partagé (Chess Edit Studio y programme ses sons à la frame près)
   const ac = () => (ctx ??= new (window.AudioContext || window.webkitAudioContext)());
+  // 1.177 (chauffe) : application cachée = contexte audio suspendu (le fil audio ne tourne plus à vide), repris au retour s'il tournait
+  let wasOn = false;
+  document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) { wasOn = ctx.state === "running"; if (wasOn) ctx.suspend().catch(() => {}); } else if (wasOn && ctx.state === "suspended") ctx.resume().catch(() => {}); });
   const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer;
   const load = (k) => (bufs[k] ??= ac().decodeAudioData(bytes((window.ENOS_CHESS_SND || {})[k] || "")).catch(() => null));
 
