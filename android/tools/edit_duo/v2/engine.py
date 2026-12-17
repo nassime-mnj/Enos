@@ -288,10 +288,10 @@ def post(img, t, fi, P):
     rng = np.random.default_rng(1000003 + fi)
     a = img
     # CRT local : lignes de balayage seulement dans les écrans déclarés
-    for (x0, y0, x1, y1, k) in P.get("crt", []):
+    for (x0, y0, x1, y1, k) in ([] if P.get("clean") else P.get("crt", [])):
         x0, y0, x1, y1 = max(0, int(x0)), max(0, int(y0)), min(W, int(x1)), min(H, int(y1))
         if x1 > x0 and y1 > y0:
-            per = 4
+            per = int(P.get("scan_per", 4))
             ph = int(t * 30) % per
             rows = (np.arange(y0, y1) + ph) % per
             a[y0:y1, x0:x1] *= (1 - k * (rows == 0) - 0.4 * k * (rows == 1))[:, None, None]
@@ -308,6 +308,8 @@ def post(img, t, fi, P):
     bw = P.get("bw", 1.0)
     graded = mono * (1 - red - yel) + a * red + ETO_Y * np.clip(yl[..., None] * 1.12, 0, 1) * yel
     a = a * (1 - bw) + graded * bw
+    if P.get("clean"):                                  # version « sans effet ajouté » : étalonnage seul
+        return (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
     v = P.get("vhs", 1.0)
     if v > 0:
         a_pre = a
