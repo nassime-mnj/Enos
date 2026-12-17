@@ -1,0 +1,2 @@
+Anton (Vernon Adams) — SIL Open Font License 1.1, https://openfontlicense.org
+Utilisée par android/tools/edit_duo/render_edit.py pour les titres des edits.
