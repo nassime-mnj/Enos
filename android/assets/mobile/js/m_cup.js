@@ -129,6 +129,7 @@
   const told = (d, x) => {
     const n = x.j + 1, side = x.j % 2 ? d.black : d.white, o = x.j % 2 ? d.white : d.black, p = (k) => { const c = k ? C.ply(d, k - 1)[2] / 63 : 0.5; return x.j % 2 ? 1 - c : c; }, drop = p(n - 1) - p(n), N = nm(side);
     if (n === d.n) return d.mate ? `Échec et mat. ${N} est qualifié.` : `${nm(d.w === d.a ? d.b : d.a)} abandonne. ${nm(d.w)} est qualifié.`;
+    if (d.br && d.br.includes(x.j)) return `Coup brillant ${de(N)} : il offre du matériel.`;
     if (drop > 0.34) return `Grosse gaffe ${de(N)}.`; if (x.prom) return `${N} fait une nouvelle dame.`; if (x.cap && x.cap[1] === "q") return `${N} prend la dame ${de(nm(o))}.`;
     if (drop > 0.2) return `${N} se trompe.`; if (x.castle) return `${N} roque.`; if (x.cap && x.cap[1] === "r") return `${N} prend une tour.`; return "";
   };
@@ -137,21 +138,47 @@
     const m0 = C.view(t, C.now()).rounds[r][i]; if (!m0 || !m0.d) return; const d = m0.d, box = document.createElement("div"); box.className = "cu-sp"; const L0 = [];
     const pl = (id, c) => `<div class="cw-p ${c}">${av(id)}<div><b>${esc(nm(id))}</b><small>${fmt(C.who(id).elo)} Elo</small></div><time></time></div>`;
     box.innerHTML = `<div class="cw-g"><div class="cw-b">${pl(d.black, "pb")}<div class="cw-r"><i class="cw-ev"><u></u></i><div class="cw-bd"></div></div>${pl(d.white, "pw")}</div>
-      <aside class="cw-s"><button class="cu-x" type="button" aria-label="Retour à l'arbre"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h3>${C.ROUND1[r]}</h3><p class="cw-l"></p><ul class="cw-f"></ul><button type="button" class="cu-gh cw-snd"></button><h4>Les autres parties</h4><div class="cw-o"></div></aside></div>`;
+      <aside class="cw-s"><button class="cu-x" type="button" aria-label="Retour à l'arbre"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h3>${C.ROUND1[r]}</h3><p class="cw-l"></p>
+        <div class="cw-rp" hidden><button type="button" data-k="0" aria-label="Début"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-9 7 9 7z"/></svg></button><button type="button" data-k="-1" aria-label="Coup précédent"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-k="p" class="pp" aria-label="Lecture ou pause"><svg viewBox="0 0 24 24"><path class="pl" d="M8 5l11 7-11 7z"/><path class="pa" d="M8 5v14M16 5v14"/></svg></button><button type="button" data-k="1" aria-label="Coup suivant"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" data-k="9" aria-label="Fin"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7z"/></svg></button></div>
+        <ul class="cw-f"></ul><div class="cw-act"><button type="button" class="cu-go cw-ce" hidden>CHESS EDIT</button><button type="button" class="cu-gh cw-snd"></button></div><h4>Les autres parties</h4><div class="cw-o"></div></aside></div>`;
     $(".cu-sc", PG.o).hidden = true; PG.o.appendChild(box); PG.o.scrollTop = 0; const B = Board($(".cw-bd", box), d), me = { off: (quiet) => { if (PG) { PG.sp = null; $(".cu-sc", PG.o).hidden = false; } box.remove(); if (!quiet) loop(); } }; PG.sp = me;
     $(".cu-x", box).onclick = () => me.off(); const sb = $(".cw-snd", box), ps = () => (sb.textContent = E.settings.get("cup.sound", true) ? "COUPER LE SON" : "REMETTRE LE SON"); ps(); sb.onclick = () => { E.settings.set("cup.sound", !E.settings.get("cup.sound", true)); ps(); };
+    // combat déjà terminé : on le REVOIT depuis le début (lecture, pause, coup par coup) ; terminé ou pas, il part dans le Chess Edit
+    const RP = m0.st === "done" ? { base: 0, t0: performance.now(), play: true } : null, rpN = () => (RP.play ? Math.min(d.n, RP.base + Math.floor((performance.now() - RP.t0) / (reduced() ? 1400 : 950))) : RP.base);
+    const rpSet = (n, play) => { RP.base = Math.max(0, Math.min(d.n, n)); RP.t0 = performance.now(); RP.play = play && RP.base < d.n; box.classList.toggle("paused", !RP.play); loop(); };
+    if (RP) { $(".cw-rp", box).hidden = false; $(".cw-rp", box).onclick = (e) => { const b = e.target.closest("[data-k]"); if (!b) return; const k = b.dataset.k, n = rpN(); if (k === "p") rpSet(n >= d.n ? 0 : n, !RP.play); else rpSet(k === "0" ? 0 : k === "9" ? d.n : n + +k, false); }; }
+    const ceB = $(".cw-ce", box); if (E.chessEdit) ceB.onclick = () => { const m = C.view(t, C.now()).rounds[r][i]; if (m.st !== "done") return; closeAll(); UI.edit(t, m); };
     let first = true, ended = false;
     live(box, (now) => {
-      const v = C.view(t, now), m = v.rounds[r][i], n = at(d, m.ms), x = B.to(n), ck = clocks(d, m.ms), lv = m.st === "live";
-      if (x && !first) { snd(n === d.n && d.mate ? "mate" : x.prom ? "promote" : x.cap ? "capture" : "move"); const s = told(d, x); if (s) { L0.unshift(s); L0.length = Math.min(L0.length, 5); $(".cw-f", box).innerHTML = L0.map((y) => `<li>${esc(y)}</li>`).join(""); } }
+      const v = C.view(t, now), m = v.rounds[r][i], n = RP ? rpN() : at(d, m.ms), x = B.to(n), ck = clocks(d, RP ? (n ? d.at[n - 1] : 0) : m.ms), lv = m.st === "live";
+      if (RP && RP.play && n >= d.n) { RP.base = d.n; RP.play = false; box.classList.add("paused"); }
+      if (x && !first) { snd(n === d.n && d.mate ? "mate" : x.prom ? "promote" : x.cap ? "capture" : "move"); const s = told(d, x); if (s) { L0.unshift(s); L0.length = Math.min(L0.length, 5); $(".cw-f", box).innerHTML = L0.map((y) => `<li>${esc(y)}</li>`).join(""); }
+        if (d.br && d.br.includes(x.j)) { const bd = $(".cw-bd", box); bd.classList.remove("cu-bri"); void bd.offsetWidth; bd.classList.add("cu-bri"); snd("brilliant"); E.vibrate && E.vibrate([16, 40, 16]); } }
       first = false; $(".cw-ev u", box).style.transform = wide() ? `scaleY(${chance(d, n)})` : `scaleX(${chance(d, n)})`;
-      [".pw", ".pb"].forEach((c, j) => { const e = $(".cw-p" + c, box), id = j ? d.black : d.white; $("time", e).textContent = T2(ck[j]); e.classList.toggle("turn", lv && n % 2 === j); e.classList.toggle("won", !lv && m.w === id); e.classList.toggle("out", !lv && m.w !== id); });
-      swap($(".cw-l", box), lv ? `<em>En direct</em> coup ${Math.max(1, Math.ceil(n / 2))}` : `${esc(nm(m.w))} gagne ${d.mate ? "par mat" : "par abandon"}`);
-      if (!lv && !ended) { ended = true; box.classList.add("end"); }
+      const fin = !lv && (!RP || n >= d.n), run = lv || !fin;
+      [".pw", ".pb"].forEach((c, j) => { const e = $(".cw-p" + c, box), id = j ? d.black : d.white; $("time", e).textContent = T2(ck[j]); e.classList.toggle("turn", run && n % 2 === j); e.classList.toggle("won", fin && m.w === id); e.classList.toggle("out", fin && m.w !== id); });
+      swap($(".cw-l", box), lv ? `<em>En direct</em> coup ${Math.max(1, Math.ceil(n / 2))}` : RP && n < d.n ? `<em>Revoir</em> coup ${Math.max(1, Math.ceil(n / 2))} sur ${Math.ceil(d.n / 2)}` : `${esc(nm(m.w))} gagne ${d.mate ? "par mat" : "par abandon"}`);
+      if (fin !== ended) { ended = fin; box.classList.toggle("end", fin); }
+      ceB.hidden = lv || !E.chessEdit;
       const ot = v.rounds.flat().filter((y) => y.d && y.st === "live" && !(y.r === r && y.i === i));
       if (swap($(".cw-o", box), ot.length ? ot.map((y) => `<button type="button" data-r="${y.r}" data-i="${y.i}">${av(y.a)}${av(y.b)}<span>${esc(nm(y.a))}<br>${esc(nm(y.b))}</span></button>`).join("") : `<p>${v.champ ? "Le tournoi est terminé." : "Le tour suivant se prépare."}</p>`)) $$(".cw-o button", box).forEach((b) => (b.onclick = () => spect(t, +b.dataset.r, +b.dataset.i)));
     });
   }
+  /** un combat terminé -> enregistrement du Chess Edit (coups, évaluation affichée, brillants), gardé avec les parties importées */
+  UI.rec = (t, m) => {
+    const d = m.d, c = new Chess(), q = (s) => "abcdefgh"[s % 8] + (1 + (s >> 3)), mv = [], br = d.br || [], k = t.key + "." + m.r + "." + m.i;
+    for (let j = 0; j < d.n; j++) {
+      const [f, to, w] = C.ply(d, j), x = c.move({ from: q(f), to: q(to), promotion: "q" }); if (!x) break; const p = Math.min(0.995, Math.max(0.005, w / 63));
+      mv.push([q(f) + q(to) + (x.promotion ? "q" : ""), x.san, br.includes(j) ? "brilliant" : "good", 0, j === d.n - 1 && d.mate ? (j % 2 ? -10000 : 10000) : Math.round(-260 * Math.log(1 / p - 1)), "", ""]);
+    }
+    const W = nm(d.white), B = nm(d.black), elo = (id) => { const e = C.who(id).elo; return typeof e === "number" && e > 1 ? e : null; };
+    return { t: Date.now(), cup: k, title: t.name + " · " + W + " – " + B, result: nm(m.w) + " gagne " + (d.mate ? "par mat" : "par abandon"), plies: mv.length, brill: br.length, pw: W, pb: B, pwElo: elo(d.white), pbElo: elo(d.black), me: null, imported: true, pgn: c.pgn(), ch: [], mv };
+  };
+  UI.edit = (t, m) => {
+    const l = E.settings.get("chessedit.imports", []), k = t.key + "." + m.r + "." + m.i; let rec = l.find((x) => x.cup === k);
+    if (!rec) { rec = UI.rec(t, m); E.settings.set("chessedit.imports", l.concat([rec]).slice(-12)); }
+    E.chessEdit.open(rec);
+  };
   UI.watch = (key, r, i) => { const t = C.get(key); if (!t) return; intro(t.th, t.name, C.ROUND1[r], () => { if (PG) { PG.o.remove(); PG = null; } page(t); spect(t, r, i); }); };
 
   // ================================================================== LE JOUEUR
@@ -216,7 +243,8 @@
     build(el) {
       el.innerHTML = `<div class="cu"><section class="cu-hero"></section><div class="cu-tk" aria-live="off"><b>Direct</b><div></div></div>
         <div class="cu-cols"><div><h2>En cours</h2><div class="cu-g lv"></div></div><div><h2>Bientôt</h2><div class="cu-g so"></div></div></div>
-        <div class="cu-cols b"><div><h2>Titres du jour</h2><ol class="cu-rk"></ol></div><div><h2>Ton palmarès</h2><div class="cu-pm"></div></div></div></div>`;
+        <section class="cu-pa"><h2>Derniers combats</h2><div class="cu-pl"></div></section>
+        <div class="cu-cols b"><div><h2>Titres, dernières 24 heures</h2><ol class="cu-rk"></ol></div><div><h2>Ton palmarès</h2><div class="cu-pm"></div></div></div></div>`;
       const H = $(".cu-hero", el); let hk = "", hb = null, hold = 0, tk = 0, slow = 0;
       const hero = (now, a) => {
         const z = C.mine(now);
@@ -241,7 +269,8 @@
           swap($(".c-b", c), `<button type="button" data-open="${t.key}" aria-label="Ouvrir ${esc(t.name)}"></button><h3>${esc(t.name)}</h3><p>${v.champ ? `${esc(nm(v.champ))} est champion` : RN(v.r) + (n ? `, ${n} partie${n > 1 ? "s" : ""} en direct` : ", tour suivant dans un instant")}</p><div class="fc">${al.slice(0, 8).map((id) => av(id)).join("")}${al.length > 8 ? `<span>+${al.length - 8}</span>` : ""}</div><div class="sg">${[0, 1, 2, 3].map((i) => `<i class="${v.champ || i < v.r ? "ok" : i === v.r ? "on" : ""}"></i>`).join("")}</div>`); });
         grid($(".so", el), a.soon, (t, c) => { const en = C.entrants(t, now), mine = en.includes("me"), top = Math.max(...t.p.map((x) => C.who(x).elo)); c.classList.toggle("mine", mine);
           if (swap($(".c-b", c), `<h3>${esc(t.name)}</h3><time></time><div class="fc">${en.map((id) => av(id)).join("")}${'<span class="cu-av no"></span>'.repeat(16 - en.length)}</div><p>${en.length} inscrit${en.length > 1 ? "s" : ""} sur 16</p>${mine ? '<button type="button" class="cu-gh" data-leave>SE RETIRER</button>' : `<button type="button" class="cu-go" data-join="${t.key}"${C.busy() ? " disabled" : ""}>S'INSCRIRE</button>`}`)) $("time", c).textContent = T2(t.t - now); });
-        const fd = C.feed(now, 10); if (fd.length) { const f = fd[Math.floor(tk++ / 3) % fd.length]; swap($(".cu-tk div", el), `<button type="button" data-open="${f.t.key}">${esc(nm(f.w))} ${f.r === 3 ? "remporte " + esc(f.t.name) + " contre " + esc(nm(f.l)) : "élimine " + esc(nm(f.l)) + ", " + C.ROUND1[f.r].toLowerCase()}</button>`, "slide"); }
+        const fd = C.feed(now, 10); if (fd.length) { const f = fd[Math.floor(tk++ / 3) % fd.length]; swap($(".cu-tk div", el), `<button type="button" data-w="${f.t.key},${f.m.r},${f.m.i}">${esc(nm(f.w))} ${f.r === 3 ? "remporte " + esc(f.t.name) + " contre " + esc(nm(f.l)) : "élimine " + esc(nm(f.l)) + ", " + C.ROUND1[f.r].toLowerCase()}</button>`, "slide"); }
+        swap($(".cu-pl", el), C.feed(now, 12).map((f) => { const d = f.m.d, b = d && d.br && d.br.length; return `<button type="button" class="cu-pc${b ? " br" : ""}" data-w="${f.t.key},${f.m.r},${f.m.i}" data-cu="${f.t.th.id}"><span class="pv">${av(f.w)}${av(f.l)}</span><span class="tx"><b>${esc(nm(f.w))}</b> bat ${esc(nm(f.l))}<small>${esc(f.t.name)}, ${C.ROUND1[f.r].toLowerCase()}${d ? `, ${Math.ceil(d.n / 2)} coups${d.mate ? ", mat" : ""}` : ""}</small></span>${b ? `<em>${b} brillant${b > 1 ? "s" : ""}</em>` : ""}<i aria-hidden="true">▶</i></button>`; }).join("") || "<p>Les premiers combats se terminent dans quelques minutes.</p>");
         swap($(".cu-rk", el), C.circuit(now).slice(0, 8).map(([id, n, f], i) => `<li><b>${i + 1}</b>${av(id)}<span>${esc(nm(id))}<small>${f ? f + " finale" + (f > 1 ? "s" : "") + " perdue" + (f > 1 ? "s" : "") : "jamais battu en finale"}</small></span><em>${n} titre${n > 1 ? "s" : ""}</em></li>`).join("") || "<li><span>Premier titre de la journée dans quelques minutes.</span></li>");
         const h = C.hist(), w = h.filter((x) => x.r === 4);
         swap($(".cu-pm", el), h.length ? `<div class="tr">${w.length ? w.slice(0, 12).map((x) => `<img src="${cupImg(x.th)}" alt="${esc(x.n)}" title="${esc(x.n)}">`).join("") : "<p>Aucun trophée pour l'instant.</p>"}</div><ul>${h.slice(0, 6).map((x) => `<li><span>${esc(x.n)}<small>${x.r === 4 ? "finale gagnée contre " + esc(nm(x.opp)) : "battu par " + esc(nm(x.opp))}</small></span><em>${x.r === 4 ? "Champion" : C.ROUND1[x.r]}</em></li>`).join("")}</ul>` : "<p>Inscris-toi à un tournoi : ton parcours s'affichera ici.</p>");

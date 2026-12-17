@@ -37,10 +37,20 @@
     const B = (E.botChat && E.botChat.bots) || {}, img = (id) => (B[id] && B[id].img) || "", P = window.ENOS_AIPROF || {}, out = [];
     Object.keys(HOUSE).forEach((id) => out.push({ id, name: HOUSE[id][0], elo: Math.round((P[id] && P[id].eloEst) || HOUSE[id][1]), img: img(id), person: /nasko|lelex|penoire|vinasko/.test(id) }));
     ((E.aiBots && E.aiBots.ids) || []).forEach((id) => { const d = E.aiBots.def[id]; if (id !== "drawfish") out.push({ id, name: d.name, elo: Math.round((P[id] && P[id].eloEst) || d.elo || 0), img: img(id), person: !!d.player }); });      // Drawfish cherche la nulle : pas de tableau à élimination
-    ((E.botRoster && E.botRoster.list) || []).forEach((b) => { if (!b.link && !b.adapt && !b.witty && !b.real && typeof b.elo === "number") out.push({ id: b.id, name: b.name, elo: b.elo, img: b.img, person: b.person }); });
-    out.push({ id: "brillant", name: "ETO", elo: 3650, img: "img/bots/eto.png" }, { id: "enos", name: "E.N.O.S.", elo: 3650, img: "img/bots/enos.png" });
+    ((E.botRoster && E.botRoster.list) || []).forEach((b) => { if (!b.link && !b.adapt && !b.witty && (!b.real || b.id === "r_mittens") && typeof b.elo === "number") out.push({ id: b.id, name: b.name, elo: b.elo, img: b.img, person: b.person }); });   // Mittens garde son « 1 Elo » affiché
+    out.push({ id: "brillant", name: "ETO", elo: 3650, img: "img/bots/eto.png" }, { id: "enos", name: "E.N.O.S.", elo: 3650, img: "img/bots/enos.png" }, { id: "stockfish", name: "Stockfish 19", elo: 3650, img: "img/bots/stockfish.png" });
     PO = out.filter((b) => b.elo && b.img && (priv || !b.person)); BY = Object.fromEntries(PO.map((b) => [b.id, b])); poKey = k; EP = {}; return PO;
   };
+  // HIÉRARCHIE DES TOURNOIS (1.181, voulue par le propriétaire) : E.N.O.S. 1er, ETO 2e, Stockfish 3e, loin devant (au moins 7 titres d'avance sur le 4e
+  // sur 24 heures glissantes, vérifié par t_cup.py), puis G.R.I.N., Mittens, Vinymo & Nasko, puis le reste. La « puissance » décide des rencontres
+  // (l'Elo affiché ne change pas). Les têtes d'affiche ont leur « couloir » (un tournoi sur six, celui qui commence à la même minute de chaque demi-heure)
+  // et un programme sur un cycle de douze demi-heures : LANE[id] = [couloir, cycles joués, { cycle: couloir où il s'invite }] ; un invité retrouve l'autre
+  // tête d'affiche en finale (moitiés opposées du tableau).
+  C.POW = { enos: 5600, brillant: 4650, stockfish: 4450, grin: 4400, r_mittens: 4300, vinasko: 4200 }; C.CAP = 3300;
+  C.LANE = { enos: [0, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]], brillant: [1, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], { 0: 0 }], stockfish: [2, [1, 2, 4, 5, 6, 7, 8, 10, 11]],
+    grin: [3, [0, 2, 4, 6, 8, 10]], r_mittens: [4, [1, 3, 5, 7, 9]], vinasko: [5, [0, 3, 6, 9]] };
+  C.power = (id) => C.POW[id] || Math.min(C.CAP, C.who(id).elo || 0);
+  C.SHOW = new Set(["enos", "brillant", "vinasko"]);                          // ceux-là gagnent avec des parties spectaculaires (js/cup_stars.js)
   const NOBODY = { id: "?", name: "À venir", elo: 0, img: "" };
   C.who = (id) => { if (id === "me") return { id, name: (E.userName && E.userName()) || "Toi", elo: 0, img: "", me: true }; C.pool(); return BY[id] || NOBODY; };
   C.lanes = () => Math.max(1, Math.min(6, Math.floor(C.pool().length / C.N) - 1));
@@ -56,12 +66,15 @@
   let EP = {};                                                                // journées calculées (de 4 h à 4 h, temps universel)
   const build = (ep) => {
     if (EP[ep]) return EP[ep];
-    const pool = C.pool(), L = C.lanes(), E0 = ep * DAY + 4 * 3600e3, gap = Math.round(C.P / L), M = mines(), list = [], all = []; let busy = [];
+    const pool = C.pool(), ids0 = new Set(pool.map((b) => b.id)), L = C.lanes(), E0 = ep * DAY + 4 * 3600e3, gap = Math.round(C.P / L), M = mines(), list = [], all = []; let busy = [];
     for (let i = 0, s = E0; s < E0 + DAY; s = E0 + ++i * gap) all.push([s, i]);
     // passage d'une journée à l'autre : la dernière demi-heure et la première de la suivante puisent dans deux moitiés différentes (jamais le même participant des deux côtés)
     for (const [s, i] of all) {
       busy = busy.filter((b) => b.end() > s);
-      const taken = new Set(busy.flatMap((b) => b.ids)), r = rng("t" + s), edge = s < E0 + C.P || s >= E0 + DAY - C.P, free = pool.filter((b) => !taken.has(b.id) && (!edge || (hash(b.id) & 1) === (ep & 1))), ids = shuffle(free.map((b) => b.id), r).slice(0, C.N);
+      const taken = new Set(busy.flatMap((b) => b.ids)), r = rng("t" + s), edge = s < E0 + C.P || s >= E0 + DAY - C.P, free = pool.filter((b) => !taken.has(b.id) && (!edge || (hash(b.id) & 1) === (ep & 1)));
+      const c = Math.floor(s / C.P) % 12, ln = i % L, st = Object.keys(C.LANE).filter((id) => { const [l, on, g] = C.LANE[id]; return ids0.has(id) && !taken.has(id) && ((l % L === ln && on.includes(c)) || (g && g[c] != null && g[c] % L === ln)); });
+      const ids = shuffle(free.filter((b) => !C.LANE[b.id]).map((b) => b.id), r).slice(0, C.N - st.length);
+      st.forEach((id, j) => ids.splice(j * 8 + Math.floor(r() * 8), 0, id));
       if (ids.length < C.N) continue;
       const th = C.THEMES[i % C.THEMES.length], key = th.id + "_" + s, my = M.find((x) => x.key === key);
       const t = { key, th, t: s, i, ids, name: th.l[(Math.floor(i / C.THEMES.length) + ep) % th.l.length], m: {} };
@@ -77,12 +90,14 @@
   const DEC = (() => { const o = {}; "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".split("").forEach((c, i) => (o[c] = i)); return o; })();
   const duel = (t, r, i, a, b) => {
     const k = `${r}.${i}.${a}.${b}`; if (t.m[k]) return t.m[k];
-    const A = C.who(a), B = C.who(b), f = rng(t.key + k), winA = f() < 1 / (1 + Math.pow(10, (B.elo - A.elo) / 400)), G = E.cupGames, avg = (A.elo + B.elo) / 2;
+    const A = C.who(a), B = C.who(b), f = rng(t.key + k), winA = f() < 1 / (1 + Math.pow(10, (C.power(b) - C.power(a)) / 400)), G = E.cupGames, avg = (Math.min(A.elo, C.CAP) + Math.min(B.elo, C.CAP)) / 2;
     let ti = 0; G.elo.forEach((x, j) => { if (Math.abs(x - avg) < Math.abs(G.elo[ti] - avg)) ti = j; });
-    const raw = G.g[ti][Math.floor(f() * G.g[ti].length)], n = (raw.length - 2) / 3, w = raw[0], white = (w === "w") === winA ? a : b;
+    // E.N.O.S., ETO, Vinymo & Nasko : partie spectaculaire (sacrifices brillants) contre un adversaire qui se défend très bien ; défense de niveau GM contre un fort joueur
+    const S = E.cupStars && E.cupStars.g, star = S && S.length && C.SHOW.has(winA ? a : b), lo = C.who(winA ? b : a), sl = star ? S.filter((x) => x.t === (lo.elo >= 2400 || C.power(lo.id) > 3000 ? "gm" : "club")) : null, sp = star ? (sl.length ? sl : S)[Math.floor(f() * (sl.length || S.length))] : null;
+    const raw = sp ? sp.raw : G.g[ti][Math.floor(f() * G.g[ti].length)], n = (raw.length - 2) / 3, w = raw[0], white = (w === "w") === winA ? a : b;
     const dur = Math.max(100e3, Math.min(C.MAX - 12e3, n * (2500 + f() * 1500))), late = 1000 + f() * 11e3, at = []; let sum = 0;
     for (let j = 0; j < n; j++) { sum += (0.22 - Math.log(1 - f() * 0.985)) * (j < 8 ? 0.35 : 1); at.push(sum); }
-    return (t.m[k] = { a, b, r, i, w: winA ? a : b, white, black: white === a ? b : a, raw, n, win: w, mate: raw[1] === "m", at: at.map((x) => late + (x / sum) * dur), len: late + dur });
+    return (t.m[k] = { a, b, r, i, w: winA ? a : b, white, black: white === a ? b : a, raw, n, win: w, mate: raw[1] === "m", br: sp ? sp.br : [], at: at.map((x) => late + (x / sum) * dur), len: late + dur });
   };
   /** coup n° j d'une partie : [départ, arrivée, chances des Blancs sur 63] */
   C.ply = (d, j) => [DEC[d.raw[2 + j * 3]], DEC[d.raw[3 + j * 3]], DEC[d.raw[4 + j * 3]]];
@@ -135,10 +150,13 @@
     const a = C.at(now), o = []; [...a.live, ...a.done.slice(0, 4)].forEach((t) => C.view(t, now).rounds.forEach((l) => l.forEach((m) => { if (m.st === "done" && m.e > now - 40 * MIN) o.push({ t, m, e: m.e, r: m.r, w: m.w, l: m.w === m.a ? m.b : m.a }); })));
     return o.sort((x, y) => y.e - x.e).slice(0, n || 12);
   };
-  /** titres de la journée : [[id, titres, finales perdues]] */
+  /** titres des dernières 24 heures : [[id, titres, finales perdues]] (mis en cache une minute) */
+  let CI = null;
   C.circuit = (now) => {
-    const o = {}; build(epoch(now)).forEach((t) => { if (over(t) > now) return; const v = C.view(t, now), F = v.rounds[3][0]; if (!F.w) return; (o[F.w] = o[F.w] || [0, 0])[0]++; const l = F.w === F.a ? F.b : F.a; (o[l] = o[l] || [0, 0])[1]++; });
-    return Object.entries(o).map(([id, x]) => [id, x[0], x[1]]).sort((a, b) => b[1] - a[1] || b[2] - a[2] || C.who(b[0]).elo - C.who(a[0]).elo);
+    if (CI && CI.rev === rev && now >= CI.t && now - CI.t < 60e3) return CI.l;
+    const o = {}; [...build(epoch(now) - 1), ...build(epoch(now))].forEach((t) => { if (t.t < now - DAY || over(t) > now) return; const v = C.view(t, now), F = v.rounds[3][0]; if (!F.w) return; (o[F.w] = o[F.w] || [0, 0])[0]++; const l = F.w === F.a ? F.b : F.a; (o[l] = o[l] || [0, 0])[1]++; });
+    const l = Object.entries(o).map(([id, x]) => [id, x[0], x[1]]).sort((a, b) => b[1] - a[1] || b[2] - a[2] || C.power(b[0]) - C.power(a[0]));
+    CI = { t: now, rev, l }; return l;
   };
 
   // ------------------------------------------------------------------ le joueur

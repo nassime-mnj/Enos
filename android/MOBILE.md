@@ -1368,3 +1368,23 @@ Version PC (aucun changement de l'application mobile).
 - **Économie** : aucune boucle d'image (un minuteur de 250 ms pendant la séance, aucun dessin écran éteint) ; halos = calques fixes dont seule l'opacité change ; animations en transform / opacity.
 - **Pas porté** : EPITA News et le compte Moodle relié (agenda du PC) — routes réservées au PC (`_LOCAL`), les jetons de l'école ne quittent pas l'ordinateur.
 - Test : `t_sport.py` (nouveau).
+
+## 1.181 — Tournois : la hiérarchie, les combats à revoir, les parties spectaculaires ; edit E.N.O.S. × ETO
+- **Hiérarchie** (demande du propriétaire) : sur les dernières 24 heures, **E.N.O.S. 1er, ETO 2e, Stockfish 3e**, avec au moins 7 titres d'avance sur le 4e (≈ 47, 43, 35 contre 24). Viennent ensuite **G.R.I.N., Mittens, Vinymo & Nasko**, puis le reste.
+  - Stockfish 19 et Mittens entrent dans le bassin des tournois. Mittens garde son « 1 Elo » affiché.
+  - `js/cup.js` : `C.POW` = « puissance » qui décide des rencontres (l'Elo affiché ne change pas), le reste est plafonné à 3300.
+  - `C.LANE` : chaque tête d'affiche a son couloir (un tournoi sur six) et un programme sur douze demi-heures. ETO s'invite contre E.N.O.S. une fois par cycle, les deux sont placés dans des moitiés opposées pour se retrouver en finale.
+  - Classement « Titres, dernières 24 heures » (fenêtre glissante, cache d'une minute).
+  - Vérifié : 1 500 instants sur 36 jours sans exception (écart minimal 9) ; dans `t_cup.py`, 400 instants.
+- **Combats passés** : nouvelle section « Derniers combats » du hall (les 12 derniers, cliquables). Le fil « Direct » ouvre aussi le combat.
+  - Un combat terminé se **revoit depuis le début** : lecture / pause, coup par coup, début / fin. Le vainqueur reste caché jusqu'au dernier coup.
+  - Bouton **CHESS EDIT** (`E.cupUi.rec` / `edit`) : coups, évaluation affichée et brillants passent au studio ; le combat est gardé avec les parties importées.
+- **Parties spectaculaires** (`js/cup_stars.js`, générées par `python android/tools/gen_cup_stars.py [essais] [minutes]` avec Stockfish) : quand E.N.O.S., ETO ou Vinymo & Nasko gagnent, le spectateur voit une partie où le héros **sacrifie du matériel pour de vrai** (bilan net du coup et de la reprise ≤ −2, le moteur profond garde l'avantage).
+  - L'adversaire se défend très bien : meilleur coup de son calcul, parfois un coup presque aussi bon ; perte moyenne mesurée par le calcul profond ≤ 45 (club) / 30 (GM). Défense de niveau « GM » contre un adversaire fort.
+  - **Le scénario ne se voit pas** : l'évaluation affichée est celle d'un moteur ordinaire (15 000 nœuds), qui ne voit pas le plan ; elle reste serrée les 20 premiers coups.
+  - Au spectateur : « Coup brillant d'E.N.O.S. : il offre du matériel. », éclair cyan sur l'échiquier, son « brillant ».
+- **Edit noir et blanc E.N.O.S. × ETO** (réutilisable) :
+  - commande d'images pour ChatGPT `android/art/edit_duo/BRIEF_ChatGPT.md` (18 éléments : costume à tête de télé avec le visage d'ETO, ETO dans une télé, mur de télés d'E.N.O.S. qui regardent vers le centre, lettres E N O S, textures…) ; ZIP envoyé au propriétaire avec les références ;
+  - **voix « monstre »** en anglais, sans « mission accomplie » : `android/art/edit_duo/voice/` (E, N, O, S, ENOS séparés + `ENOS_sequence.wav` : une lettre par temps à 100 BPM, ENOS sur le temps fort avec impact) ;
+  - outil `android/tools/gen_monster_voice.py` (`--dry`, `--fx` pour traiter un fichier sans rien dépenser). Le compte ElevenLabs est vide jusqu'au 25 décembre (14 caractères restaient, 12 utilisés).
+- Tests : `t_cup.py` (hiérarchie, parties spectaculaires, revoir, Chess Edit).

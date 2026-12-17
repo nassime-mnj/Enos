@@ -100,7 +100,7 @@ def sync_pc():
     files += [("js/skins.js", "skins.js"), ("js/rl.js", "rl.js"), ("js/lol.js", "lol.js"), ("js/pack_edit.js", "pack_edit.js"), ("js/pack_edit_data.js", "js/pack_edit_data.js"),
               ("css/rl.css", "css/rl.css"), ("css/lol.css", "css/lol.css"), ("audio/games/flick/amb_1.ogg", "audio/games/flick/amb_1.ogg")]
     # ENYX, BOUTIQUE, THÈME, ARÈNE CLASSÉE (1.178) : css/eco.css vise ../img/, elle garde donc son sous-dossier
-    files += [(n, n.split("/")[1]) for n in ("js/eco.js", "js/rank.js", "js/m_ranked.js", "js/m_shop.js", "js/m_theme.js", "js/cup_games.js", "js/cup.js", "js/m_cup.js")] + [("css/eco.css", "css/eco.css"), ("css/cup.css", "css/cup.css")]
+    files += [(n, n.split("/")[1]) for n in ("js/eco.js", "js/rank.js", "js/m_ranked.js", "js/m_shop.js", "js/m_theme.js", "js/cup_games.js", "js/cup_stars.js", "js/cup.js", "js/m_cup.js")] + [("css/eco.css", "css/eco.css"), ("css/cup.css", "css/cup.css")]
     for d in ("img/skins", "img/rl", "img/lol", "img/eco", "img/rank", "img/cup", "audio/rl", "audio/lol"):
         for root_, _, names in os.walk(os.path.join(MOBILE, *d.split("/"))):
             rel = os.path.relpath(root_, MOBILE).replace(os.sep, "/")

@@ -21,7 +21,18 @@ with sync_playwright() as pw:
     pg.wait_for_function("window.ENOS.cup && window.ENOS.cupUi")
     ev("ENOS.plans.simulate('enos_ceo'); ENOS.ui.go('tools'); ENOS.modules.open('defis')"); pg.wait_for_function(A); pg.wait_for_function(A + ".rankPool().find((b) => b.id === 'nasko').elo !== 1000")      # profils de style chargés après coup
     d = ev("""(() => { const f = (l) => l.filter((b) => b.id !== 'drawfish').map((b) => [b.id, b.name, b.elo, b.img].join('|')).sort(), a = f(%s.rankPool()), c = f(ENOS.cup.pool()); return [a.length, a.filter((x) => !c.includes(x)), c.filter((x) => !a.includes(x))]; })()""" % A)
-    check(d[0] > 100 and not d[1] and not d[2], "mêmes participants que l'arène classée (sauf Drawfish) : %s" % d)
+    check(d[0] > 100 and not d[1] and sorted(x.split('|')[0] for x in d[2]) == ['r_mittens', 'stockfish'], "mêmes participants que l'arène classée (sauf Drawfish), plus Stockfish et Mittens : %s" % d)
+    # ---- hiérarchie (1.181) : E.N.O.S. 1er, ETO 2e, Stockfish 3e, au moins 7 titres d'avance sur le 4e ; puis G.R.I.N., Mittens, Vinymo & Nasko
+    h = ev("""(() => { const C = ENOS.cup, n = C.now(); let bad = [], ord = 0, gap = 99; for (let k = 0; k < 400; k++) { const l = C.circuit(n - 20 * 864e5 + k * 4321e3), ids = l.map((x) => x[0]), g = l[2][1] - l[3][1]; gap = Math.min(gap, g);
+      if (ids.slice(0, 3).join() !== 'enos,brillant,stockfish' || g < 7) bad.push(l.slice(0, 4).map((x) => x.join(':')).join(' ')); if (ids.slice(3, 6).join() !== 'grin,r_mittens,vinasko') ord++; } return [bad.slice(0, 3), gap, ord]; })()""")
+    check(not h[0] and h[1] >= 7, "400 instants sur 20 jours : E.N.O.S., ETO, Stockfish en tête, %s titres d'avance au moins sur le 4e %s" % (h[1], h[0]))
+    check(h[2] <= 20, "puis G.R.I.N., Mittens, Vinymo & Nasko (ordre exact %d fois sur 400)" % (400 - h[2]))
+    # ---- parties spectaculaires (js/cup_stars.js) : légales, gagnées par le héros, brillants = demi-coups du héros
+    st = ev("""(() => { const S = (ENOS.cupStars || {}).g || [], bad = []; S.forEach((g, i) => { const c = new Chess(), d = { raw: g.raw, n: (g.raw.length - 2) / 3 }, q = (s) => 'abcdefgh'[s % 8] + (1 + (s >> 3)); for (let j = 0; j < d.n; j++) { const [f, t] = ENOS.cup.ply(d, j); if (!c.move({ from: q(f), to: q(t), promotion: 'q' })) { bad.push([i, j]); return; } }
+      if ((g.raw[1] === 'm') !== c.in_checkmate()) bad.push([i, 'mat']); if (g.br.length < 2 || g.br.some((j) => (j % 2 === 0) !== (g.w === 'w'))) bad.push([i, 'br']); }); return [S.length, bad]; })()""")
+    check(st[0] >= 1 and not st[1], "%s parties spectaculaires, légales, brillants du bon camp %s" % (st[0], st[1]))
+    sw = ev("""(() => { const C = ENOS.cup, n = C.now(); let star = 0, all = 0; C.at(n).done.concat(C.at(n).live).forEach((t) => C.view(t, n).rounds.flat().forEach((m) => { if (m.st === 'done' && C.SHOW.has(m.w) && m.d) { all++; if (m.d.br.length) star++; } })); return [star, all]; })()""")
+    check(sw[1] > 0 and sw[0] == sw[1], "E.N.O.S., ETO, Vinymo & Nasko gagnent avec une partie spectaculaire (%s/%s)" % tuple(sw))
     w = ev("""(() => { const C = ENOS.cup, n = C.now(); let clash = 0, mn = 99, late = 0; for (let k = 0; k < 720; k++) { const x = C.at(n - 864e5 + k * 24e4), l = x.live; mn = Math.min(mn, l.length); const all = l.flatMap((t) => t.ids); if (new Set(all).size !== all.length) clash++; if (!x.soon.length) late++; } return [clash, mn, late]; })()""")
     check(w[0] == 0, "sur deux jours, personne dans deux tournois à la fois"); check(w[1] >= 2 and w[2] == 0, "toujours des tournois en cours (%s au moins) et à venir" % w[1])
     g = ev("""(() => { const G = ENOS.cupGames, bad = []; let n = 0; G.g.forEach((l, t) => l.forEach((raw, i) => { const c = new Chess(), d = { raw, n: (raw.length - 2) / 3 }; for (let j = 0; j < d.n; j++) { const [f, to] = ENOS.cup.ply(d, j), q = (s) => 'abcdefgh'[s % 8] + (1 + (s >> 3)); if (!c.move({ from: q(f), to: q(to), promotion: 'q' })) { bad.push([t, i, j]); return; } } n++; if ((raw[1] === 'm') !== c.in_checkmate()) bad.push([t, i, 'mat']); if (raw[1] === 'm' && (raw[0] === 'w') === (c.turn() === 'w')) bad.push([t, i, 'camp']); })); return [n, bad.slice(0, 5)]; })()""")
@@ -40,6 +51,17 @@ with sync_playwright() as pw:
     ok = ev("""(k) => { const C = ENOS.cup, m = C.view(C.get(k[0]), C.now()).rounds[k[1]][k[2]], c = new Chess(), q = (s) => 'abcdefgh'[s % 8] + (1 + (s >> 3)); let n = 0; while (n < m.d.n && m.d.at[n] <= m.ms) { const [f, t] = C.ply(m.d, n++); c.move({ from: q(f), to: q(t), promotion: 'q' }); } return [document.querySelectorAll('.cu-sp .cb2 img:not(.gone)').length, c.fen().split(' ')[0].replace(/[^a-zA-Z]/g, '').length]; }""", k)
     check(abs(ok[0] - ok[1]) <= 1, "spectateur : les bonnes pièces sont sur l'échiquier %s" % ok)
     pg.click(".cu-sp .cu-x"); pg.wait_for_timeout(300); check(ev("document.querySelectorAll('.cu-tree .nd').length") == 30, "arbre des deux côtés : trente places"); pg.click(".cu-o .cu-x"); pg.wait_for_selector(".cu-o", state="detached")
+
+    # ---- combats passés : liste cliquable, revoir coup par coup, Chess Edit
+    ev("ENOS.modules.open('cups'); ENOS.cupUi.hall()"); pg.wait_for_selector("#tool-cups .cu-pc"); check(ev("document.querySelectorAll('#tool-cups .cu-pc').length") >= 6, "hall : derniers combats")
+    pg.evaluate("document.querySelector('#tool-cups .cu-pa').scrollIntoView()"); pg.wait_for_timeout(400); pg.screenshot(path=SH + "cup_combats.png")
+    pg.click("#tool-cups .cu-pc"); pg.wait_for_selector(".cu-sp .cw-rp:not([hidden])", timeout=8000); pg.wait_for_selector(".cu-in", state="detached"); pg.wait_for_timeout(2500)
+    check(ev("/^Revoir/.test(document.querySelector('.cw-l').innerText) && !document.querySelector('.cw-p.won')"), "combat terminé : on le revoit depuis le début, vainqueur caché")
+    pg.click(".cw-rp [data-k='9']"); pg.wait_for_timeout(700); check(ev("!!document.querySelector('.cu-sp.end .cw-p.won') && document.querySelector('.cu-sp').classList.contains('paused')"), "aller à la fin : vainqueur affiché")
+    pg.click(".cw-rp [data-k='0']"); pg.wait_for_timeout(500); check(ev("document.querySelectorAll('.cu-sp .cb2 img:not(.gone)').length") == 32, "retour au début : trente-deux pièces")
+    pg.click(".cw-ce"); pg.wait_for_selector("#ce-gs", timeout=8000); pg.wait_for_timeout(800)
+    ce = ev("[document.querySelector('#ce-gs').innerText, ENOS.settings.get('chessedit.imports', []).filter((x) => x.cup).length]"); check(ce[1] == 1 and " – " in ce[0], "Chess Edit : le combat est chargé (%s)" % ce[0].split("\n")[0])
+    ev("ENOS.ui.go('tools'); ENOS.modules.open('cups')")
 
     # ---- inscription
     key = ev("ENOS.cup.at(ENOS.cup.now()).soon[1].key"); pg.click('#tool-cups [data-join="%s"]' % key); pg.wait_for_timeout(500)
