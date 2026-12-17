@@ -436,7 +436,7 @@ def sc_arch(ctx, t, S):
         lat = abs(tv["ex"] - fx) / aw
         zz = z * (1 + (z - 1) * 0.08 * lat)
         X, Y = proj(tv["x0"], tv["y0"], zz)
-        piv = 1.6 * math.sin(t * 2.3 + i) * (1 - ramp(t, Ht - 0.3, Ht, "in"))
+        piv = 0.0                                   # les téléviseurs ne bougent jamais d'eux-mêmes
         img = tv["img"]
         if portal and i == tgt and t > Ht - 0.26:
             img = holed(i)
@@ -503,7 +503,7 @@ def sc_figure(ctx, t, S):
     img = L(who)
     s = p.get("s", 1.0) * H / img.shape[0]
     y = H * p.get("y", 0.56)
-    tilt = (p.get("tilt", 0) * math.sin(t * 1.9)) if who == "eto" else 0.4 * math.sin(t * 0.9)
+    tilt = 0.0                                      # tête-télé fixe : seule la caméra bouge
     shadow(ctx, W / 2 + p.get("x", 0), y + img.shape[0] * s * 0.47, img.shape[1] * s * 0.32, 22, 0.7, key="fsh")
     ctx.place(img, W / 2 + p.get("x", 0), y, s, tilt, anchor=(0.5, 0.5), key="fig")
     if who == "eto":
@@ -529,7 +529,7 @@ def sc_duo(ctx, t, S):
     gap = W * p.get("gap", 0.24)
     a1 = 1.0 if not reveal else ramp(t, reveal[0] - 0.12, reveal[0], "snap")
     a2 = 1.0 if not reveal else ramp(t, reveal[1] - 0.12, reveal[1], "snap")
-    for img, x, a, k, tl in ((L("duo_enos"), W / 2 - gap, a1, "de", 0.0), (L("duo_eto"), W / 2 + gap, a2, "dt", 2.5 * math.sin(t * 1.6) - 1.5)):
+    for img, x, a, k, tl in ((L("duo_enos"), W / 2 - gap, a1, "de", 0.0), (L("duo_eto"), W / 2 + gap, a2, "dt", 0.0)):
         shadow(ctx, x, y + img.shape[0] * s * 0.48, img.shape[1] * s * 0.35, 20, 0.7 * a, key=k + "s")
         dy = (1 - a) * 80
         ctx.place(img, x, y + dy, s, tl, alpha=a, key=k)
@@ -548,7 +548,7 @@ def sc_hands(ctx, t, S):
     cx, cy = W / 2, H * 0.47
     # le téléviseur en profondeur : intact jusqu'au contact, puis cassé (recul 8–20 px)
     tvs = 0.62 * p.get("tvs", 1.0)
-    rec = keys(t - Ht, [(0.0, 0.0, "snap"), (0.033, 16.0, "settle"), (0.25, 0.0, "linear")]) if t >= Ht else 0.0
+    rec = 0.0                                       # la TV reste immobile : seuls les mains et les éclats bougent
     if t < Ht:
         img = L("tv_eto")
         ctx.place(img, cx, cy, tvs, 0, depth=0.7, key="tv")
@@ -786,7 +786,7 @@ def sc_final(ctx, t, S):
                       sa * (1 + 0.05 * u), 0, alpha=0.8 * a, anchor=(0, 0), depth=0.55, key=f"fg{i}")
     light_shaft(ctx, W / 2, W * 1.3, 1.0)
     s = H * 0.62 / L("duo_enos").shape[0]
-    for img, x, k, tl in ((L("duo_enos"), W / 2 - W * 0.21, "de", 0.0), (L("duo_eto"), W / 2 + W * 0.21, "dt", 2.0 * math.sin(t * 1.5) - 1.5)):
+    for img, x, k, tl in ((L("duo_enos"), W / 2 - W * 0.21, "de", 0.0), (L("duo_eto"), W / 2 + W * 0.21, "dt", 0.0)):
         shadow(ctx, x, H * 0.66 + img.shape[0] * s * 0.48, img.shape[1] * s * 0.35, 20, 0.7, key=k + "s")
         ctx.place(img, x, H * 0.66, s, tl, key=k)
     rows = crowd_rows()
@@ -801,7 +801,10 @@ SCENES = {k[3:]: v for k, v in globals().items() if k.startswith("sc_")}
 
 # ================================================================ frise (temps de la musique)
 START, END_MUSIC = 7.44, 122.6
-LET_K = (20.5, 21.5, 22.5, 23.0)          # E N O S (même placement que V1, validé) ; ENOS entier = temps 24
+# E N O S : une lettre par temps de la cassure, posée sur l'attaque MESURÉE (temps 20, 21, 22, 23) ; ENOS = temps 24.
+# (V1 les plaçait à contretemps : 20,5 / 21,5 / 22,5 — le propriétaire a relevé qu'elles ne suivaient pas le rythme.)
+LET_T = (23.0413, 23.6563, 24.3413, 25.0063)
+VOICE_ATTACK = {"E": 0.025, "N": 0.017, "O": 0.020, "S": 0.021, "ENOS": 0.047}   # silence en tête de chaque voix (mesuré)
 
 
 def timeline():
@@ -825,7 +828,7 @@ def timeline():
     S("planets", 16, 17.25, Hk=17, tr="occlusion")
     S("king", 17.25, 18.5, Hk=18, tr="crown_drop", tilt=0.0)
     S("crown", 18.5, 20, Hk=19, tr="iris", bg="A05")
-    lt = tuple(b(k) for k in LET_K)
+    lt = LET_T
     T.append(dict(kind="letters", t0=b(20), t1=b(26), H=b(24), p={"lt": lt}, tr="whip", **{"in": None, "out": "down"}))
 
     # --- plein (k26-36) : rappels transformés, plans de 2 temps
@@ -1026,8 +1029,8 @@ def _init(a):
 def audio(a, out_wav, t_from, t_to):
     V = os.path.join(G.ART, "voice")
     let = next(S for S in TL if S["kind"] == "letters")
-    ev = [(t, os.path.join(V, f"{c}_monstre.wav"), 2.6) for t, c in zip(let["p"]["lt"], "ENOS")]
-    ev.append((let["H"], os.path.join(V, "ENOS_monstre.wav"), 2.8))
+    ev = [(t - VOICE_ATTACK[c], os.path.join(V, f"{c}_monstre.wav"), 2.6) for t, c in zip(let["p"]["lt"], "ENOS")]
+    ev.append((let["H"] - VOICE_ATTACK["ENOS"], os.path.join(V, "ENOS_monstre.wav"), 2.8))
     if a.gunshot and os.path.exists(a.gunshot):
         ev.append((let["H"] - a.gun_at, a.gunshot, 1.1))
     dur = t_to - t_from
