@@ -566,8 +566,8 @@ class Edit:
         if any(0 <= t - t0 < d0 for t0, d0 in self.inverts):
             a = 255 - a
         for t0 in self.impacts:                          # impact frame : 3 images en aplats
-            f = int(round((t - t0) * self.a.fps))
-            if 0 <= f < 3:
+            f = int(math.floor((t - t0) * self.a.fps + 1e-6))    # première image où ENOS est entier
+            if t >= t0 and f < 3:
                 y = (a[..., 0] * 0.3 + a[..., 1] * 0.59 + a[..., 2] * 0.11) > 105
                 if f == 0:
                     a = np.where(y[..., None], 0.0, 255.0) * np.ones(3)
