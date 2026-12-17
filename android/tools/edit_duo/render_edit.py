@@ -252,11 +252,12 @@ STICK = ["A01", "A02", "A03", "A04", "A08", "A09", "A13", "A14", "A15", "A16"]  
 # Structure de « Cosmico x Atomico » en temps (k = n° de temps depuis BEAT0) :
 #   plein = une image par temps ; air = sans basses (plans longs) ;
 #   cassure = passe-bas, lettres E N O S puis drop ; montee = lettres sur chaque temps puis drop.
+# E N O S (lettres + voix) une seule fois, à la première cassure ; ENOS entier = impact frame + coup de feu.
 SECTIONS = [(2, 20, "plein"), (20, 24, "cassure"), (24, 36, "plein"), (36, 44, "air"), (44, 76, "plein"),
             (76, 80, "air"), (80, 84, "montee"), (84, 116, "plein"), (116, 132, "demi"), (132, 136, "air"),
-            (136, 148, "plein"), (148, 152, "cassure"), (152, 160, "plein"), (160, 165.5, "fin")]
-DROPS = {24, 84, 152}            # drops avec E N O S assemblé + impact
-ACCENTS = {44, 136}              # retours des basses : impact simple
+            (136, 148, "plein"), (148, 152, "air"), (152, 160, "plein"), (160, 165.5, "fin")]
+DROPS = {24}                     # ENOS assemblé + impact frame + coup de feu
+ACCENTS = {44, 84, 136, 152}     # retours des basses : impact simple
 
 
 def timeline(br, end):
@@ -314,9 +315,11 @@ def timeline(br, end):
         elif kind == "cassure":
             img(b(k0), b(k1), "A06", move="slow", dim=0.55,
                 letters=[(b(k0 + 0.5), "E"), (b(k0 + 1.5), "N"), (b(k0 + 2.5), "O"), (b(k0 + 3), "S")])
-        elif kind == "montee":
-            img(b(k0), b(k1), "A07", move="slow", dim=0.5,
-                letters=[(b(k0), "E"), (b(k0 + 1), "N"), (b(k0 + 2), "O"), (b(k0 + 3), "S")])
+        elif kind == "montee":                          # la tension monte : temps, puis croches
+            img(b(k0), b(k0 + 1))
+            img(b(k0 + 1), b(k0 + 2))
+            for j in range(4):
+                img(b(k0 + 2 + j / 2), b(k0 + 2 + (j + 1) / 2), move="cut")
         elif kind == "fin":
             img(b(k0), min(end, b(k1)), "A06", move="slow")
     return L
@@ -361,14 +364,14 @@ class Edit:
             c = c.crop(c.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox())
             self.letters[L] = outline(pad(c, 24), 10)
         # événements globaux
-        self.flashes, self.inverts, self.glitches, self.shakes = [], [], [], []
+        self.flashes, self.inverts, self.glitches, self.shakes, self.impacts = [], [], [], [], []
         for s in self.tl:
             if s["kind"] == "board" and s.get("hit"):
                 t0 = s["plies"][0][0]
                 self.flashes.append((t0, 0.85))
                 self.shakes.append((t0, 34))
                 self.glitches.append((t0, 0.12))
-            elif s.get("impact"):
+            elif s.get("impact") and not s.get("enos"):
                 self.flashes.append((s["t0"], 0.85))
                 self.shakes.append((s["t0"], 30))
                 self.glitches.append((s["t0"], 0.12))
@@ -377,8 +380,11 @@ class Edit:
                 self.shakes.append((s["t0"], 16))
                 self.glitches.append((s["t0"], 0.06))
             if s.get("impact"):
-                self.inverts.append((s["t0"], 2 / a.fps))
                 self.shakes.append((s["t0"], 46))
+                if s.get("enos"):
+                    self.impacts.append(s["t0"])
+                else:
+                    self.inverts.append((s["t0"], 2 / a.fps))
             if s.get("move") in ("glitch", "cut"):
                 self.glitches.append((s["t0"], s["t1"] - s["t0"]))
             if s.get("letters"):
@@ -464,7 +470,7 @@ class Edit:
             src = [self.letters[c] for c in "ENOS"]
             ov = 0.08                                     # chevauchement relatif des lettres
             tw = sum(r.width / r.height for r in src) - ov * 3
-            k = 1.0 + 0.25 * (1 - ease_out(u * 3))
+            k = 1.0 - 0.04 * ease_out(u)                  # entier dès la première image, léger recul
             h = int(min(FH * 0.36, FW * 0.94 / tw) * k)
             x = (FW - int(tw * h)) // 2
             y = (FH - h) // 2
@@ -559,6 +565,16 @@ class Edit:
                 a = a * (1 - k) + 255 * k
         if any(0 <= t - t0 < d0 for t0, d0 in self.inverts):
             a = 255 - a
+        for t0 in self.impacts:                          # impact frame : 3 images en aplats
+            f = int(round((t - t0) * self.a.fps))
+            if 0 <= f < 3:
+                y = (a[..., 0] * 0.3 + a[..., 1] * 0.59 + a[..., 2] * 0.11) > 105
+                if f == 0:
+                    a = np.where(y[..., None], 0.0, 255.0) * np.ones(3)
+                elif f == 1:
+                    a = np.where(y[..., None], 255.0, 0.0) * np.ones(3)
+                else:
+                    a = np.where(y[..., None], np.array([235.0, 25, 25]), 0.0)
         out = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
         self.texts(out, s, t, x, y, fw, fh)
         # fondus d'entrée / de sortie
@@ -592,7 +608,11 @@ class Edit:
                 ev.append((t, os.path.join(V, f"{L}_monstre.wav"), 2.6))
             if s.get("enos"):
                 ev.append((s["t0"], os.path.join(V, "ENOS_monstre.wav"), 2.8))
-        booms = [s["t0"] for s in self.tl if s.get("impact")]
+        booms = [s["t0"] for s in self.tl if s.get("impact") and not s.get("enos")]
+        if a.gunshot and os.path.exists(a.gunshot):
+            for s in self.tl:
+                if s.get("enos"):
+                    ev.append((s["t0"] - a.gun_at, a.gunshot, 1.1))
         booms += [s["plies"][0][0] for s in self.tl if s["kind"] == "board" and s.get("hit")]
         duck = "+".join(f"between(t,{s['letters'][0][0] - st - 0.02:.3f},{s['t1'] - st:.3f})" for s in self.tl if s.get("letters"))
         inputs = ["-ss", f"{st}", "-t", f"{dur + 0.05}", "-i", a.music]
@@ -651,6 +671,8 @@ def main():
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--boom", default=os.path.join(ART, "voice", "boom.wav"))
     p.add_argument("--impact", default=os.path.join(ART, "voice", "impact.wav"))
+    p.add_argument("--gunshot", default="", help="son posé pile sur l'apparition d'ENOS (fichier perso, hors dépôt)")
+    p.add_argument("--gun-at", type=float, default=0.434, help="position de la détonation dans ce fichier (s)")
     p.add_argument("--preview", default="")
     p.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     a = p.parse_args()
