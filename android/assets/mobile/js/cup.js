@@ -41,16 +41,18 @@
     out.push({ id: "brillant", name: "ETO", elo: 3650, img: "img/bots/eto.png" }, { id: "enos", name: "E.N.O.S.", elo: 3650, img: "img/bots/enos.png" }, { id: "stockfish", name: "Stockfish 19", elo: 3650, img: "img/bots/stockfish.png" });
     PO = out.filter((b) => b.elo && b.img && (priv || !b.person)); BY = Object.fromEntries(PO.map((b) => [b.id, b])); poKey = k; EP = {}; return PO;
   };
-  // HIÉRARCHIE DES TOURNOIS (1.181, voulue par le propriétaire) : E.N.O.S. 1er, ETO 2e, Stockfish 3e, loin devant (au moins 7 titres d'avance sur le 4e
-  // sur 24 heures glissantes, vérifié par t_cup.py), puis G.R.I.N., Mittens, Vinymo & Nasko, puis le reste. La « puissance » décide des rencontres
+  // HIÉRARCHIE DES TOURNOIS (voulue par le propriétaire) : GLORIUS 1er (le commandant, au-dessus d'E.N.O.S. depuis la 1.182), E.N.O.S. 2e, ETO 3e,
+  // Stockfish 4e, loin devant (au moins 7 titres d'avance sur le 5e sur 24 heures glissantes, vérifié par t_cup.py), puis G.R.I.N., Mittens,
+  // Vinymo & Nasko, puis le reste. La « puissance » décide des rencontres
   // (l'Elo affiché ne change pas). Les têtes d'affiche ont leur « couloir » (un tournoi sur six, celui qui commence à la même minute de chaque demi-heure)
   // et un programme sur un cycle de douze demi-heures : LANE[id] = [couloir, cycles joués, { cycle: couloir où il s'invite }] ; un invité retrouve l'autre
   // tête d'affiche en finale (moitiés opposées du tableau).
-  C.POW = { enos: 5600, brillant: 4650, stockfish: 4450, grin: 4400, r_mittens: 4300, vinasko: 4200 }; C.CAP = 3300;
-  C.LANE = { enos: [0, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]], brillant: [1, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], { 0: 0 }], stockfish: [2, [1, 2, 4, 5, 6, 7, 8, 10, 11]],
-    grin: [3, [0, 2, 4, 6, 8, 10]], r_mittens: [4, [1, 3, 5, 7, 9]], vinasko: [5, [0, 3, 6, 9]] };
+  C.POW = { glorius: 6300, enos: 5600, brillant: 4650, stockfish: 4450, grin: 4400, r_mittens: 4300, vinasko: 4200 }; C.CAP = 3300;
+  C.LANE = { glorius: [0, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]], enos: [1, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], { 0: 0 }],
+    brillant: [2, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], { 1: 1 }], stockfish: [3, [1, 2, 4, 5, 6, 7, 8, 10, 11]],
+    grin: [4, [0, 2, 4, 6, 8, 10]], r_mittens: [5, [1, 3, 5, 7, 9]], vinasko: [5, [0, 4, 8, 10]] };
   C.power = (id) => C.POW[id] || Math.min(C.CAP, C.who(id).elo || 0);
-  C.SHOW = new Set(["enos", "brillant", "vinasko"]);                          // ceux-là gagnent avec des parties spectaculaires (js/cup_stars.js)
+  C.SHOW = new Set(["glorius", "enos", "brillant", "vinasko"]);               // ceux-là gagnent avec des parties spectaculaires (js/cup_stars.js)
   const NOBODY = { id: "?", name: "À venir", elo: 0, img: "" };
   C.who = (id) => { if (id === "me") return { id, name: (E.userName && E.userName()) || "Toi", elo: 0, img: "", me: true }; C.pool(); return BY[id] || NOBODY; };
   C.lanes = () => Math.max(1, Math.min(6, Math.floor(C.pool().length / C.N) - 1));

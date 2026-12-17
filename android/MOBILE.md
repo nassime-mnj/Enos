@@ -1388,3 +1388,11 @@ Version PC (aucun changement de l'application mobile).
   - **voix « monstre »** en anglais, sans « mission accomplie » : `android/art/edit_duo/voice/` (E, N, O, S, ENOS séparés + `ENOS_sequence.wav` : une lettre par temps à 100 BPM, ENOS sur le temps fort avec impact) ;
   - outil `android/tools/gen_monster_voice.py` (`--dry`, `--fx` pour traiter un fichier sans rien dépenser). Le compte ElevenLabs est vide jusqu'au 25 décembre (14 caractères restaient, 12 utilisés).
 - Tests : `t_cup.py` (hiérarchie, parties spectaculaires, revoir, Chess Edit).
+
+## 1.182 — GLORIUS au-dessus d'E.N.O.S. dans les tournois ; edit « Cosmico x Atomico »
+- **Hiérarchie des tournois** (demande du propriétaire) : **GLORIUS 1er**, E.N.O.S. 2e, ETO 3e, Stockfish 4e, au moins 7 titres d'avance sur le 5e (sur 24 h : 48, 43, 39, 33 contre 23), puis G.R.I.N., Mittens, Vinymo & Nasko.
+  - `js/cup.js` : GLORIUS prend le couloir 0 à chaque demi-heure (puissance 6300) ; E.N.O.S. passe au couloir 1 et s'invite dans celui de GLORIUS une fois par cycle (finale perdue) ; ETO s'invite chez E.N.O.S. ; Stockfish, G.R.I.N., Mittens décalés d'un couloir ; Vinymo & Nasko partage celui de Mittens (cycles libres).
+  - GLORIUS gagne lui aussi avec des parties spectaculaires (`C.SHOW`). `t_cup.py` vérifie le nouvel ordre (400 instants sur 20 jours, écart minimal mesuré : 9 titres).
+- **Edit E.N.O.S. × ETO** (`android/tools/edit_duo/render_edit.py`) : un coup brillant au début, ENOS (lettres + voix monstre) une seule fois avec impact frame et coup de feu, puis l'edit en boucle sur toute la musique ; aucun boom ajouté sous les flashs (`--booms` pour les remettre). Musique et vidéos rendues hors du dépôt.
+- Bibliothèque de parties spectaculaires des tournois agrandie (`js/cup_stars.js`).
+
