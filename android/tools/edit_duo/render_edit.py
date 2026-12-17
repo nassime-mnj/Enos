@@ -608,12 +608,13 @@ class Edit:
                 ev.append((t, os.path.join(V, f"{L}_monstre.wav"), 2.6))
             if s.get("enos"):
                 ev.append((s["t0"], os.path.join(V, "ENOS_monstre.wav"), 2.8))
-        booms = [s["t0"] for s in self.tl if s.get("impact") and not s.get("enos")]
+        booms = [s["t0"] for s in self.tl if s.get("impact") and not s.get("enos")] if a.booms else []
         if a.gunshot and os.path.exists(a.gunshot):
             for s in self.tl:
                 if s.get("enos"):
                     ev.append((s["t0"] - a.gun_at, a.gunshot, 1.1))
-        booms += [s["plies"][0][0] for s in self.tl if s["kind"] == "board" and s.get("hit")]
+        if a.booms:
+            booms += [s["plies"][0][0] for s in self.tl if s["kind"] == "board" and s.get("hit")]
         duck = "+".join(f"between(t,{s['letters'][0][0] - st - 0.02:.3f},{s['t1'] - st:.3f})" for s in self.tl if s.get("letters"))
         inputs = ["-ss", f"{st}", "-t", f"{dur + 0.05}", "-i", a.music]
         fc = [f"[0:a]aformat=sample_rates=48000:channel_layouts=stereo,afade=t=in:d=0.04,afade=t=out:st={dur - 2.5}:d=2.5,"
@@ -671,6 +672,7 @@ def main():
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--boom", default=os.path.join(ART, "voice", "boom.wav"))
     p.add_argument("--impact", default=os.path.join(ART, "voice", "impact.wav"))
+    p.add_argument("--booms", action="store_true", help="ajoute un boom grave sous les flashs (masque la musique : coupé par défaut)")
     p.add_argument("--gunshot", default="", help="son posé pile sur l'apparition d'ENOS (fichier perso, hors dépôt)")
     p.add_argument("--gun-at", type=float, default=0.434, help="position de la détonation dans ce fichier (s)")
     p.add_argument("--preview", default="")
