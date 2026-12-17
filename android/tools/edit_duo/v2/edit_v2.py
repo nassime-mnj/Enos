@@ -609,10 +609,9 @@ def sc_planets(ctx, t, S):
     # planète « damier » devant : elle vient vers la caméra et couvre l'image
     gro = keys(t - Ht, [(S["t0"] - Ht, 1.0, "inout"), (-0.30, 1.2, "anticipate"), (-0.06, 6.5, "whip"), (0.0, 9.0, "linear")])
     ctx.place(pc, W / 2 - 180 * math.cos(a) * (1 / gro), H * 0.55 + 60 * math.sin(a) / gro, s0 * gro, -10 * u, depth=1.0, key="pc")
-    if t >= Ht - 0.06:
-        k = ramp(t, Ht - 0.06, Ht + 0.06, "settle")
-        m = None
-        ctx.cover(asset("A11"), zoom=1.6 - 0.4 * k, cx=0.5, cy=0.62, alpha=k, key="floor")
+    if t >= Ht:                                   # sur l'attaque : la planète EST devenue le sol (bascule nette)
+        k = ramp(t, Ht, S["t1"], "settle")
+        ctx.cover(asset("A11"), zoom=1.45 - 0.20 * k, cx=0.5, cy=0.7, depth=0.4, key="floor")   # finit au cadrage du plan du roi
 
 
 def sc_king(ctx, t, S):
@@ -747,7 +746,7 @@ def sc_letters(ctx, t, S):
         if getattr(ctx, "only_letters", False):
             im = white_of(im)
         ctx.place(im, x, y, s * k, r, depth=1.0, key="L" + "ENOS"[j])
-    if t >= Ht:
+    if t >= Ht - 0.5 / 60:
         ctx.post["impact"] = Ht
 
 
@@ -971,7 +970,7 @@ def effects(img, t, S, P):
     fps = ARGS.fps
     if "impact" in P:                                   # 3 impact frames : blanc / noir / rouge, aplats
         Ht = P["impact"]
-        k = math.floor((t - Ht) * fps + 1e-6)
+        k = math.floor((t - Ht) * fps + 0.5)          # première image d'impact = l'image la plus proche du coup
         if 0 <= k < 3:
             m = draw(t, S, only_letters=True).canvas.mean(2, keepdims=True)
             m = np.clip(m * 1.4, 0, 1)

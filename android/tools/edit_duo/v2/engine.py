@@ -115,7 +115,7 @@ def grade(rgb_u8, keep_color=True, eto=None):
         if eto is not None:                                                            # l'écran d'ETO : JAUNE
             warm = np.clip((np.minimum(r, g) - b - 0.04) / 0.05, 0, 1) * np.clip((y - 0.45) / 0.15, 0, 1)
             warm = (warm * eto)[..., None] * (1 - m)
-            out = out * (1 - warm) + ETO_Y * np.clip(0.35 + 0.75 * yc[..., None], 0, 1) * warm
+            out = out * (1 - warm) + ETO_Y * np.clip(0.15 + 0.95 * yc[..., None] ** 1.6, 0, 1) * warm
     return (np.clip(out, 0, 1) * 255).astype(np.uint8)
 
 
@@ -129,6 +129,8 @@ def asset(key, graded=True):
         eto = None
         if key in ("A01", "A03", "A07", "A08"):                 # seuls les écrans d'ETO passent au jaune
             eto = np.ones(a.shape[:2], np.float32)
+            if key == "A07":
+                eto *= 0.7                                      # macro de l'écran : jaune moins plat, texture gardée
             if key == "A08":
                 eto[:, :800] = 0                                # A08 : ETO est à droite, E.N.O.S. à gauche
         a[..., :3] = grade(a[..., :3], eto=eto)
@@ -242,6 +244,10 @@ class Ctx:
         """Image plein cadre (remplit 1080×1920), zoom autour du point (cx, cy) de l'image."""
         ih, iw = img.shape[:2]
         s = max(W / iw, H / ih) * zoom
+        # le point visé est borné pour que l'image couvre toujours tout le cadre (jamais de bord vide)
+        hx, hy = W / 2 / (iw * s), H / 2 / (ih * s)
+        cx = min(max(cx, hx), 1 - hx) if hx < 0.5 else 0.5
+        cy = min(max(cy, hy), 1 - hy) if hy < 0.5 else 0.5
         self.place(img, W / 2 + dx, H / 2 + dy, s, rot, alpha, anchor=(cx, cy), depth=depth, key=key)
 
     def poly(self, pts, col, alpha=1.0, key=""):
