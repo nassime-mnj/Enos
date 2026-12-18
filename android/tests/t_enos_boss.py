@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     # ---- victoire : la dernière vague, temps accéléré, invulnérable → survit ; récompense une seule fois par jour
     ev("ENOS.settings.set('boss.day', '')")
     bal0 = ev("ENOS.eco.bal()")
-    ev(RUN, {"color": "w", "_god": True, "_mute": True, "_wave": 6, "_speed": 4})
+    ev(RUN, {"color": "w", "_god": True, "_mute": True, "_wave": 7, "_speed": 4})
     pg.wait_for_timeout(600)
     check(ev("!!document.querySelector('.eboss canvas')"), "calque plein écran affiché")
     px = ev("""(() => { const c = document.querySelector('.eboss canvas'), x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data; let n = 0, r = 0;
@@ -51,15 +51,19 @@ with sync_playwright() as pw:
     check(r["reward"] == 150 and ev("ENOS.eco.bal()") == bal0 + 150, "récompense 150 Enyx")
     pg.wait_for_timeout(600)
     check(not ev("!!document.querySelector('.eboss')"), "calque retiré à la fin")
-    ev(RUN, {"color": "w", "_god": True, "_mute": True, "_wave": 6, "_speed": 4})
+    ev(RUN, {"color": "w", "_god": True, "_mute": True, "_wave": 7, "_speed": 4})
     r = wait_result(pg)
     check(r["survived"] and r["reward"] == 0, "deuxième victoire du jour : pas de récompense (%s)" % r)
 
     # ---- canons : ils se projettent pendant la vague des rangées / colonnes, chacun porte son rayon
-    ev(RUN, {"color": "w", "_god": True, "_mute": True, "_wave": 1, "_speed": 2})
+    ev(RUN, {"color": "w", "_god": True, "_mute": True, "_wave": 1, "_speed": 1})
     pg.wait_for_function("ENOS.enosBoss._state && ENOS.enosBoss._state.cannons.length > 0", timeout=8000)
     n = ev("[ENOS.enosBoss._state.cannons.length, ENOS.enosBoss._state.beams.filter((b) => b.c).length]")
     check(n[0] > 0 and n[1] >= n[0], "canons projetés avec leurs rayons (%s)" % n)
+    # calés sur la musique : chaque canon tire sur un temps de la grille (190 BPM)
+    off = ev("""(() => { const g = ENOS.enosBoss.GRID, b = 60 / g.BPM; return ENOS.enosBoss._state.cannons.map((c) => { const k = (c.fireM - g.M0) / b; return Math.abs(k - Math.round(k)); }); })()""")
+    check(off and max(off) < 0.12, "tirs sur les temps de la musique (écarts en temps : %s)" % [round(v, 3) for v in off])
+    check(ev("[...document.images].length >= 0") is not None and pg.request.get(URL + "img/boss/canon_ouvert.webp").ok, "dessins des canons présents")
     pg.wait_for_timeout(900)
     px = ev("""(() => { const c = document.querySelector('.eboss canvas'), x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data; let r = 0;
         for (let i = 0; i < d.length; i += 4 * 53) if (d[i] > 200 && d[i + 1] > 200 && d[i + 2] > 200) r++; return r; })()""")

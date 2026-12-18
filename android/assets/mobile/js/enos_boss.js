@@ -12,20 +12,28 @@
 //   Déroulé : l'interface s'éteint autour du roi → le roi glisse au centre → E.N.O.S. glisse depuis le bord droit comme quand il vient voir une gaffe,
 //   regarde le roi, regarde le joueur, parle → il se dérègle, trois éclairs pourpres, il monte au centre et grandit, ses anneaux se déploient
 //   → combat : le roi = l'âme qu'on déplace au doigt (déplacement RELATIF, on ne cache jamais le roi sous le doigt) dans l'arène 8 × 8 ;
-//   7 vagues : pions, canons des rangées / colonnes, canons des diagonales, cavaliers, la ronde des canons (visent le roi), la dame (tout à la fois),
-//   l'œil (il tire lui-même, flanqué de ses canons). Canons : ils se PROJETTENT (apparition holographique), pivotent, chargent, s'ouvrent et tirent
+//   8 vagues CALÉES SUR LA MUSIQUE (grille BPM / M0 ci-dessous, horloge = position réelle de la piste) : pions, canons des rangées / colonnes
+//   (ils chargent pendant la montée et tirent sur le drop), diagonales, cavaliers, la ronde des canons (visent le roi), la pause (« Respire »),
+//   la dame (tout à la fois, sur le 2e drop), l'œil (il tire lui-même, flanqué de ses canons ; triple tir sur l'accent final). Bloom « HDR ». Canons : ils se PROJETTENT (apparition holographique), pivotent, chargent, s'ouvrent et tirent
 //   (recul), puis s'effacent ; dessinés en vectoriel en attendant les dessins commandés à ChatGPT (android/art/boss/BRIEF_canons_laser_GPT.md ;
 //   à l'arrivée : img/boss/canon_ferme.webp, canon_ouvert.webp, CANON_IMG ci-dessous). 20 points de vie.
 //   Fin : victoire (il se dérègle et se retire, « je m'en souviendrai ») ou défaite (le roi se fend). Le résultat de la partie ne change JAMAIS.
 //   Mécanique d'esquive en « âme » = un genre de jeu ; personnage, attaques, effets, sons et textes sont à nous.
-//   Musique : audio/boss/enos_boss.mp3 (piste Suno du propriétaire, usage perso) sinon l'OST d'E.N.O.S. ; sons synthétisés (WebAudio).
+//   Musique : audio/boss/enos_boss.mp3 (remix fourni par le propriétaire, usage perso : À REMPLACER avant toute publication) sinon l'OST d'E.N.O.S. ; sons synthétisés (WebAudio).
 //   Récompense : B.REWARD Enyx à la première victoire du jour (js/eco.js). Réglage « defi.boss » (Réglages › E.N.O.S.), coupé = pat ordinaire.
 //   La boucle s'endort quand l'application passe en arrière-plan (règle d'économie d'énergie de la 1.177).
 (() => {
   const E = (window.ENOS = window.ENOS || {});
   const B = (E.enosBoss = {});
   const A = (p) => (E.assetBase || "") + p;
-  const CANON_IMG = null;                                          // { ferme: "img/boss/canon_ferme.webp", ouvert: "img/boss/canon_ouvert.webp" } quand ChatGPT les aura livrés
+  // canons dessinés par ChatGPT (android/art/boss/canons/ : originaux 1024 px ; ici 512 px), pointés vers la DROITE ; anneau et étincelles sur fond noir = lumière additive
+  const CANON_IMG = { ferme: "img/boss/canon_ferme.webp", charge: "img/boss/canon_charge.webp", ouvert: "img/boss/canon_ouvert.webp", anneau: "img/boss/canon_anneau_projection.webp", etincelles: "img/boss/canon_etincelles.webp" };
+  // GRILLE DE LA MUSIQUE (audio/boss/enos_boss.mp3), mesurée sur le signal : 190 BPM fixe, premier temps à 0,03 s ; mesure = 4 temps (1,263 s).
+  // Sections (mesures) : 0-5 intro, 6 premier coup, 14-17 montée calme, 18-41 DROP 1, 42-55 pause, 56-77 DROP 2 (accent fort mesure 72), 78 pause.
+  // Changer de musique = refaire cette grille ET la table des vagues (WAVES : mesures de début et de fin).
+  const BPM = 190, BEAT = 60 / BPM, BAR = 4 * BEAT, M0 = 0.03;
+  const bt = (bar, beat = 0) => M0 + bar * BAR + beat * BEAT;
+  B.GRID = { BPM, M0, bt };
   const RED = "#ff2236", CRIMSON = "#b0081a", PAPER = "#efeadf";
   B.REWARD = 150;
   B.HP = 20;
@@ -34,7 +42,7 @@
   // ------------------------------------------------------------------ textes (secs, ego absolu, jamais de référence religieuse)
   const L = {
     intro: ["Pat.", "Tu avais gagné.", "Et tu n'as pas su finir.", "Alors c'est moi qui finis."],
-    waves: ["Les pions d'abord. Comme toi.", "Une rangée. Une colonne. Aucune sortie.", "Les diagonales. Tu ne les vois jamais.", "Le cavalier. Tu ne l'as pas vu venir non plus.", "Mes canons. Tout autour de toi.", "La dame. Tout à la fois.", "Regarde-moi."],
+    waves: ["Les pions d'abord. Comme toi.", "Une rangée. Une colonne. Aucune sortie.", "Les diagonales. Tu ne les vois jamais.", "Le cavalier. Tu ne l'as pas vu venir non plus.", "Mes canons. Tout autour de toi.", "Respire. C'est la dernière fois.", "La dame. Tout à la fois.", "Regarde-moi."],
     win: ["…Encore debout.", "Personne ne tient face à moi.", "Je m'en souviendrai."],
     lose: ["Roi abattu.", "Le pat était ta dernière chance.", "Gâchée aussi."],
   };
@@ -116,7 +124,10 @@
     const of = (c, k) => (E.skins && E.skins.of ? E.skins.of(c, k) : `img/chess/${c}${k}.png`);
     let from = null;                                                // où est le roi au départ (il se détache de l'échiquier)
     try { const q = o.board && o.sq && o.board.querySelector(`[data-sq="${o.sq}"]`); if (q) { const r = q.getBoundingClientRect(); from = { x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width * 0.86 }; } } catch (e) { /* départ au centre */ }
-    const [enosImg, king, pawn, knight, cFerme, cOuvert] = await Promise.all([(AI && AI.IDS.enos.img) || "img/bots/enos.png", of(color, "k"), of("b", "p"), of("b", "n"), CANON_IMG && CANON_IMG.ferme, CANON_IMG && CANON_IMG.ouvert].map(load));
+    const KC = Object.keys(CANON_IMG);
+    const [enosImg, king, pawn, knight, ...ci] = await Promise.all([(AI && AI.IDS.enos.img) || "img/bots/enos.png", of(color, "k"), of("b", "p"), of("b", "n"), ...KC.map((k) => CANON_IMG[k])].map(load));
+    const CI = {}; KC.forEach((k, i) => { CI[k] = ci[i]; });
+    const hasCI = !!(CI.ferme && CI.charge && CI.ouvert);
 
     // la musique de la partie se tait (la partie est finie : le pat reste une nulle)
     try { if (E.chessOst) E.chessOst.stop(); if (E._fish) E._fish.pause(); } catch (e) { /* rien */ }
@@ -142,8 +153,11 @@
         pawn: sprite(pawn, c * 0.82, RED, c * 0.28, 0.5), knight: sprite(knight, c * 1.15, RED, c * 0.34, 0.5),
       };
     }
-    size();
-    addEventListener("resize", size);
+    // ---- « HDR » : bloom par réduction (1/4 puis 1/12) recomposé en lumière additive ; ce qui brille déborde, le noir reste noir
+    const bl1 = document.createElement("canvas"), bl2 = document.createElement("canvas"), b1 = bl1.getContext("2d"), b2 = bl2.getContext("2d");
+    const sizeBloom = () => { bl1.width = Math.max(8, Math.round(W / 4)); bl1.height = Math.max(8, Math.round(H / 4)); bl2.width = Math.max(4, Math.round(W / 12)); bl2.height = Math.max(4, Math.round(H / 12)); };
+    size(); sizeBloom();
+    addEventListener("resize", size); addEventListener("resize", sizeBloom);
     // ---- grain et lignes de balayage (préparés une fois)
     const grain = [0, 1, 2, 3].map(() => { const c = document.createElement("canvas"); c.width = c.height = 160; const g = c.getContext("2d"), d = g.createImageData(160, 160); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); return c; });
     const scan = (() => { const c = document.createElement("canvas"); c.width = 4; c.height = 4; const g = c.getContext("2d"); g.fillStyle = "rgba(0,0,0,0.55)"; g.fillRect(0, 0, 4, 1); return c; })();
@@ -151,10 +165,11 @@
     const snd = Snd(sound);
     // ---- musique : la piste du propriétaire si elle est là, sinon l'OST d'E.N.O.S.
     let music = null, an = null, anBuf = null;
-    const startMusic = () => {
+    const startMusic = (off) => {
       if (!sound || music) return;
       try {
-        music = new Audio(A("audio/boss/enos_boss.mp3")); music.loop = true; music.volume = 0;
+        music = new Audio(A("audio/boss/enos_boss.mp3") + "#t=" + off.toFixed(3)); music.loop = true; music.volume = 0;
+        music.addEventListener("loadedmetadata", () => { try { if (!music._fb && music.currentTime < off - 0.4) music.currentTime = off; } catch (e) { /* rien */ } });
         music.onerror = () => { if (music && !music._fb) { music._fb = 1; music.src = A("audio/enos/ost.mp3"); music.play().catch(() => {}); } };
         if (snd.ac) { try { const srcN = snd.ac.createMediaElementSource(music); an = snd.ac.createAnalyser(); an.fftSize = 256; anBuf = new Uint8Array(an.frequencyBinCount); srcN.connect(an); an.connect(snd.ac.destination); } catch (e) { an = null; } }
         music.play().catch(() => {});
@@ -171,9 +186,14 @@
       peek: 0, tr: 0, mood: "scan", moodAt: 0, look: "free", charge: 0, fire: 0, glitch: 0, retreat: 0,
       text: "", typed: 0, textAt: 0, textY: 0, textOff: 0,
       shots: [], beams: [], cannons: [], zones: [], rings: [], parts: [], sparks: [], bolts: [],
-      wave: -1, waveT: 0, ev: [], crack: 0, out: 0, boltAt: 0,
+      wave: -1, waveT: 0, ev: [], evM: [], m0T: null, mOff: 0, crack: 0, out: 0, boltAt: 0,
     };
     const at = (dt, fn) => S.ev.push({ t: T + dt / speed, fn });
+    // horloge MUSICALE : position dans la piste (réelle quand la musique joue, sinon déduite du temps du jeu) ; les attaques tombent sur les temps
+    const mnow = () => (S.m0T == null ? -1 : S.mOff + (T - S.m0T));
+    const atM = (m, fn) => S.evM.push({ m, fn });
+    const atB = (bar, beat, fn) => atM(bt(bar, beat), fn);
+    const clock = (off) => { S.mOff = off; S.m0T = T; startMusic(off); };
     const say = (s, y) => { S.text = s; S.typed = 0; S.textAt = T; S.textY = y; S.textOff = 0; };
     const mood = (m) => { if (S.mood !== m) { S.mood = m; S.moodAt = T; } };
     const textY = () => G.y0 - G.cell * 0.6;
@@ -203,31 +223,31 @@
 
     // ------------------------------------------------------------------ canons : projetés, ils pivotent, chargent, s'ouvrent, tirent, s'effacent
     const CL = () => G.cell * 1.9;                                  // longueur d'un canon (à l'échelle 1)
-    function cannon(mx, my, ang, warn, fire, dmg, sc = 0.95, w = G.cell * 0.92) {
+    function cannon(mx, my, ang, warn, fire, dmg, sc = 1.15, w = G.cell * 0.92) {
       if (S.phase !== "fight") return;
       const L2 = CL() * sc, dx = Math.cos(ang), dy = Math.sin(ang);
-      const c = { x: mx - dx * L2 * 0.55, y: my - dy * L2 * 0.55, ang, ang0: ang + (Math.random() < 0.5 ? -1 : 1) * rnd(0.5, 0.9), sc, t0: T, warn: warn / speed, fire: fire / speed };
+      const c = { x: mx - dx * L2 * 0.55, y: my - dy * L2 * 0.55, ang, ang0: ang + (Math.random() < 0.5 ? -1 : 1) * rnd(0.5, 0.9), sc, t0: T, warn: warn / speed, fire: fire / speed, rs: rnd(0, TAU), fireM: mnow() + warn };   // fireM : moment du tir dans la piste (sur un temps)
       S.cannons.push(c);
-      const far = Math.max(W, H) * 1.5;
-      S.beams.push({ x1: mx, y1: my, x2: mx + dx * far, y2: my + dy * far, w, t0: T, warn: warn / speed, fire: fire / speed, dmg, c });
+      const far = Math.max(W, H) * 1.5, bk = hasCI ? L2 * 0.46 : 0;
+      S.beams.push({ x1: mx - dx * bk, y1: my - dy * bk, x2: mx + dx * far, y2: my + dy * far, w, t0: T, warn: warn / speed, fire: fire / speed, dmg, c });
       snd.warp(); at(warn * 0.4, () => S.phase === "fight" && snd.charge());
       at(warn, () => { if (S.phase !== "fight") return; snd.beam(); S.shake = Math.max(S.shake, 5); for (let i = 0; i < 8; i++) S.sparks.push({ x: mx, y: my, vx: (dx * rnd(0.2, 1) + rnd(-0.6, 0.6)) * G.cell * 6, vy: (dy * rnd(0.2, 1) + rnd(-0.6, 0.6)) * G.cell * 6, t0: T, d: rnd(0.2, 0.4) }); });
     }
     const cellX = (i) => G.x0 + (i + 0.5) * G.cell, cellY = (j) => G.y0 + (j + 0.5) * G.cell;
     const soulCell = () => [cl(Math.floor((S.soul.x - G.x0) / G.cell), 0, 7), cl(Math.floor((S.soul.y - G.y0) / G.cell), 0, 7)];
-    const rowCannon = (j, warn = 0.8) => { const lft = Math.random() < 0.5; cannon(lft ? G.x0 - G.cell * 0.25 : G.x0 + G.s + G.cell * 0.25, cellY(j), lft ? 0 : Math.PI, warn, 0.32, 4); };
-    const colCannon = (i, warn = 0.8) => cannon(cellX(i), G.y0 - G.cell * 0.25, Math.PI / 2, warn, 0.32, 4);
+    const rowCannon = (j, warn = 0.8) => { const lft = Math.random() < 0.5; cannon(lft ? G.x0 - G.cell * 0.25 : G.x0 + G.s + G.cell * 0.25, cellY(j), lft ? 0 : Math.PI, warn, BEAT, 4); };
+    const colCannon = (i, warn = 0.8) => cannon(cellX(i), G.y0 - G.cell * 0.25, Math.PI / 2, warn, BEAT, 4);
     const diagCannon = (cx, cy, dx, dy, warn = 0.85) => {          // ligne passant par (cx, cy) de direction (dx, dy) : le canon se pose juste hors de l'arène
       const n = Math.hypot(dx, dy); dx /= n; dy /= n;
       let tmax = Infinity;
       for (const [d, p, lo, hi] of [[-dx, cx, G.x0, G.x0 + G.s], [-dy, cy, G.y0, G.y0 + G.s]]) if (Math.abs(d) > 1e-6) tmax = Math.min(tmax, d > 0 ? (hi - p) / d : (lo - p) / d);
-      const t = tmax + G.cell * 0.3; cannon(cx - dx * t, cy - dy * t, Math.atan2(dy, dx), warn, 0.32, 4, 0.8, G.cell * 0.8);
+      const t = tmax + G.cell * 0.3; cannon(cx - dx * t, cy - dy * t, Math.atan2(dy, dx), warn, BEAT, 4, 1.0, G.cell * 0.8);
     };
     const aimedCannon = (th, warn = 0.75) => {                       // la ronde : posé sur un cercle autour de l'arène, il vise le roi
-      const R = G.s * 0.5 + G.cell * 1.7, Rx = Math.min(R, W / 2 - G.cell * 0.8), Ry = Math.min(R, H - G.cy - G.cell * 0.8), px = G.cx + Math.cos(th) * Rx, py = G.cy + Math.sin(th) * (Math.sin(th) > 0 ? Ry : R), ang = Math.atan2(S.soul.y - py, S.soul.x - px), L2 = CL() * 0.95;
-      cannon(px + Math.cos(ang) * L2 * 0.55, py + Math.sin(ang) * L2 * 0.55, ang, warn, 0.3, 4);
+      const R = G.s * 0.5 + G.cell * 1.7, Rx = Math.min(R, W / 2 - G.cell * 0.8), Ry = Math.min(R, H - G.cy - G.cell * 0.8), px = G.cx + Math.cos(th) * Rx, py = G.cy + Math.sin(th) * (Math.sin(th) > 0 ? Ry : R), ang = Math.atan2(S.soul.y - py, S.soul.x - px), L2 = CL() * 1.15;
+      cannon(px + Math.cos(ang) * L2 * 0.55, py + Math.sin(ang) * L2 * 0.55, ang, warn, BEAT, 4);
     };
-    const eyeBeam = (spread) => {                                   // l'œil vise l'endroit où est le roi au début de l'avertissement
+    const eyeBeam = (spread) => {                                   // l'œil vise l'endroit où est le roi au début de l'avertissement (0,65 s : il tire sur le temps)
       if (S.phase !== "fight") return;
       const e = orb(), base = Math.atan2(S.soul.y - e.y, S.soul.x - e.x);
       for (const off of spread || [0]) { const a = base + off, far = H * 1.6; S.beams.push({ x1: e.x + Math.cos(a) * e.s * 0.2, y1: e.y + Math.sin(a) * e.s * 0.2, x2: e.x + Math.cos(a) * far, y2: e.y + Math.sin(a) * far, w: G.cell * 1.1, t0: T, warn: 0.65 / speed, fire: 0.36 / speed, dmg: 5, eye: true }); }
@@ -242,15 +262,52 @@
       at(0.7, () => { if (S.phase !== "fight") return; snd.thud(); S.shake = Math.max(S.shake, 9); S.rings.push({ x: cellX(i), y: cellY(j), t0: T, d: 0.45 / speed }); S.zones.push({ kind: "hot", i, j, t0: T, d: 0.22 / speed, dmg: 4 }); });
     };
     const pickN = (n, avoid) => [0, 1, 2, 3, 4, 5, 6, 7].filter((v) => v !== avoid).sort(() => Math.random() - 0.5).slice(0, n);
-    // les sept vagues (durée en secondes, au tempo « speed »)
+    // ---- tout tombe sur un temps : on lance chaque attaque juste assez tôt pour que son coup (tir, chute, atterrissage) soit SUR le temps
+    const fireAt = (bar, beat, wb, spawn) => atM(bt(bar, beat) - wb * BEAT, () => spawn(wb * BEAT));          // canon : wb temps de charge
+    const pawnAt = (bar, beat, vx) => atM(bt(bar, beat) - 0.4, () => pawnDrop(nextCol(), vx || 0));            // le pion part sur le temps
+    const knightAt = (bar, beat) => atM(bt(bar, beat) - 0.7, () => knightJump());                             // il atterrit sur le temps
+    const eyeAt = (bar, beat, spread) => atM(bt(bar, beat) - 0.65, () => eyeBeam(spread));                    // l'œil tire sur le temps
+    let lastCol = -1; const nextCol = () => { let i; do i = Math.floor(Math.random() * 8); while (i === lastCol); lastCol = i; return i; };
+    const notRow = () => pickN(1, soulCell()[1])[0], notCol = () => pickN(1, soulCell()[0])[0];
+    const drop = () => { if (S.phase !== "fight") return; S.flash = 0.45; S.flashCol = CRIMSON; S.shake = Math.max(S.shake, 14); buzz(40); const e = orb(); S.rings.push({ x: e.x, y: e.y, t0: T, d: 0.7 / speed, big: true }); S.fire = 1; };
+    // huit vagues : bar = mesure où la phrase apparaît, end = mesure où la vague suivante commence (voir la grille en haut)
     const WAVES = [
-      { d: 7, go() { let l2 = -1; for (let k = 0; k < 30; k++) at(k * 0.21, () => { let i; do i = Math.floor(Math.random() * 8); while (i === l2); l2 = i; pawnDrop(i, k > 16 ? rnd(-0.35, 0.35) : 0); }); } },
-      { d: 7.5, go() { for (let v = 0; v < 5; v++) at(v * 1.3, () => { const [, sj] = soulCell(); if (v % 2 === 0) pickN(v < 2 ? 2 : 3, -1).forEach((j) => rowCannon(j)); else pickN(v < 2 ? 2 : 3, -1).forEach((i) => colCannon(i)); if (v === 4) rowCannon(sj, 0.9); }); } },
-      { d: 7.5, go() { for (let v = 0; v < 5; v++) at(v * 1.35, () => { const anti = v % 2 === 1; pickN(3, -1).forEach((i) => diagCannon(cellX(i), cellY(anti ? 7 - i : i) + (Math.random() < 0.5 ? -1 : 1) * G.cell * 2 * Math.floor(rnd(0, 2)), anti ? -1 : 1, 1)); }); } },
-      { d: 7.5, go() { for (let v = 0; v < 8; v++) at(v * 0.85, () => knightJump()); } },
-      { d: 8, go() { const n = 10, th0 = rnd(0, TAU); for (let k = 0; k < n; k++) at(k * 0.5, () => aimedCannon(th0 + k * TAU * 0.38)); at(5.6, () => { for (let k = 0; k < 4; k++) aimedCannon(th0 + k * TAU / 4 + 0.4, 0.9); }); } },
-      { d: 8.5, go() { for (let k = 0; k < 18; k++) at(k * 0.45, () => pawnDrop(Math.floor(Math.random() * 8))); for (let v = 0; v < 5; v++) at(0.6 + v * 1.5, () => { const [si, sj] = soulCell(); if (v % 2) { rowCannon(pickN(1, sj)[0]); colCannon(si, 0.9); } else { diagCannon(cellX(si), cellY(sj), 1, 1, 0.9); aimedCannon(rnd(0, TAU), 0.9); } }); } },
-      { d: 8.5, go() { mood("lock"); S.look = "soul"; snd.eye(); S.charge = 0.001; for (let v = 0; v < 5; v++) at(1.0 + v * 1.0, () => { eyeBeam(); if (v >= 2) aimedCannon(rnd(0, TAU), 0.65); }); at(6.3, () => eyeBeam([-0.32, 0, 0.32])); } },
+      { bar: 8, end: 14, go() { for (let m = 9; m < 12; m++) for (let k = 0; k < 4; k++) pawnAt(m, k); for (let m = 12; m < 14; m++) for (let k = 0; k < 8; k++) pawnAt(m, k / 2, rnd(-0.35, 0.35)); } },
+      { bar: 14, end: 24, go() {
+        // la montée : les canons se projettent pendant le calme et tirent PILE sur le drop (mesure 18)
+        fireAt(18, 0, 8, (w) => { pickN(2, soulCell()[1]).forEach((j) => rowCannon(j, w)); colCannon(notCol(), w); });
+        atB(18, 0, drop);
+        for (let m = 19; m < 22; m++) fireAt(m, 0, 3, (w) => (m % 2 ? pickN(3, -1).forEach((i) => colCannon(i, w)) : pickN(3, -1).forEach((j) => rowCannon(j, w))));
+        for (let m = 22; m < 24; m++) for (const k of [0, 2]) fireAt(m, k, 3, (w) => { rowCannon(soulCell()[1], w); colCannon(notCol(), w); });
+      } },
+      { bar: 24, end: 30, go() {
+        const sal = (anti, n) => (w) => pickN(n, -1).forEach((i) => diagCannon(cellX(i), cellY(anti ? 7 - i : i) + (Math.random() < 0.5 ? -1 : 1) * G.cell * 2 * Math.floor(rnd(0, 2)), anti ? -1 : 1, 1, w));
+        for (let m = 25; m < 30; m++) { fireAt(m, 0, 3, sal(m % 2 === 1, 3)); if (m >= 28) fireAt(m, 2, 3, sal(m % 2 === 0, 2)); }
+      } },
+      { bar: 30, end: 36, go() { for (let m = 31; m < 34; m++) for (const k of [0, 2]) knightAt(m, k); for (let m = 34; m < 36; m++) for (let k = 0; k < 4; k++) knightAt(m, k); } },
+      { bar: 36, end: 42, go() {
+        const th0 = rnd(0, TAU); let n = 0;
+        for (let m = 37; m < 41; m++) for (const k of [0, 2]) { const q = n++; fireAt(m, k, 3, (w) => aimedCannon(th0 + q * TAU * 0.38, w)); }
+        fireAt(41, 0, 4, (w) => { for (let q = 0; q < 4; q++) aimedCannon(th0 + q * TAU / 4 + 0.4, w); });
+      } },
+      { bar: 42, end: 55, start() { mood("think"); }, go() {
+        // la pause de la musique : il respire avec toi, un canon lent par mesure, quelques pions
+        for (let m = 45; m < 55; m++) fireAt(m, 0, 4, (w) => aimedCannon(rnd(0, TAU), w));
+        for (let m = 48; m < 55; m++) for (const k of [1, 3]) pawnAt(m, k);
+      } },
+      { bar: 55, end: 64, go() {
+        fireAt(56, 0, 4, (w) => { pickN(2, soulCell()[1]).forEach((j) => rowCannon(j, w)); pickN(2, soulCell()[0]).forEach((i) => colCannon(i, w)); });
+        atB(56, 0, drop);
+        for (let m = 57; m < 64; m++) {
+          for (let k = 0; k < 4; k++) pawnAt(m, k);
+          fireAt(m, 0, 3, (w) => { const [si, sj] = soulCell(); if (m % 2) { rowCannon(notRow(), w); colCannon(si, w); } else { diagCannon(cellX(si), cellY(sj), 1, 1, w); aimedCannon(rnd(0, TAU), w); } });
+        }
+        for (const m of [59, 61, 63]) knightAt(m, 2);
+      } },
+      { bar: 64, end: 73, start() { mood("lock"); S.look = "soul"; snd.eye(); S.charge = 0.001; }, go() {
+        for (let m = 65; m < 72; m++) { eyeAt(m, 0); if (m >= 67) fireAt(m, 2, 3, (w) => aimedCannon(rnd(0, TAU), w)); }
+        eyeAt(72, 0, [-0.32, 0, 0.32]); atB(72, 0, drop);                          // l'accent le plus fort du drop
+      } },
     ];
     B.WAVES = WAVES.length;
 
@@ -268,20 +325,26 @@
       L.intro.forEach((s, i) => { at(t, () => { say(s, textY()); mood(i === L.intro.length - 1 ? "alert" : "talk"); S.look = i % 2 ? "soul" : "you"; }); t += 0.6 + s.length * 0.045 + (i === L.intro.length - 1 ? 0.5 : 0.25); });
       // il se dérègle, éclairs, il monte au centre et grandit
       at(t, () => { S.glitch = 1; snd.glitch(); });
-      at(t + 0.5, () => { S.text = ""; flashOn(); snd.flash(); startMusic(); S.tr = 0.001; mood("alert"); });
-      at(t + 0.7, () => flashOn());
-      at(t + 0.9, () => { flashOn(); snd.boom(); S.shake = 22; buzz(60); const e = orb(); S.rings.push({ x: e.x, y: e.y, t0: T, d: 0.8 / speed, big: true }); });
-      at(t + 2.4, () => { S.phase = "fight"; mood("scan"); S.look = "soul"; nextWave(); });
+      // la musique part de la mesure 5 : éclairs sur les temps 1, 3, 4, il grandit, et l'explosion tombe sur le premier coup de la piste (mesure 6)
+      at(t + 0.5, () => { S.text = ""; clock(bt(5) - 0.02); });
+      atB(5, 0, () => { flashOn(); snd.flash(); S.tr = 0.001; mood("alert"); });
+      atB(5, 2, () => flashOn());
+      atB(5, 3, () => flashOn());
+      atB(6, 0, () => { flashOn(); snd.boom(); S.shake = 22; buzz(60); const e = orb(); S.rings.push({ x: e.x, y: e.y, t0: T, d: 0.8 / speed, big: true }); });
+      atB(8, 0, () => { S.phase = "fight"; mood("scan"); S.look = "soul"; });
+      schedule(0);
+    }
+    function schedule(from) {                                          // pose toutes les vagues sur la grille ; chaque attaque vérifie qu'on est encore en combat
+      for (let i = from; i < WAVES.length; i++) { const w = WAVES[i]; atB(w.bar, 0, () => startWave(i)); w.go(); }
+      atB(WAVES[WAVES.length - 1].end, 0, () => { if (S.phase === "fight") win(); });
     }
     const flashOn = () => { S.flash = 1; S.flashCol = CRIMSON; };
-    function nextWave() {
-      S.wave++;
-      if (S.wave >= WAVES.length) return win();
-      const w = WAVES[S.wave];
-      say(L.waves[S.wave], textY()); mood("talk");
-      at(1.2, () => { S.waveT = T; mood("lock"); w.go(); });
-      at(3.0, () => { if (S.text === L.waves[S.wave]) S.textOff = T; });   // la phrase s'efface : les canons du haut ne passent pas dessus
-      at(1.2 + w.d, () => { if (S.phase === "fight") nextWave(); });
+    function startWave(i) {
+      if (S.phase !== "fight") return;
+      const w = WAVES[i]; S.wave = i; S.waveT = mnow();
+      say(L.waves[i], textY()); mood("talk");
+      if (w.start) at(0.9, () => S.phase === "fight" && w.start()); else atB(w.bar + 1, 0, () => S.phase === "fight" && mood("lock"));
+      at(2.6, () => { if (S.text === L.waves[i]) S.textOff = T; });   // la phrase s'efface : les canons du haut ne passent pas dessus
     }
     function clearHazards() { S.shots.length = 0; S.beams.length = 0; S.zones.length = 0; S.cannons.length = 0; S.charge = 0; }
     function win() {
@@ -303,7 +366,7 @@
 
     function end(skipped) {
       if (done) return; done = true; alive = false; cancelAnimationFrame(raf);
-      removeEventListener("resize", size); removeEventListener("keydown", kd); removeEventListener("keyup", ku); document.removeEventListener("visibilitychange", vis);
+      removeEventListener("resize", size); removeEventListener("resize", sizeBloom); removeEventListener("keydown", kd); removeEventListener("keyup", ku); document.removeEventListener("visibilitychange", vis);
       try { music && music.pause(); } catch (e) { /* rien */ }
       snd.close();
       const survived = !skipped && outcome === true;
@@ -314,7 +377,7 @@
       root.classList.add("out"); setTimeout(() => root.remove(), 420);
       resolve({ survived, hp: S.hp, skipped: !!skipped, reward });
     }
-    B._state = S; B._end = end;
+    B._state = S; B._end = end; B._clock = () => ({ m: mnow(), mt: music && !music._fb ? music.currentTime : null, playing: !!(music && !music.paused) });   // tests
 
     // ------------------------------------------------------------------ mise à jour
     function damage(n) {
@@ -325,6 +388,15 @@
     function update(dt) {
       T += dt;
       S.ev.sort((a, b) => a.t - b.t); while (S.ev.length && S.ev[0].t <= T) S.ev.shift().fn();
+      if (S.m0T != null) {
+        // petit écart : l'horloge se recale sur la piste ; gros écart (position de départ refusée) : on replace la piste, sinon le jeu garde son horloge
+        if (music && !music._fb && !music.paused && music.readyState >= 2 && speed === 1) {
+          const mt = music.currentTime, d = mt - mnow();
+          if (Math.abs(d) > 0.4) { if (T - (S.seekT || -9) > 1) { S.seekT = T; try { music.currentTime = mnow(); } catch (e) { /* rien */ } } }
+          else if (Math.abs(d) > 0.03) S.m0T = T - (mt - S.mOff);
+        }
+        const m = mnow(); S.evM.sort((a, b) => a.m - b.m); while (S.evM.length && S.evM[0].m <= m) S.evM.shift().fn();
+      }
       if (S.typed < S.text.length) { const n = Math.min(S.text.length, Math.floor((T - S.textAt) * 34 * speed)); if (n > S.typed) { S.typed = n; if (S.text[n - 1] !== " ") snd.blip(); } }
       S.inv = Math.max(0, S.inv - dt * speed); S.hitFx = Math.max(0, S.hitFx - dt * 3); S.shake *= Math.pow(0.0015, dt); S.flash = Math.max(0, S.flash - dt * 9);
       S.fire = Math.max(0, S.fire - dt * 2.5); S.glitch = Math.max(0, S.glitch - dt * 1.4);
@@ -369,6 +441,18 @@
       drawHazards();
       drawSoul();
       x.restore();
+      // bloom : plus fort sur les basses, les tirs, les drops et l'apparition d'E.N.O.S.
+      const firing = S.beams.some((b) => T - b.t0 > b.warn && T - b.t0 < b.warn + b.fire) ? 1 : 0;
+      const bk = (0.4 + 0.35 * lv * S.tr + 0.35 * S.fire + 0.25 * firing + 0.4 * S.flash) * (1 - S.out);
+      if (bk > 0.02) {
+        b1.globalCompositeOperation = "copy"; b1.drawImage(cv, 0, 0, bl1.width, bl1.height);
+        b2.globalCompositeOperation = "copy"; b2.drawImage(bl1, 0, 0, bl2.width, bl2.height);
+        x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "lighter";
+        x.globalAlpha = Math.min(1, 0.55 * bk); x.drawImage(bl1, 0, 0, cv.width, cv.height);
+        x.globalAlpha = Math.min(1, 0.7 * bk); x.drawImage(bl2, 0, 0, cv.width, cv.height);
+        x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.setTransform(DPR, 0, 0, DPR, 0, 0);
+        x.save(); x.translate(ox, oy); drawSoul(); x.restore();             // le roi reste net par-dessus son halo
+      }
       drawText();
       if (S.tr > 0 && S.phase !== "out") drawHud();
       // éclairs pourpres, voile de coup, grain, lignes, fondu de sortie
@@ -458,9 +542,21 @@
       x.save(); x.translate(px, py); x.rotate(ang);
       const sc = 0.6 + 0.4 * appear; x.scale(sc, sc);
       // projection holographique : l'objet se construit en lignes de balayage
-      if (appear < 1 || leave > 0) { x.globalAlpha = alpha; x.strokeStyle = "rgba(255,60,70,0.6)"; x.lineWidth = 1; for (let yy = -h * 0.55; yy < h * 0.55; yy += 3) { x.beginPath(); x.moveTo(-L2 * 0.5, yy); x.lineTo(-L2 * 0.5 + L2 * appear * (1 - leave), yy); x.stroke(); } }
+      if (!hasCI && (appear < 1 || leave > 0)) { x.globalAlpha = alpha; x.strokeStyle = "rgba(255,60,70,0.6)"; x.lineWidth = 1; for (let yy = -h * 0.55; yy < h * 0.55; yy += 3) { x.beginPath(); x.moveTo(-L2 * 0.5, yy); x.lineTo(-L2 * 0.5 + L2 * appear * (1 - leave), yy); x.stroke(); } }
       x.globalAlpha = alpha;
-      if (cFerme && cOuvert) { const im = open > 0.4 ? cOuvert : cFerme, iw = L2 * 1.1, ih = iw * im.height / im.width; x.drawImage(im, -iw / 2, -ih / 2, iw, ih); }
+      if (hasCI) {
+        // le dessin se projette de l'arrière vers la bouche, puis s'efface de même ; fermé → en charge → ouvert au tir
+        const im = open > 0.35 ? CI.ouvert : charge > 0.3 ? CI.charge : CI.ferme, iw = L2 * 1.1, ih = iw * im.height / im.width, rv = cl(appear * (1 - leave));
+        if (rv > 0.01) x.drawImage(im, 0, 0, im.width * rv, im.height, -iw / 2, -ih / 2, iw * rv, ih);
+        if (rv > 0.01 && rv < 0.99) { x.globalCompositeOperation = "lighter"; const fx = -iw / 2 + iw * rv, g = x.createLinearGradient(fx - iw * 0.08, 0, fx + 2, 0); g.addColorStop(0, "rgba(255,30,50,0)"); g.addColorStop(1, `rgba(255,${190 + 60 * rv | 0},200,${0.9 * alpha})`); x.fillStyle = g; x.fillRect(fx - iw * 0.08, -ih * 0.45, iw * 0.08 + 2, ih * 0.9); x.globalCompositeOperation = "source-over"; }   // front de projection
+        x.globalCompositeOperation = "lighter";
+        if (CI.anneau) {                                             // anneau de projection devant la bouche (vu de face, écrasé dans l'axe du tir)
+          const ra = f < 0 ? 0.25 + 0.75 * charge : 1 - cl(f / 0.3), rs = h * (f < 0 ? 0.7 + 0.35 * charge : 1.05 + 2.2 * cl(f / 0.3));
+          if (ra > 0) { x.save(); x.translate(L2 * 0.6, 0); x.scale(0.3, 1); x.globalAlpha = alpha * ra; x.drawImage(CI.anneau, -rs, -rs, rs * 2, rs * 2); x.restore(); }
+        }
+        if (CI.etincelles && f >= 0 && f < 0.28) { const u = f / 0.28, r2 = h * (0.8 + 1.6 * u); x.save(); x.translate(L2 * 0.58, 0); x.rotate(c.rs); x.globalAlpha = alpha * (1 - u); x.drawImage(CI.etincelles, -r2, -r2, r2 * 2, r2 * 2); x.restore(); }
+        x.globalCompositeOperation = "source-over"; x.globalAlpha = alpha;
+      }
       else {
         // propulseur arrière
         x.globalCompositeOperation = "lighter"; const tg = x.createRadialGradient(-L2 * 0.52, 0, 0, -L2 * 0.52, 0, h * 0.55); tg.addColorStop(0, `rgba(255,60,70,${0.5 + 0.3 * Math.sin(T * 30)})`); tg.addColorStop(1, "rgba(255,0,30,0)"); x.fillStyle = tg; x.fillRect(-L2 * 0.52 - h * 0.6, -h * 0.6, h * 1.2, h * 1.2); x.globalCompositeOperation = "source-over";
@@ -578,7 +674,7 @@
       x.fillStyle = PAPER; x.fillText(`${S.hp} / ${B.HP}`, bx + bw + fs * 0.6, y);
       x.textAlign = "right"; x.fillStyle = RED; x.fillText("E.N.O.S.", x0 + w, y);
       const py = y + Math.max(18, fs * 1.3), n = WAVES.length, gap = 4, sw = (w - gap * (n - 1)) / n;
-      for (let i = 0; i < n; i++) { const d2 = i < S.wave || S.phase === "win" ? 1 : i === S.wave ? cl((T - S.waveT) / (WAVES[i].d / speed)) : 0; x.fillStyle = "rgba(255,255,255,0.10)"; x.fillRect(x0 + i * (sw + gap), py, sw, 2); x.fillStyle = "rgba(239,234,223,0.75)"; x.fillRect(x0 + i * (sw + gap), py, sw * d2, 2); }
+      for (let i = 0; i < n; i++) { const d2 = i < S.wave || S.phase === "win" ? 1 : i === S.wave ? cl((mnow() - bt(WAVES[i].bar)) / (bt(WAVES[i].end) - bt(WAVES[i].bar))) : 0; x.fillStyle = "rgba(255,255,255,0.10)"; x.fillRect(x0 + i * (sw + gap), py, sw, 2); x.fillStyle = "rgba(239,234,223,0.75)"; x.fillRect(x0 + i * (sw + gap), py, sw * d2, 2); }
       x.globalAlpha = 1;
     }
 
@@ -591,7 +687,7 @@
       raf = requestAnimationFrame(loop);
     }
     setTimeout(() => skip.classList.add("on"), 2200);
-    if (o._wave != null) { S.phase = "fight"; S.peek = 1; S.tr = 1; S.soulSet = true; S.soul.x = G.cx; S.soul.y = G.cy; S.wave = o._wave - 1; S.look = "soul"; T = 2; nextWave(); }   // tests : directement à une vague
+    if (o._wave != null) { const w = cl(o._wave, 0, WAVES.length - 1); S.phase = "fight"; S.peek = 1; S.tr = 1; S.soulSet = true; S.soul.x = G.cx; S.soul.y = G.cy; S.look = "soul"; T = 2; clock(bt(WAVES[w].bar) - 0.05); schedule(w); }   // tests : directement à une vague
     else intro();
     loop();
   }
