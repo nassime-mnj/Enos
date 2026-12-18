@@ -61,6 +61,11 @@
     } catch (e) { $("#app-" + t).innerHTML = `<div class="card"><p class="muted">Module indisponible : ${E.esc(e.message)}</p></div>`; built[t] = false; }
   }
   E.suite.open = (id) => show(id);                                          // E.chessEdit.open(partie) ouvre l'onglet CHESS EDIT
+  // Chess Edit n'est chargé qu'à la demande sur PC : ce relais garde visibles les boutons « CHESS EDIT » des autres écrans (tournois…) ; m_chessedit.js le remplace par le vrai
+  if (!E.chessEdit) { const relay = E.chessEdit = { open: async (rec) => {
+    try { for (const f of need.chessedit) if (!built["f:" + f]) { await load(f); built["f:" + f] = true; } } catch (e) { return show("chessedit"); }
+    if (E.chessEdit !== relay) E.chessEdit.open(rec);
+  } }; }
   $("#tabs").onclick = (e) => { const b = e.target.closest("button[data-t]"); if (b) return show(b.dataset.t); const x = e.target.closest("button[data-x]"); if (x && E.hub) E.hub.act(x.dataset.x); };
   document.querySelectorAll("[data-i]").forEach((b) => b.insertAdjacentHTML("afterbegin", E.hubIcon(b.dataset.i)));          // icônes de la barre latérale
   const ti = $("#top-search .ts-i"), tp = $("#top-play .tp-i"); if (ti) ti.outerHTML = E.hubIcon("search"); if (tp) tp.outerHTML = E.hubIcon("play");
