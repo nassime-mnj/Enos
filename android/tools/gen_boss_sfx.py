@@ -32,6 +32,9 @@ SFX = {
     "eye":     (1.6, "giant machine eye powering up, ominous rising electric hum, dark sci-fi, no music"),
     "shatter": (1.6, "crystal king piece shattering into pieces, glass break with dark reverb tail, no music"),
     "glitch":  (0.5, "short digital glitch burst, corrupted data stutter, electronic, no music"),
+    "slide":   (0.9, "wall of heavy stone chess rooks sliding fast across a marble floor, grinding whoosh, short, no music"),
+    "bounce":  (0.5, "short metallic ricochet ping, chess piece bouncing off an energy wall, no music"),
+    "tile":    (0.5, "floor panel energizing with a sharp electric zap, sci-fi floor trap, short, no music"),
 }
 
 

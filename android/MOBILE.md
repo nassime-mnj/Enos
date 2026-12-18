@@ -1425,3 +1425,12 @@ Retour du propriétaire : « le style du boss je n'aime pas ; utilise juste l'as
 - **Canons de ChatGPT** (`ENOS_CANONS_LASER.zip`) : fermé / en charge / ouvert, anneau de projection et étincelles (fond noir, lumière additive) → `img/boss/canon_*.webp` (512 px ; originaux dans `android/art/boss/canons/`). Le dessin se projette de l'arrière vers la bouche avec un front lumineux, l'anneau grandit pendant la charge devant la bouche, le rayon sort de la gorge entre les mâchoires ; canons agrandis.
 - **HDR** : bloom du canvas (image réduite au quart puis au douzième, recomposée en lumière additive), plus fort sur les basses, les tirs, les drops et les éclairs ; roi, texte et vie redessinés nets par-dessus.
 - Test `t_enos_boss.py` : tirs sur les temps de la grille (écart < 0,12 temps), dessins présents, dernière vague = 7.
+
+## 1.186 — Le boss ne fait pas que des lasers
+Question du propriétaire : « y a pas que des attaques au laser j'espère ». Les lasers occupaient 5 vagues sur 8 ; trois attaques tirées des échecs, sans laser, elles aussi posées sur les temps de la musique :
+- **Les fous** (`bishopAt`) : trajectoire en pointillés 2 temps avant, lancés en diagonale depuis le haut, ils **ricochent** sur les bords de l'arène (anneau + son à chaque rebond), traînée de vitesse.
+- **Les tours** (`wallAt`) : un mur de 7 tours balaie l'arène en 3 temps, de côté ou depuis le haut, avec **un seul passage** encadré en blanc 2 temps avant (bande rouge du côté d'où il arrive) ; passage choisi à 3 cases au plus du roi.
+- **Le damier** (`tilesAt`, motifs `PATTERNS` : une couleur / l'autre, moitiés, anneaux, rayures…) : contour qui clignote de plus en plus vite pendant 2 temps, puis les cases **brûlent** sur le temps ; il reste toujours des cases sûres.
+- Nouvelle répartition : pions, rangées / colonnes de canons (drop 1), **fous**, cavaliers, **tours** (+ ronde de canons en fin), **damier sur la pause** (« Respire. Une case sur deux. »), la dame = une pièce par mesure (canons, fous, damier, tours) sur des pions continus, l'œil (+ deux damiers en anneau).
+- Pièces moins lumineuses et redessinées nettes par-dessus le bloom (elles devenaient des taches rouges).
+- Sons synthétisés `slide` / `bounce` / `tile`, ajoutés aussi à `gen_boss_sfx.py` (16 sons ElevenLabs, ≈ 700 crédits, après le 25 décembre).
