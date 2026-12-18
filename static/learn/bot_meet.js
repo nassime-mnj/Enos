@@ -12,7 +12,7 @@
   // ------------------------------------------------------------------ qui est qui : registre (façon de parler), famille, réputation
   const HOUSE = {
     nasko: ["ado", "nasko", "fan de la Scandinave et du Gambit Alien"], penoire: ["ado", "nasko", "chasseur de coups brillants"],
-    naskurieux: ["agent", "nasko", "Grand Maître qui démarre à 1 Elo"], naskolit: ["mute", "nasko", "Grand Maître qui dort"],
+    naskurieux: ["agent", "nasko", "Grand Maître qui démarre à 1 Elo"], naskolit: ["mute", "nasko", "Grand Maître qui dort"], naskoprime: ["ado", "nasko", "Grand Maître qui veut qu'on le mette pat"],
     vinasko: ["duo", "nasko", "deux joueurs qui réfléchissent à voix haute"], lelex: ["ado", "lelex", "le plus taquin de la bande"],
     ghorghor: ["ado", "lelex", "le pote de Lelex qui cache sa force"], jester: ["jester", "", "le bouffon à la roue"],
     raph: ["raph", "enos", "co-fondateur de DualPulse"], eto: ["eto", "", "le professeur"], enos: ["enos", "enos", "l'IA qui ne pardonne rien"],

@@ -71,6 +71,7 @@ with sync_playwright() as pw:
     # ---- interrupteur de l'Arène
     pg.click('[data-t="arena"]'); pg.wait_for_selector("#ar-eboss", state="attached")
     check(pg.is_checked("#ar-eboss"), "interrupteur du boss visible et actif par défaut")
+    check(ev("!!document.querySelector('.ar-card[data-id=\"naskoprime\"]')"), "Nasko Prime dans « Choisir un adversaire »")
     pg.locator("#ar-eboss").uncheck(); check(ev("ENOS.enosBoss.on()") is False, "coupé → pas de boss")
     pg.locator("#ar-eboss").check(); check(ev("ENOS.enosBoss.on()") is True, "remis → boss")
 

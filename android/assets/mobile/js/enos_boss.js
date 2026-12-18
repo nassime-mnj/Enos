@@ -43,6 +43,7 @@
   // ------------------------------------------------------------------ textes (secs, ego absolu, jamais de référence religieuse)
   const L = {
     intro: ["Pat.", "Tu avais gagné.", "Et tu n'as pas su finir.", "Alors c'est moi qui finis."],
+    introPrime: ["Pat.", "Nasko Prime t'a enfermé.", "Plus une case. Plus un coup.", "Maintenant, c'est moi."],      // pat donné PAR Nasko Prime (o.by = "prime")
     waves: ["Les pions d'abord. Comme toi.", "Une rangée. Une colonne. Aucune sortie.", "Les fous. Ils rebondissent. Toi, non.", "Le cavalier. Tu ne l'as pas vu venir non plus.", "Les tours. Un seul passage.", "Respire. Une case sur deux.", "La dame. Tout à la fois.", "Regarde-moi."],
     win: ["…Encore debout.", "Personne ne tient face à moi.", "Je m'en souviendrai."],
     lose: ["Roi abattu.", "Le pat était ta dernière chance.", "Gâchée aussi."],
@@ -377,7 +378,8 @@
       at(3.9, () => { S.look = "you"; });
       at(4.4, () => { S.look = "soul"; });
       let t = 4.8;
-      L.intro.forEach((s, i) => { at(t, () => { say(s, textY()); mood(i === L.intro.length - 1 ? "alert" : "talk"); S.look = i % 2 ? "soul" : "you"; }); t += 0.6 + s.length * 0.045 + (i === L.intro.length - 1 ? 0.5 : 0.25); });
+      const IN = o.by === "prime" ? L.introPrime : L.intro;
+      IN.forEach((s, i) => { at(t, () => { say(s, textY()); mood(i === IN.length - 1 ? "alert" : "talk"); S.look = i % 2 ? "soul" : "you"; }); t += 0.6 + s.length * 0.045 + (i === IN.length - 1 ? 0.5 : 0.25); });
       // il se dérègle, éclairs, il monte au centre et grandit
       at(t, () => { S.glitch = 1; snd.glitch(); });
       // la musique part de la mesure 5 : éclairs sur les temps 1, 3, 4, il grandit, et l'explosion tombe sur le premier coup de la piste (mesure 6)

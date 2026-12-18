@@ -32,6 +32,7 @@
     { id: "roster", t: "🎭 Bots (" + (E.botRoster ? E.botRoster.list.length : 0) + ")", s: "De 1 Elo à Magnus Carlsen · par catégorie", human: true },
     ...(E.botRoster ? E.botRoster.list.filter((b) => !b.link).map((b) => ({ id: b.id, t: "♟ " + b.name, s: (b.adapt ? "ton niveau" : b.elo + " Elo") + " · " + b.sub, human: true, style: true, roster: true })) : []),
     { id: "ghorghor", t: "👁 GhorGhor", s: "1400 Elo… tant qu'il garde ses pièces", human: true },
+    { id: "naskoprime", t: "🕶 Nasko Prime", s: "2850 Elo · il ne mate jamais : il veut le PAT (et le pat réveille E.N.O.S.)", human: true },
     { id: "naskolit", t: "😴 Naskolit", s: "GM · 3200 Elo, perd 100 Elo à chaque erreur… ou meilleur coup adverse", human: true },
     { id: "raph", t: "👔 Raph", s: "Co-fondateur de DualPulse · 800 Elo… tant que tout va bien", human: true },
     { id: "jester", t: "🃏 Le Jester", s: "Une roue tire son Elo au sort (1-3200) tous les 10 coups", human: true },
@@ -91,6 +92,7 @@
         titan: () => ({ kind: "persona", persona: "titan", elo: 2600, name: "T.I.T.A.N.", talk: "titan" }),
         echo: () => ({ kind: "persona", persona: "echo", elo: 1800, name: "E.C.H.O.", talk: "echo" }),                   // Elo réel calculé au lancement (profil du joueur)
         vinasko: () => ({ kind: "vn", elo: 3320, name: "Vinymo & Nasko", talk: "vinasko", title: "GM" }),                // deux voix qui discutent chaque coup à voix haute (js/duo.js)
+        naskoprime: () => ({ kind: "stale", elo: 2850, name: "Nasko Prime", talk: "naskoprime", title: "GM" }),          // 2850 : il veut que l'adversaire le mette PAT (js/stale_bot.js) — pat du joueur = boss E.N.O.S.
         naskolit: () => ({ kind: "sf", elo: 3200, name: "Naskolit", talk: "naskolit", title: "GM", lose: true }),             // GM à 3200 Elo : -100 à chaque imprécision (ou pire) de sa part et à chaque meilleur coup de l'adversaire ; il ne parle pas
         jester: () => ({ kind: "sf", elo: 1600, name: "Le Jester", talk: "jester", wheel: true }),
         raph: () => ({ kind: "sf", elo: 800, name: "Raph", talk: "raph", raph: 1 }),                                          // 800 -> 1200 s'il perd l'avantage -> E.N.O.S. prend le relais s'il est en train de perdre                         // la roue tire son Elo (1-3200) avant son 1er coup puis tous les 10 de ses coups
@@ -99,10 +101,10 @@
       (E.aiBots ? E.aiBots.ids : []).forEach((id) => { FIGHT[id] = () => ({ kind: "style", style: id, elo: eloOf(id), name: E.aiBots.def[id].name, talk: id }); });
       const RB = E.botRoster ? E.botRoster.list.filter((b) => !b.link) : [];                // échelle des 85 bots (les adaptatifs prennent ton niveau à chaque partie)
       RB.forEach((b) => { FIGHT[b.id] = () => { const e = b.adapt ? E.botRoster.adaptElo() : b.real || b.elo; return { kind: b.witty ? "witty" : "style", style: b.id, elo: e, name: b.name, talk: b.id, roster: b.id, ...(b.adapt ? { skill: E.botRoster.skillOf(e) } : {}) }; }; });
-      const FIGHT_HUMAN = ["nasko", "lelex", "penoire", "vinasko", "void", "tik", "glorius", "grin", "titan", "echo", "naskurieux", "ghorghor", "naskolit", "jester", "raph", ...(E.aiBots ? E.aiBots.ids : []), ...RB.map((b) => b.id)];
+      const FIGHT_HUMAN = ["nasko", "lelex", "penoire", "vinasko", "void", "tik", "glorius", "grin", "titan", "echo", "naskurieux", "ghorghor", "naskolit", "naskoprime", "jester", "raph", ...(E.aiBots ? E.aiBots.ids : []), ...RB.map((b) => b.id)];
       const tt = (p) => (E.botChat && p && p.elo ? E.botChat.titleOf(p.elo, p.title) : "");
       const tbadge = (p) => (E.botChat ? E.botChat.badge(tt(p)) : "");
-      const FIGHT_NAMES = { ...Object.fromEntries((E.aiBots ? E.aiBots.ids : []).map((id) => [id, E.aiBots.def[id].name])), ...Object.fromEntries(RB.map((b) => [b.id, b.name])), nasko: "Nasko", penoire: "Nasko (pénoire)", vinasko: "Vinymo & Nasko", lelex: "Lelex", ghorghor: "GhorGhor", naskurieux: "Naskurieux", naskolit: "Naskolit", jester: "Le Jester", eto: "ETO", enos: "E.N.O.S.", stockfish: "Stockfish" };
+      const FIGHT_NAMES = { ...Object.fromEntries((E.aiBots ? E.aiBots.ids : []).map((id) => [id, E.aiBots.def[id].name])), ...Object.fromEntries(RB.map((b) => [b.id, b.name])), nasko: "Nasko", penoire: "Nasko (pénoire)", vinasko: "Vinymo & Nasko", lelex: "Lelex", ghorghor: "GhorGhor", naskurieux: "Naskurieux", naskolit: "Naskolit", naskoprime: "Nasko Prime", jester: "Le Jester", eto: "ETO", enos: "E.N.O.S.", stockfish: "Stockfish" };
       // ARÈNES des combats de bots : un personnage a la sienne (thème + musique). Deux combattants qui en ont chacun une : le joueur choisit (feuille du combat).
       const ARENA_NAME = { enos: "Arène E.N.O.S.", eto: "Arène ETO", grin: "Arène G.R.I.N.", glorius: "Arène GLORIUS", srift: "Faille de l'invocateur" };
       const rlOk = () => !!(E.rl && E.rl.allowed());                               // pack Rocket League (1.175) : offres privées seulement (js/rl.js)
@@ -132,7 +134,7 @@
 
       // ---- accueil : sections, icônes + noms (les détails de chaque défi sont dans sa feuille de réglage)
       const AIIDS = E.aiBots ? E.aiBots.ids : [], botImg = (id) => (E.botChat && E.botChat.bots[id] && E.botChat.bots[id].img) || "";
-      const DFN = { raph: ["Raph", "img/bots/raph.png"], brillant: ["ETO", "img/bots/eto.png"], enos: ["E.N.O.S.", "img/bots/enos.png"], coach: ["Cours avec ETO", "cc:knight_w"], boss: ["Stockfish 19", "img/bots/stockfish.png"], teams: ["Équipes", "cc:users"], speedrun: ["Speedrun", "cc:blitz"], titans: ["Choc des Titans", "cc:fork"], combat: ["Combat de bots", "cc:handshake"], ebe: ["Brillant vs E.N.O.S.", "cc:sword"], ebs: ["Brillant vs Stockfish", "cc:pin"], ebd: ["Duo vs Stockfish 19", "cc:skewer"], x4a: ["Arène ×4", "cc:fourway"], x4b: ["Arène 2v2", "cc:fourway"], nasko: ["Nasko"], vinasko: ["Vinymo & Nasko", "img/bots/vinasko.png"], void: ["V.O.I.D.", "img/bots/void.png"], tik: ["T.I.K.", "img/bots/tik.png"], grin: ["G.R.I.N.", "img/bots/grin.png"], glorius: ["GLORIUS", "img/bots/glorius.png"], titan: ["T.I.T.A.N.", "img/bots/titan.png"], echo: ["E.C.H.O.", "img/bots/echo.png"], lelex: ["Lelex"], penoire: ["Pénoire"], naskurieux: ["Naskurieux"], ghorghor: ["GhorGhor"], naskolit: ["Naskolit"], jester: ["Le Jester"] };
+      const DFN = { raph: ["Raph", "img/bots/raph.png"], brillant: ["ETO", "img/bots/eto.png"], enos: ["E.N.O.S.", "img/bots/enos.png"], coach: ["Cours avec ETO", "cc:knight_w"], boss: ["Stockfish 19", "img/bots/stockfish.png"], teams: ["Équipes", "cc:users"], speedrun: ["Speedrun", "cc:blitz"], titans: ["Choc des Titans", "cc:fork"], combat: ["Combat de bots", "cc:handshake"], ebe: ["Brillant vs E.N.O.S.", "cc:sword"], ebs: ["Brillant vs Stockfish", "cc:pin"], ebd: ["Duo vs Stockfish 19", "cc:skewer"], x4a: ["Arène ×4", "cc:fourway"], x4b: ["Arène 2v2", "cc:fourway"], nasko: ["Nasko"], vinasko: ["Vinymo & Nasko", "img/bots/vinasko.png"], void: ["V.O.I.D.", "img/bots/void.png"], tik: ["T.I.K.", "img/bots/tik.png"], grin: ["G.R.I.N.", "img/bots/grin.png"], glorius: ["GLORIUS", "img/bots/glorius.png"], titan: ["T.I.T.A.N.", "img/bots/titan.png"], echo: ["E.C.H.O.", "img/bots/echo.png"], lelex: ["Lelex"], penoire: ["Pénoire"], naskurieux: ["Naskurieux"], ghorghor: ["GhorGhor"], naskolit: ["Naskolit"], naskoprime: ["Nasko Prime", "img/bots/naskoprime.png"], jester: ["Le Jester"] };
       // TOUT est un bot : on range par FAMILLES (pas une catégorie « Bots ») — les bots inventés pour E.N.O.S., les LÉGENDES (ordis surpuissants), puis les autres
       const RBI = (c) => (E.botRoster ? E.botRoster.list.filter((b) => b.cat === c).map((b) => b.id) : []), LEG_R = ["r_mittens", "r_pal_9000", "r_skyweb", "r_chessgpt"];
       // anciens bots maison (js/house_bots.js) : V.O.I.D. et T.I.K. ne sont plus dans le roster principal ; visibles seulement dans le LABORATOIRE en attendant leur passage dans les variantes
@@ -142,17 +144,19 @@
       };
       // LABORATOIRE : bots en test (roster principal en cours de validation, anciens bots à déplacer) — invisibles tant que le réglage « bots.lab » est coupé (Espace CEO)
       const LAB = "Laboratoire · bots en test", labOn = () => !!E.settings.get("bots.lab", false);
-      const DFG = [["Bots E.N.O.S.", ["brillant", "enos", "vinasko", "raph", "nasko", "lelex", "penoire", "naskurieux", "ghorghor", "naskolit", "jester"]],
+      const DFG = [["Bots E.N.O.S.", ["brillant", "enos", "vinasko", "raph", "nasko", "lelex", "penoire", "naskurieux", "ghorghor", "naskolit", "naskoprime", "jester"]],
         ["Roster", ["glorius", "grin", "titan", "echo"]],                                                     // roster principal : sorti du laboratoire (1.154, validé par le propriétaire)
         ["Légendes", ["boss", "drawfish", "obsidian", "plenty", "caissa", "viridithas", "lc0", "berserk", "ethereal", "koivisto", ...LEG_R]],
         ["Joueurs pro", RBI("pro")], ["Streamers", RBI("str")], ["Célébrités", RBI("cel")], ["IA", ["claude", "gpt", "gemini", "deepseek", "maia1100", "maia1500", "maia1900"]],
         ["Débutants", RBI("deb")], ["Intermédiaires", RBI("int")], ["Avancés", RBI("adv")], ["Maîtres", RBI("mai")],
         ["Chats & spéciaux", RBI("spe").filter((id) => !LEG_R.includes(id))], ["Coachs", ["coach", ...RBI("coa")]], ["Adaptatifs", RBI("ada")], ["Odyssée", RBI("ody")],
         ["En équipe", ["teams"]], ["Spectacle", ["speedrun", "titans", "combat", "ebe", "ebs", "ebd", "x4a", "x4b"]], [LAB, ["void", "tik"]]];
+      // vraies personnes (décision du 15 décembre 2026) : Nasko Prime (le propriétaire) reste dans les éditions privées
+      const PRIV_ONLY = new Set(["naskoprime"]), shownMode = (id) => MODES.some((x) => x.id === id) && (!PRIV_ONLY.has(id) || !E.plans || E.plans.isPrivate());
       function dfHome() {
         let n = 0;
         const BIG = ["Bots E.N.O.S.", "Roster", "Légendes", "En équipe", "Spectacle"];                // les familles de bots nombreuses : grille serrée (4 par ligne, Elo sous le nom)
-        return DFG.filter(([title]) => title !== LAB || labOn()).map(([title, ids]) => `<section class="hub-sec"><h4><span>${title}</span><small class="df-cnt">${ids.filter((id) => MODES.some((x) => x.id === id)).length}</small></h4><div class="hub-grid${BIG.includes(title) ? "" : " dense"}">${ids.filter((id) => MODES.some((x) => x.id === id)).map((id) => {
+        return DFG.filter(([title]) => title !== LAB || labOn()).map(([title, ids]) => `<section class="hub-sec"><h4><span>${title}</span><small class="df-cnt">${ids.filter((id) => shownMode(id)).length}</small></h4><div class="hub-grid${BIG.includes(title) ? "" : " dense"}">${ids.filter((id) => shownMode(id)).map((id) => {
           const m = MODES.find((x) => x.id === id), d = DFN[id] || [m.t.replace(/^[^\p{L}\p{N}]+/u, "")], src = d[1] || botImg(id), name = d[0], ic = src && src.startsWith("cc:") ? `<img class="hub-cc" src="img/menu/cc_${src.slice(3)}.png" alt="">` : src ? `<img class="hub-cc hub-av" src="${src}" alt="" loading="lazy">` : `<span class="hub-ini">${esc(name.slice(0, 2).toUpperCase())}</span>`;
           const rb = E.botRoster && E.botRoster.byId[id], ad = E.aiBots && E.aiBots.def[id], elo = rb ? (rb.adapt ? "ton niveau" : (rb.title ? rb.title + " " : "") + rb.elo) : ad ? ad.elo : "";
           return `<button class="df-mode hub-tile" data-m="${id}" style="--i:${Math.min(n++, 24)}"><span class="hub-ic">${ic}</span><b>${esc(name)}</b>${elo !== "" ? `<small class="df-elo">${elo}</small>` : ""}</button>`;
@@ -228,6 +232,7 @@
         else if (HOUSE[id]) body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">${HOUSE[id]}</p>` + colorSeg;
         else if (id === "vinasko") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5"><b style="color:#5aa8ff">Vinymo</b> et <b style="color:#ff6378">Nasko</b> jouent <b>à deux</b>, à <b>3320 Elo</b>, et <b>réfléchissent à voix haute</b> : l'un propose un coup, l'autre le démonte (« bah non, regarde… ») et trouve mieux. Tu entends tout. Leurs voix se coupent dans Réglages → « Voix des bots aux échecs ».</p>` + colorSeg;
         else if (id === "naskurieux") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">L'agent <b>Naskurieux</b> est <b>Grand Maître</b>… mais il démarre à <b>1 Elo</b>. À chaque <b>imprécision, erreur ou gaffe</b> de ton adversaire il gagne <b style="color:#1acfd6">+200 Elo</b>, et autant <b>chaque fois qu'il joue lui-même le meilleur coup</b>. Il joue de mieux en mieux : ne lui fais aucun cadeau.</p>` + colorSeg;
+        else if (id === "naskoprime") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5"><b>Nasko Prime</b>, 2850 Elo, ne veut <b>ni gagner ni perdre</b> : il veut le <b>PAT</b>. Il prend l'avantage, il te <b>prend tout</b> sans jamais te mater, puis il <b>enferme ton roi</b> jusqu'à ce qu'il n'ait plus un seul coup. Et s'il se retrouve mal, c'est lui qui s'arrange pour que TU le mettes pat. Dans ses parties, n'importe quel pat <b style="color:#e0243c">réveille E.N.O.S.</b></p>` + colorSeg;
         else if (id === "naskolit") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5"><b>Naskolit</b> dort… et pourtant il est <b>Grand Maître à 3200 Elo</b>. Mais il <b>perd 100 Elo</b> à chaque imprécision (ou pire) qu'il commet, et à chaque fois que <b>tu trouves le meilleur coup</b>. Il ne dit pas un mot.</p>` + colorSeg;
         else if (id === "jester") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5">Le <b>Jester</b> lance une <b>roue</b> avant son premier coup puis tous les <b>10 coups</b> : elle lui attribue un Elo au hasard entre <b>1 et 3200</b>, et il joue à ce niveau jusqu'au prochain tour de roue.</p>` + colorSeg;
         else if (id === "ghorghor") body = `<p class="muted" style="margin-bottom:12px;line-height:1.5"><b>GhorGhor</b> joue comme Lelex, niveau <b>1400</b>. Mais s'il perd <b>plus de 2 pièces mineures</b> (cavaliers, fous)… quelque chose se réveille. Face à un <b>gros morceau</b> (ETO, E.N.O.S., Stockfish), <b>une seule</b> suffit.</p>` + colorSeg;
@@ -602,6 +607,7 @@
       }
       async function botMove(fen, p, duo) {
         const ch = new Chess(fen);
+        if (p.kind === "stale" && E.staleBot) { const r = await E.staleBot.move(fen, { seen: g && g.seen, mem: g ? (g.staleMem = g.staleMem || {}) : {}, ply: g ? g.ch.history().length : 0, ms: g && g.tcMs ? Math.max(400, Math.min(1200, g.tcMs(ch.turn()))) : 1000 }); return { uci: r.uci }; }   // Nasko Prime : le pat, et rien d'autre (pas de règle « pas de nulle »)
         if (p.kind === "style" && prof(p.style) && prof(p.style).draw) return drawMove(fen);       // Drawfish : la nulle est son but, la règle « pas de nulle par répétition » ne s'applique pas à lui
         if (p.kind === "style") { const r = await styleMove(fen, p); return { ...r, uci: await nodraw(fen, r.uci) }; }
         if (p.kind === "persona" && E.personaPlay) { const r = await E.personaPlay.move(fen, p, { g, tcMs: g.tcMs ? g.tcMs(ch.turn()) : 0 }); const u = await nodraw(fen, r.uci); return u === r.uci ? r : { uci: u, persona: { dodged: true } }; }
@@ -813,6 +819,10 @@
         if (g.ch.in_stalemate() && g.mode.human && g.pl[turn].human && !g.teams && g.id !== "coach" && E.enosBoss && E.enosBoss.on()) {     // 1.183 : PAT du joueur → E.N.O.S. devient boss (js/enos_boss.js) ; la partie reste nulle
           const mine = Object.entries(B.parse(g.fen).m).find(([, p]) => p === (turn === "w" ? "K" : "k"));
           g.busy = true; let r = null; try { r = await E.enosBoss.run({ board: $("#df-board"), sq: mine ? mine[0] : null, color: turn }); } catch (e) { /* le pat reste un pat */ } g.busy = false; if (tok !== g.token) return;
+          if (r && r.reward && E.ui && E.ui.toast) E.ui.toast(`Survivant d'E.N.O.S. · +${r.reward} ${E.eco ? E.eco.NAME : ""}`, "ok");
+        } else if (g.ch.in_stalemate() && g.mode.human && g.pl[turn].kind === "stale" && g.pl[victim].human && !g.teams && E.enosBoss && E.enosBoss.on()) {   // NASKO PRIME vient de TE mettre pat → le boss aussi (son intro à lui)
+          const hk = Object.entries(B.parse(g.fen).m).find(([, p]) => p === (victim === "w" ? "K" : "k"));
+          g.busy = true; let r = null; try { r = await E.enosBoss.run({ board: $("#df-board"), sq: hk ? hk[0] : null, color: victim, by: "prime" }); } catch (e) { /* le pat reste un pat */ } g.busy = false; if (tok !== g.token) return;
           if (r && r.reward && E.ui && E.ui.toast) E.ui.toast(`Survivant d'E.N.O.S. · +${r.reward} ${E.eco ? E.eco.NAME : ""}`, "ok");
         } else if (peekOk && g.ch.in_stalemate() && q.before >= 300) {                                   // PAT offert alors que le joueur gagnait : E.N.O.S. vient voir ça aussi
           const ks = Object.entries(B.parse(g.fen).m).find(([, p]) => p === (turn === "w" ? "k" : "K"));
@@ -1249,7 +1259,7 @@
       const live = (cup) => { const x = liveGame(), k = (o) => !!(o && o.ranked && !!o.ranked.cup === !!cup); return g && !g.over && k(g.o) && !$("#df-game").hidden ? "ici" : x && k(x.o) ? x : null; };      // classée, ou match de tournoi (cup)
       el._api = { rankPool, rankedLive: live, resume: (x) => launch(x.id, { ...x.o, resume: x }), home: () => backHome(), launch, replay, review, drawMove, get g() { return g; }, setup, raphCheck: (col) => raphCheck(col, g.token),
         /** familles de l'accueil (pour l'Arène PC) : [[titre, [{id, name, img, elo}]]] */
-        families: () => DFG.map(([t, ids]) => [t, ids.filter((id) => MODES.some((x) => x.id === id)).map((id) => { const m = MODES.find((x) => x.id === id), d = DFN[id] || [m.t.replace(/^[^\p{L}\p{N}]+/u, "")], rb = E.botRoster && E.botRoster.byId[id], ad = E.aiBots && E.aiBots.def[id];
+        families: () => DFG.map(([t, ids]) => [t, ids.filter((id) => shownMode(id)).map((id) => { const m = MODES.find((x) => x.id === id), d = DFN[id] || [m.t.replace(/^[^\p{L}\p{N}]+/u, "")], rb = E.botRoster && E.botRoster.byId[id], ad = E.aiBots && E.aiBots.def[id];
           return { id, name: d[0], img: d[1] && !d[1].startsWith("cc:") ? d[1] : botImg(id), elo: rb ? (rb.adapt ? "ton niveau" : (rb.title ? rb.title + " " : "") + rb.elo) : ad ? ad.elo : "" }; })]),
         fighters: () => ({ ...FIGHT_NAMES }) };
       paintHist(); paintDaily();
