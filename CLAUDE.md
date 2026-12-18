@@ -76,6 +76,9 @@ Réponds et rédige en **français** (interface, commentaires, rapports). Livre 
 - Chess Edit : rendu cinéma (profondeur de champ, projecteur, étalonnage) dans `js/chess_edit_gl.js` / `js/chess_edit_render.js`.
 - MultiEdit (rendu hors ligne 4K, série sauvegardée en IndexedDB, montage en arrière-plan) : `js/multiedit_render.js`, `js/m_multiedit.js`.
 
+## À porter sur PC (passation du 18 décembre 2026)
+- **Boss E.N.O.S.** (1.183 → 1.186, téléphone seulement pour l'instant) : à adapter à l'Arène du PC (`static/learn/arena.js`). Fichiers : `js/enos_boss.js`, `css/enos_boss.css`, `img/boss/canon_*.webp`, `audio/boss/enos_boss.mp3` (usage perso, à remplacer avant publication), `audio/boss/sfx.js` quand il existera ; dépend de `js/anim_icons.js` (déjà copié) et de `E.skins.of`. Le branchement est DÉJÀ dans `m_defis.js` (copié sur PC) : il ne s'active que si `E.enosBoss` existe, sinon c'est la visite d'E.N.O.S. habituelle → ajouter les fichiers à `sync_pc()` de `build_learn_data.py` (chemins d'images et de sons via `E.assetBase`), vérifier le sélecteur de l'échiquier (`#df-board`) et le réglage `defi.boss` dans les Réglages du PC. Commandes : souris (déplacement relatif) et flèches du clavier déjà gérées ; Échap = passer. Test de référence : `android/tests/t_enos_boss.py`.
+
 ## En attente
 - Pack « The complete pack for starting chess editing » (icônes HD, sons de plateau, pièces) : **archive chiffrée**, attendre le mot de passe du propriétaire puis l'intégrer au Chess Edit.
 - ElevenLabs : le propriétaire a un compte Creator (≈ 45 200 caractères restants le 4 décembre 2026 ; 9 206 le 6 décembre après les rivalités, renouvellement le 25 décembre 2026 à 13 h 23 UTC (lu par l'API `/v1/user/subscription`) ; la clé est enregistrée dans l'environnement cloud, injectée par le proxy). Ne jamais lancer de génération sans son accord ; toujours `python android/tools/gen_enos_voice.py --dry` avant.
