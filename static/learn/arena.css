@@ -106,3 +106,9 @@ body.arena-game #page-head{display:none}                                       /
 .ar-bot:hover{transform:translateY(-4px);border-color:rgba(239,23,72,.6);box-shadow:0 0 30px -10px rgba(239,23,72,.6)}
 .ar-x4 .btn{white-space:nowrap;min-width:250px}
 .ar-own .ar-nm{flex-wrap:nowrap;min-width:0}.ar-own .ar-nm b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* interrupteur du boss E.N.O.S. (pat du joueur) sous « AUTRES DÉFIS » */
+.ar-opt{display:flex;align-items:center;gap:10px;margin-top:12px;cursor:pointer}
+.ar-opt input{width:18px;height:18px;accent-color:#e5243b;flex:none}
+.ar-opt span{display:flex;flex-direction:column;gap:2px}
+.ar-opt small{opacity:.6;font-size:12px}

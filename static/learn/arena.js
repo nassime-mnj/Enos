@@ -68,7 +68,8 @@
         </div>
         <div class="row"><button class="btn pri big" id="ar-fight">⚔ COMBATTRE</button></div></section>
       <section class="ar-sec"><h3>AUTRES DÉFIS</h3><div class="ar-others">
-        <button class="btn" data-m="coach">COURS · TOI VS BOT + COACH ETO</button><button class="btn" data-m="speedrun">SPEEDRUN · ETO VS BOT</button><button class="btn" data-m="titans">⚔ CHOC DES TITANS</button><button class="btn" data-m="boss">👑 BOSS FINAL · STOCKFISH</button></div></section>`;
+        <button class="btn" data-m="coach">COURS · TOI VS BOT + COACH ETO</button><button class="btn" data-m="speedrun">SPEEDRUN · ETO VS BOT</button><button class="btn" data-m="titans">⚔ CHOC DES TITANS</button><button class="btn" data-m="boss">👑 BOSS FINAL · STOCKFISH</button></div>
+        <label class="ar-opt"><input type="checkbox" id="ar-eboss" ${E.settings.get("defi.boss", true) !== false ? "checked" : ""}><span><b>Si je fais pat, E.N.O.S. devient boss</b><small>Combat d'esquive : souris, flèches ou ZQSD / WASD · Échap = passer</small></span></label></section>`;
     host.insertBefore(lobby, host.firstChild);
 
     const slots = () => {
@@ -81,6 +82,7 @@
     lobby.querySelector("#ar-swap").onclick = () => { const w = lobby.querySelector("#ar-cw"), b = lobby.querySelector("#ar-cb"), t = w.value; w.value = b.value; b.value = t; slots(); };
     lobby.querySelector(".ar-presets").onclick = (e) => { const b = e.target.closest("button[data-p]"); if (!b) return; const p = PRESETS[+b.dataset.p]; lobby.querySelector("#ar-cw").value = p[0]; lobby.querySelector("#ar-cb").value = p[1]; slots(); };
     lobby.querySelectorAll("[data-x4]").forEach((b) => (b.onclick = () => E.royale ? E.royale.open(+b.dataset.x4) : (location.hash = "#royale", location.reload())));
+    lobby.querySelector("#ar-eboss").onchange = (e) => E.settings.set("defi.boss", e.target.checked);   // boss E.N.O.S. (enos_boss.js), même réglage que le téléphone
     lobby.querySelector("#ar-fight").onclick = () => { const [cw, cb] = slots(); E.settings.set("defi.combat", [cw, cb]); api.launch("combat", { color: "w", cw, cb }); };
     lobby.querySelector(".ar-own").onclick = (e) => {
       const card = e.target.closest(".ar-card"); if (!card) return;

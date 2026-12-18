@@ -1434,3 +1434,9 @@ Question du propriétaire : « y a pas que des attaques au laser j'espère ». L
 - Nouvelle répartition : pions, rangées / colonnes de canons (drop 1), **fous**, cavaliers, **tours** (+ ronde de canons en fin), **damier sur la pause** (« Respire. Une case sur deux. »), la dame = une pièce par mesure (canons, fous, damier, tours) sur des pions continus, l'œil (+ deux damiers en anneau).
 - Pièces moins lumineuses et redessinées nettes par-dessus le bloom (elles devenaient des taches rouges).
 - Sons synthétisés `slide` / `bounce` / `tile`, ajoutés aussi à `gen_boss_sfx.py` (16 sons ElevenLabs, ≈ 700 crédits, après le 25 décembre).
+
+## 1.187 — Boss E.N.O.S. sur PC, ZQSD / WASD
+- **Clavier** (demande du propriétaire) : en plus des flèches, ZQSD (AZERTY) et WASD (QWERTY) déplacent le roi : lu par position physique (`e.code` KeyW / KeyA / KeyS / KeyD), sinon par la lettre ; ignoré avec Ctrl / Alt / Cmd.
+- **Souris** : sur PC elle déplace le roi sans clic (déplacement relatif `movementX/Y`) ; le glisser au doigt ne change pas.
+- **Portage PC** : `enos_boss.js`, `enos_boss.css`, `img/boss/`, `audio/boss/` copiés par `sync_pc()` ; chargés par `static/learn/index.html` ; interrupteur « Si je fais pat, E.N.O.S. devient boss » dans l'Arène (section « Autres défis », même réglage `defi.boss`). Le pat du joueur dans une partie de l'Arène déclenche le boss (le branchement de `m_defis.js` était déjà là).
+- Test `t_pc_boss.py` (fichiers, flèches, ZQSD / WASD, souris sans clic, Échap, interrupteur, vrai pat de Sam Loyd dans l'Arène) ; `t_enos_boss.py` inchangé et vert.

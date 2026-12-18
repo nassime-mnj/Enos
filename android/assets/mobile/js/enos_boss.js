@@ -203,15 +203,19 @@
     const mood = (m) => { if (S.mood !== m) { S.mood = m; S.moodAt = T; } };
     const textY = () => G.y0 - G.cell * 0.6;
 
-    // ------------------------------------------------------------------ commandes : déplacement RELATIF de l'âme (doigt, souris, flèches)
+    // ------------------------------------------------------------------ commandes : déplacement RELATIF de l'âme (doigt, souris, flèches, ZQSD / WASD)
     let drag = null; const keys = {};
     const clampSoul = () => { const m = G.cell * 0.32; S.soul.x = cl(S.soul.x, G.x0 + m, G.x0 + G.s - m); S.soul.y = cl(S.soul.y, G.y0 + m, G.y0 + G.s - m); };
     cv.addEventListener("pointerdown", (e) => { snd.resume(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } if (S.phase === "intro" && S.typed < S.text.length) S.typed = S.text.length; });
-    cv.addEventListener("pointermove", (e) => { if (!drag || e.pointerId !== drag.id || S.phase !== "fight") { if (drag && e.pointerId === drag.id) { drag.x = e.clientX; drag.y = e.clientY; } return; } S.soul.x += (e.clientX - drag.x) * 1.15; S.soul.y += (e.clientY - drag.y) * 1.15; drag.x = e.clientX; drag.y = e.clientY; clampSoul(); });
+    cv.addEventListener("pointermove", (e) => { if (!drag && e.pointerType === "mouse" && S.phase === "fight") { S.soul.x += (e.movementX || 0) * 1.15; S.soul.y += (e.movementY || 0) * 1.15; return clampSoul(); }   // souris (PC) : elle déplace l'âme sans clic
+      if (!drag || e.pointerId !== drag.id || S.phase !== "fight") { if (drag && e.pointerId === drag.id) { drag.x = e.clientX; drag.y = e.clientY; } return; } S.soul.x += (e.clientX - drag.x) * 1.15; S.soul.y += (e.clientY - drag.y) * 1.15; drag.x = e.clientX; drag.y = e.clientY; clampSoul(); });
     const up = (e) => { if (drag && e.pointerId === drag.id) drag = null; };
     cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-    const kd = (e) => { if (/^Arrow/.test(e.key)) { keys[e.key] = 1; e.preventDefault(); } if (e.key === "Escape") end(true); };
-    const ku = (e) => { delete keys[e.key]; };
+    // flèches + ZQSD / WASD : position physique (e.code, vaut pour AZERTY et QWERTY), sinon la lettre tapée
+    const KCODE = { KeyW: "ArrowUp", KeyA: "ArrowLeft", KeyS: "ArrowDown", KeyD: "ArrowRight" }, KL = { z: "ArrowUp", w: "ArrowUp", q: "ArrowLeft", a: "ArrowLeft", s: "ArrowDown", d: "ArrowRight" };
+    const dir = (e) => (/^Arrow/.test(e.key) ? e.key : KCODE[e.code] || KL[String(e.key || "").toLowerCase()] || null);
+    const kd = (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; const k = dir(e); if (k) { keys[k] = 1; e.preventDefault(); } if (e.key === "Escape") end(true); };
+    const ku = (e) => { const k = dir(e); if (k) delete keys[k]; };
     addEventListener("keydown", kd); addEventListener("keyup", ku);
     skip.onclick = () => end(true);
     const vis = () => { if (document.hidden) { paused = true; try { music && music.pause(); } catch (e) { /* rien */ } } else if (paused) { paused = false; last = performance.now(); try { music && S.phase !== "out" && music.play().catch(() => {}); } catch (e) { /* rien */ } loop(); } };
