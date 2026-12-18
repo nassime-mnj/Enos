@@ -1,0 +1,6 @@
+/* Boss E.N.O.S. (js/enos_boss.js) : tout est dessiné dans le canvas ; ici seulement le calque plein écran et le bouton « PASSER » */
+.eboss{position:fixed;inset:0;z-index:2147483000;touch-action:none;user-select:none;-webkit-user-select:none;transition:opacity .4s ease}
+.eboss.out{opacity:0}
+.eboss-cv{position:absolute;inset:0;display:block;cursor:none}
+.eboss-skip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;padding:7px 12px;border:1px solid rgba(239,234,223,.22);border-radius:3px;background:rgba(0,0,0,.35);color:rgba(239,234,223,.6);font:700 12px/1 Rajdhani,Inter,sans-serif;letter-spacing:.18em;opacity:0;pointer-events:none;transition:opacity .6s ease}
+.eboss-skip.on{opacity:1;pointer-events:auto}

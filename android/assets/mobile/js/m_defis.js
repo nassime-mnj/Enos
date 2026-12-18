@@ -810,7 +810,11 @@
           if (cancel === true && tok === g.token) { if (E.enosMem) E.enosMem.undone(); rewind(1); return; }
           if (cancel === false && E.enosMem) E.enosMem.kept();                                    // il pouvait annuler, il a gardé sa gaffe
         }
-        if (peekOk && g.ch.in_stalemate() && q.before >= 300) {                                   // PAT offert alors que le joueur gagnait : E.N.O.S. vient voir ça aussi
+        if (g.ch.in_stalemate() && g.mode.human && g.pl[turn].human && !g.teams && g.id !== "coach" && E.enosBoss && E.enosBoss.on()) {     // 1.183 : PAT du joueur → E.N.O.S. devient boss (js/enos_boss.js) ; la partie reste nulle
+          const mine = Object.entries(B.parse(g.fen).m).find(([, p]) => p === (turn === "w" ? "K" : "k"));
+          g.busy = true; let r = null; try { r = await E.enosBoss.run({ board: $("#df-board"), sq: mine ? mine[0] : null, color: turn }); } catch (e) { /* le pat reste un pat */ } g.busy = false; if (tok !== g.token) return;
+          if (r && r.reward && E.ui && E.ui.toast) E.ui.toast(`Survivant d'E.N.O.S. · +${r.reward} ${E.eco ? E.eco.NAME : ""}`, "ok");
+        } else if (peekOk && g.ch.in_stalemate() && q.before >= 300) {                                   // PAT offert alors que le joueur gagnait : E.N.O.S. vient voir ça aussi
           const ks = Object.entries(B.parse(g.fen).m).find(([, p]) => p === (turn === "w" ? "k" : "K"));
           g.busy = true; await E.enosPeek.run({ board: $("#df-board"), sq: ks ? ks[0] : m.to, kind: "stalemate", detail: "Le roi adverse n'a plus aucun coup : la partie est nulle." }); g.busy = false; if (tok !== g.token) return;
         }
