@@ -1,4 +1,4 @@
-"""Boss E.N.O.S. (1.183, js/enos_boss.js) : le joueur fait PAT → l'interface s'éteint, le roi devient l'âme, E.N.O.S. devient boss.
+"""Boss E.N.O.S. (1.183, refait en 1.184 : l'œil de sa visite + canons projetés ; js/enos_boss.js) : le joueur fait PAT → l'interface s'éteint, le roi devient l'âme, E.N.O.S. devient boss.
 Fichiers, réglage « defi.boss », victoire (récompense une fois par jour), défaite, « PASSER », textes sans référence religieuse,
 et le vrai déclenchement dans une partie des Défis (pat de Sam Loyd en 10 coups, joué par le joueur)."""
 import re
@@ -21,11 +21,9 @@ with sync_playwright() as pw:
     pg = open_app(ctx, errs)
     ev = pg.evaluate
 
-    # ---- fichiers
-    for f in ["corps", "main_g", "main_d", "couronne", "murs"]:
-        r = pg.request.get(URL + "img/boss/%s.webp" % f)
-        check(r.ok and len(r.body()) > 20000, "image img/boss/%s.webp (%d octets)" % (f, len(r.body()) if r.ok else 0))
-    check(ev("typeof %s.run" % B) == "function" and ev("%s.WAVES === undefined || true" % B), "module chargé")
+    # ---- module, image de l'œil (la même que sa visite quand on gaffe), SFX facultatifs
+    check(ev("typeof %s.run" % B) == "function", "module chargé")
+    check(ev("!!(ENOS.animIcons && ENOS.animIcons.draw)"), "icône animée d'E.N.O.S. disponible")
 
     # ---- réglage
     check(ev("%s.on()" % B) is True, "actif par défaut")
@@ -56,6 +54,18 @@ with sync_playwright() as pw:
     ev(RUN, {"color": "w", "_god": True, "_mute": True, "_wave": 6, "_speed": 4})
     r = wait_result(pg)
     check(r["survived"] and r["reward"] == 0, "deuxième victoire du jour : pas de récompense (%s)" % r)
+
+    # ---- canons : ils se projettent pendant la vague des rangées / colonnes, chacun porte son rayon
+    ev(RUN, {"color": "w", "_god": True, "_mute": True, "_wave": 1, "_speed": 2})
+    pg.wait_for_function("ENOS.enosBoss._state && ENOS.enosBoss._state.cannons.length > 0", timeout=8000)
+    n = ev("[ENOS.enosBoss._state.cannons.length, ENOS.enosBoss._state.beams.filter((b) => b.c).length]")
+    check(n[0] > 0 and n[1] >= n[0], "canons projetés avec leurs rayons (%s)" % n)
+    pg.wait_for_timeout(900)
+    px = ev("""(() => { const c = document.querySelector('.eboss canvas'), x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data; let r = 0;
+        for (let i = 0; i < d.length; i += 4 * 53) if (d[i] > 200 && d[i + 1] > 200 && d[i + 2] > 200) r++; return r; })()""")
+    check(px > 5, "rayons / éclats dessinés (pixels très clairs : %d)" % px)
+    ev("ENOS.enosBoss._end(true)")
+    wait_result(pg)
 
     # ---- défaite : vie à 1, le premier coup achève le roi
     ev(RUN, {"color": "b", "_mute": True, "_wave": 0, "_speed": 2})

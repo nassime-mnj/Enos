@@ -1,15 +1,23 @@
 "use strict";
 // LE BOSS E.N.O.S. — demande du propriétaire (18 décembre 2026) : « si tu fais pat dans une partie, E.N.O.S. apparaît, toute l'interface devient
 // noire, il se transforme en boss ; à la place d'un cœur, c'est le roi. Bien meilleure qualité, ça ne doit pas faire mème. »
+// Retour du propriétaire sur la première version (buste à tête-télé) : « utilise juste l'asset d'E.N.O.S. qui te rend visite quand tu gaffes, upgrade
+// les VFX et la logique ; les lasers sortent de canons sci-fi qui se PROJETTENT ». Donc :
 //
-//   E.enosBoss.run({ board, sq, color }) → Promise<{ survived, hp, skipped }>
+//   E.enosBoss.run({ board, sq, color }) → Promise<{ survived, hp, skipped, reward }>
 //     board : l'échiquier (#df-board), sq : la case du ROI DU JOUEUR (il s'en détache), color : « w » / « b » (ses pièces = son skin).
-//   Déroulé : l'interface s'éteint autour du roi → le roi glisse au centre → E.N.O.S. parle (texte tapé) → son petit œil se dérègle, trois éclairs
-//   pourpres, la machine se monte (buste à tête-télé, couronne de câbles, mains robot ; images tirées des dessins de l'edit : android/tools/boss_art.py)
+//   Le boss = l'œil d'E.N.O.S. de sa visite (js/enos_peek.js), dessiné par E.animIcons.draw (cadre d'origine + œil vivant : humeurs scan / lock /
+//   alert / talk, regard qui suit le roi), en grand, entouré de ses effets : halo qui bat sur la musique, anneaux segmentés, coque hexagonale,
+//   particules en orbite (aspirées pendant les charges), arcs électriques, onde de choc.
+//   Déroulé : l'interface s'éteint autour du roi → le roi glisse au centre → E.N.O.S. glisse depuis le bord droit comme quand il vient voir une gaffe,
+//   regarde le roi, regarde le joueur, parle → il se dérègle, trois éclairs pourpres, il monte au centre et grandit, ses anneaux se déploient
 //   → combat : le roi = l'âme qu'on déplace au doigt (déplacement RELATIF, on ne cache jamais le roi sous le doigt) dans l'arène 8 × 8 ;
-//   sept vagues d'attaques tirées des échecs (pions, tours, fous, cavaliers, mains, dame, l'œil) ; 20 points de vie ; puis victoire (il recule,
-//   « je m'en souviendrai ») ou défaite (le roi se fend). Le résultat de la partie ne change JAMAIS (le pat reste une nulle).
-//   Mécanique d'esquive en « âme » = un genre de jeu ; tout le reste (personnage, attaques, dessins, sons, textes) est à nous.
+//   7 vagues : pions, canons des rangées / colonnes, canons des diagonales, cavaliers, la ronde des canons (visent le roi), la dame (tout à la fois),
+//   l'œil (il tire lui-même, flanqué de ses canons). Canons : ils se PROJETTENT (apparition holographique), pivotent, chargent, s'ouvrent et tirent
+//   (recul), puis s'effacent ; dessinés en vectoriel en attendant les dessins commandés à ChatGPT (android/art/boss/BRIEF_canons_laser_GPT.md ;
+//   à l'arrivée : img/boss/canon_ferme.webp, canon_ouvert.webp, CANON_IMG ci-dessous). 20 points de vie.
+//   Fin : victoire (il se dérègle et se retire, « je m'en souviendrai ») ou défaite (le roi se fend). Le résultat de la partie ne change JAMAIS.
+//   Mécanique d'esquive en « âme » = un genre de jeu ; personnage, attaques, effets, sons et textes sont à nous.
 //   Musique : audio/boss/enos_boss.mp3 (piste Suno du propriétaire, usage perso) sinon l'OST d'E.N.O.S. ; sons synthétisés (WebAudio).
 //   Récompense : B.REWARD Enyx à la première victoire du jour (js/eco.js). Réglage « defi.boss » (Réglages › E.N.O.S.), coupé = pat ordinaire.
 //   La boucle s'endort quand l'application passe en arrière-plan (règle d'économie d'énergie de la 1.177).
@@ -17,8 +25,7 @@
   const E = (window.ENOS = window.ENOS || {});
   const B = (E.enosBoss = {});
   const A = (p) => (E.assetBase || "") + p;
-  const IMG = { corps: "img/boss/corps.webp", mg: "img/boss/main_g.webp", md: "img/boss/main_d.webp", couronne: "img/boss/couronne.webp", murs: "img/boss/murs.webp", avatar: "img/bots/enos.png" };
-  const EYE = { x: 0.4795, y: 0.1837, r: 0.0669 };              // œil rouge sur corps.webp (fractions, mesuré par boss_art.py)
+  const CANON_IMG = null;                                          // { ferme: "img/boss/canon_ferme.webp", ouvert: "img/boss/canon_ouvert.webp" } quand ChatGPT les aura livrés
   const RED = "#ff2236", CRIMSON = "#b0081a", PAPER = "#efeadf";
   B.REWARD = 150;
   B.HP = 20;
@@ -27,7 +34,7 @@
   // ------------------------------------------------------------------ textes (secs, ego absolu, jamais de référence religieuse)
   const L = {
     intro: ["Pat.", "Tu avais gagné.", "Et tu n'as pas su finir.", "Alors c'est moi qui finis."],
-    waves: ["Les pions d'abord. Comme toi.", "Une rangée. Une colonne. Aucune sortie.", "Les diagonales. Tu ne les vois jamais.", "Le cavalier. Tu ne l'as pas vu venir non plus.", "Mes mains. Celles qui jouent pour de vrai.", "La dame. Tout à la fois.", "Regarde-moi."],
+    waves: ["Les pions d'abord. Comme toi.", "Une rangée. Une colonne. Aucune sortie.", "Les diagonales. Tu ne les vois jamais.", "Le cavalier. Tu ne l'as pas vu venir non plus.", "Mes canons. Tout autour de toi.", "La dame. Tout à la fois.", "Regarde-moi."],
     win: ["…Encore debout.", "Personne ne tient face à moi.", "Je m'en souviendrai."],
     lose: ["Roi abattu.", "Le pat était ta dernière chance.", "Gâchée aussi."],
   };
@@ -39,10 +46,11 @@
   const easeOut = (t) => 1 - Math.pow(1 - cl(t), 3);
   const easeIn = (t) => Math.pow(cl(t), 3);
   const easeInOut = (t) => (t = cl(t), t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-  const back = (t) => { t = cl(t); const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+  const back = (t) => { t = cl(t); const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const load = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = A(src); });
+  const load = (src) => new Promise((res) => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = A(src); });
   const segDist = (px, py, x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, l = dx * dx + dy * dy || 1; const t = cl(((px - x1) * dx + (py - y1) * dy) / l); const qx = x1 + t * dx - px, qy = y1 + t * dy - py; return Math.sqrt(qx * qx + qy * qy); };
+  const TAU = Math.PI * 2;
 
   // ------------------------------------------------------------------ sons (synthèse : aucun fichier, aucun réseau)
   function Snd(on) {
@@ -52,25 +60,40 @@
     const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); };
     const tone = (type, f0, f1, dur, peak, a = 0.005) => { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); env(g, t, a, peak, dur); o.connect(g).connect(master); o.start(t); o.stop(t + a + dur + 0.05); };
     const burst = (ft, f, q, dur, peak, a = 0.004) => { if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; fl.type = ft; fl.frequency.value = f; fl.Q.value = q; env(g, t, a, peak, dur); s.connect(fl).connect(g).connect(master); s.start(t); s.stop(t + a + dur + 0.05); };
-    return {
-      ac,
-      resume() { try { ac && ac.state === "suspended" && ac.resume(); } catch (e) { /* rien */ } },
-      close() { try { ac && ac.close(); } catch (e) { /* rien */ } },
+    const syn = {
       heart() { tone("sine", 70, 38, 0.32, 0.9); setTimeout(() => tone("sine", 62, 34, 0.26, 0.55), 170); },
       blip() { tone("triangle", 520 + Math.random() * 60, 480, 0.035, 0.05); },
+      whoosh() { burst("bandpass", 700, 0.8, 0.35, 0.35, 0.08); },
       flash() { burst("lowpass", 900, 0.7, 0.55, 0.8); tone("sine", 90, 28, 0.9, 1.0); },
       boom() { burst("lowpass", 400, 0.8, 1.1, 1.0, 0.01); tone("sine", 60, 24, 1.4, 1.0); },
-      warn() { tone("sawtooth", 180, 360, 0.18, 0.05, 0.03); },
+      warp() { tone("sine", 1400, 300, 0.16, 0.06, 0.01); burst("highpass", 5000, 0.7, 0.1, 0.08); },
+      charge() { tone("sawtooth", 90, 520, 0.5, 0.05, 0.4); },
       beam() { burst("bandpass", 1800, 0.9, 0.28, 0.35); tone("square", 140, 70, 0.3, 0.08); },
+      big() { burst("lowpass", 1200, 0.7, 0.7, 0.7); tone("sawtooth", 110, 40, 0.8, 0.2); },
       thud() { burst("lowpass", 260, 1, 0.3, 0.7); tone("sine", 110, 40, 0.3, 0.6); },
       hit() { burst("highpass", 1200, 0.7, 0.18, 0.6); tone("square", 220, 55, 0.22, 0.25); },
-      charge() { tone("sawtooth", 60, 600, 1.1, 0.12, 0.9); },
+      eye() { tone("sawtooth", 60, 600, 1.1, 0.12, 0.9); },
       shatter() { burst("highpass", 2400, 0.5, 0.9, 0.9); tone("triangle", 900, 120, 0.7, 0.25); },
       glitch() { burst("bandpass", 3200, 4, 0.12, 0.25); },
     };
+    // SFX ElevenLabs (audio/boss/sfx.js, android/tools/gen_boss_sfx.py) : même clé que la synthèse ; absents → la synthèse joue
+    const buf = {};
+    if (ac) {
+      const decode = () => { const d = E.bossSfx || {}; Object.keys(d).forEach((k) => { try { const b = atob(d[k]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); ac.decodeAudioData(u.buffer, (ab) => { buf[k] = ab; }, () => {}); } catch (e) { /* synthèse */ } }); };
+      if (E.bossSfx) decode();
+      else { const sc = document.createElement("script"); sc.src = A("audio/boss/sfx.js"); sc.onload = decode; sc.onerror = () => sc.remove(); document.head.appendChild(sc); }
+    }
+    const out = {
+      ac,
+      resume() { try { ac && ac.state === "suspended" && ac.resume(); } catch (e) { /* rien */ } },
+      close() { try { ac && ac.close(); } catch (e) { /* rien */ } },
+      has: (k) => !!buf[k],
+    };
+    Object.keys(syn).forEach((k) => { out[k] = () => { if (!ac) return; if (!buf[k]) return syn[k](); const s = ac.createBufferSource(); s.buffer = buf[k]; s.connect(master); s.start(); }; });
+    return out;
   }
 
-  // ------------------------------------------------------------------ sprites (préparés une fois : lueurs comprises, jamais de shadowBlur par image)
+  // ------------------------------------------------------------------ sprites des pièces (préparés une fois : lueurs comprises, jamais de shadowBlur par image)
   function sprite(img, size, color, glow, core) {
     const pad = Math.ceil(glow * 1.6), c = document.createElement("canvas"); c.width = c.height = Math.ceil(size + pad * 2);
     if (!img) return c;
@@ -89,13 +112,11 @@
     const speed = o._speed || 1;                                   // tests : temps accéléré
     const god = !!o._god;                                           // tests : invulnérable
     const sound = E.settings.get("chess.sound", true) !== false && !o._mute;
-    const kingSrc = E.skins && E.skins.of ? E.skins.of(color, "k") : `img/chess/${color}k.png`;
-    const pawnSrc = E.skins && E.skins.of ? E.skins.of("b", "p") : "img/chess/bp.png";
-    const pieceSrc = (k) => (E.skins && E.skins.of ? E.skins.of("b", k) : `img/chess/b${k}.png`);
-    // où est le roi au départ (il se détache de l'échiquier)
-    let from = null;
+    const AI = E.animIcons;
+    const of = (c, k) => (E.skins && E.skins.of ? E.skins.of(c, k) : `img/chess/${c}${k}.png`);
+    let from = null;                                                // où est le roi au départ (il se détache de l'échiquier)
     try { const q = o.board && o.sq && o.board.querySelector(`[data-sq="${o.sq}"]`); if (q) { const r = q.getBoundingClientRect(); from = { x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width * 0.86 }; } } catch (e) { /* départ au centre */ }
-    const [corps, mg, md, couronne, murs, avatar, king, pawn, rook, bishop, knight, queen] = await Promise.all([IMG.corps, IMG.mg, IMG.md, IMG.couronne, IMG.murs, IMG.avatar, kingSrc, pawnSrc, pieceSrc("r"), pieceSrc("b"), pieceSrc("n"), pieceSrc("q")].map(load));
+    const [enosImg, king, pawn, knight, cFerme, cOuvert] = await Promise.all([(AI && AI.IDS.enos.img) || "img/bots/enos.png", of(color, "k"), of("b", "p"), of("b", "n"), CANON_IMG && CANON_IMG.ferme, CANON_IMG && CANON_IMG.ouvert].map(load));
 
     // la musique de la partie se tait (la partie est finie : le pat reste une nulle)
     try { if (E.chessOst) E.chessOst.stop(); if (E._fish) E._fish.pause(); } catch (e) { /* rien */ }
@@ -107,17 +128,18 @@
     const x = cv.getContext("2d");
     let W = 0, H = 0, DPR = 1;
     const size = () => { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + "px"; cv.style.height = H + "px"; layout(); };
-    // ---- mise en page : le boss en haut, l'arène carrée 8 × 8 en bas, la vie dessous
-    const G = { s: 0, cx: 0, cy: 0, x0: 0, y0: 0, cell: 0 };
+    // ---- mise en page : E.N.O.S. en haut, l'arène carrée 8 × 8 en bas, la vie dessous
+    const G = { s: 0, cx: 0, cy: 0, x0: 0, y0: 0, cell: 0, ox: 0, oy: 0, os: 0 };
     let SPR = {};
     function layout() {
-      G.s = Math.round(Math.min(W * 0.84, H * 0.38, 400)); G.cell = G.s / 8;
+      G.s = Math.round(Math.min(W * 0.74, H * 0.38, 400)); G.cell = G.s / 8;
       G.cx = W / 2; G.cy = H - G.s / 2 - Math.max(84, H * 0.11); G.x0 = G.cx - G.s / 2; G.y0 = G.cy - G.s / 2;
+      const top = Math.max(18, H * 0.04), bottom = G.y0 - G.cell * 1.9;               // place du texte entre E.N.O.S. et l'arène
+      G.os = Math.max(110, Math.min(W * 0.5, (bottom - top) * 0.66)); G.ox = W / 2; G.oy = top + (bottom - top) / 2;
       const c = G.cell;
       SPR = {
         king: sprite(king, c * 0.78, "#ffffff", c * 0.32, 0.55), kingHit: sprite(king, c * 0.78, RED, c * 0.32, 0.4),
-        pawn: sprite(pawn, c * 0.82, RED, c * 0.28, 0.5), rook: sprite(rook, c * 1.05, RED, c * 0.3, 0.5), bishop: sprite(bishop, c * 1.05, RED, c * 0.3, 0.5),
-        knight: sprite(knight, c * 1.15, RED, c * 0.34, 0.5), queen: sprite(queen, c * 1.25, RED, c * 0.4, 0.5),
+        pawn: sprite(pawn, c * 0.82, RED, c * 0.28, 0.5), knight: sprite(knight, c * 1.15, RED, c * 0.34, 0.5),
       };
     }
     size();
@@ -143,16 +165,18 @@
     // ------------------------------------------------------------------ état
     let T = 0, last = performance.now(), raf = 0, alive = true, paused = false, done = false;
     const S = {
-      phase: "dark",                  // dark → intro → transfo → fight → win | lose → out
-      soul: { x: 0, y: 0 }, hp: B.HP, inv: 0, hitFx: 0, shake: 0, flash: 0, flashCol: CRIMSON, dim: 0,
-      boss: 0,                        // 0 → 1 : montée de la machine
-      eyeFx: 0, eyeCharge: 0, glitch: 0, collapse: 0,
-      text: "", typed: 0, textAt: 0, textY: 0, avatar: 0, avGlitch: 0,
-      shots: [], beams: [], zones: [], hands: [], rings: [], parts: [],
-      wave: -1, waveT: 0, ev: [], skipped: false, crack: 0, out: 0, hand: { lx: 0, rx: 0 },
+      phase: "dark",                  // dark → intro → fight → win | lose → out
+      soul: { x: 0, y: 0 }, hp: B.HP, inv: 0, hitFx: 0, shake: 0, flash: 0, flashCol: CRIMSON,
+      // E.N.O.S. : peek (0 → 1 : il glisse depuis la droite), tr (0 → 1 : il monte au centre et grandit), humeur et regard
+      peek: 0, tr: 0, mood: "scan", moodAt: 0, look: "free", charge: 0, fire: 0, glitch: 0, retreat: 0,
+      text: "", typed: 0, textAt: 0, textY: 0, textOff: 0,
+      shots: [], beams: [], cannons: [], zones: [], rings: [], parts: [], sparks: [], bolts: [],
+      wave: -1, waveT: 0, ev: [], crack: 0, out: 0, boltAt: 0,
     };
     const at = (dt, fn) => S.ev.push({ t: T + dt / speed, fn });
-    const say = (s, y) => { S.text = s; S.typed = 0; S.textAt = T; S.textY = y; };
+    const say = (s, y) => { S.text = s; S.typed = 0; S.textAt = T; S.textY = y; S.textOff = 0; };
+    const mood = (m) => { if (S.mood !== m) { S.mood = m; S.moodAt = T; } };
+    const textY = () => G.y0 - G.cell * 0.6;
 
     // ------------------------------------------------------------------ commandes : déplacement RELATIF de l'âme (doigt, souris, flèches)
     let drag = null; const keys = {};
@@ -169,94 +193,108 @@
     document.addEventListener("visibilitychange", vis);
     const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* rien */ } };
 
-    // ------------------------------------------------------------------ attaques
-    const C = () => G.cell;
+    // ------------------------------------------------------------------ E.N.O.S. : où il est, sa taille
+    function orb() {
+      const p = easeOut(S.peek), k = back(S.tr), s0 = Math.min(150, W * 0.36);
+      const px = W - s0 * 0.45 + (1 - p) * s0 * 1.2, py = G.y0 - G.cell * 2.6;                   // comme sa visite : au bord droit
+      const xx = lerp(px, G.ox, easeInOut(S.tr)), yy = lerp(py, G.oy, easeInOut(S.tr)) + S.retreat * -H * 0.5 + Math.sin(T * 1.3) * G.os * 0.012 * S.tr;
+      return { x: xx, y: yy, s: lerp(s0, G.os, k) };
+    }
+
+    // ------------------------------------------------------------------ canons : projetés, ils pivotent, chargent, s'ouvrent, tirent, s'effacent
+    const CL = () => G.cell * 1.9;                                  // longueur d'un canon (à l'échelle 1)
+    function cannon(mx, my, ang, warn, fire, dmg, sc = 0.95, w = G.cell * 0.92) {
+      if (S.phase !== "fight") return;
+      const L2 = CL() * sc, dx = Math.cos(ang), dy = Math.sin(ang);
+      const c = { x: mx - dx * L2 * 0.55, y: my - dy * L2 * 0.55, ang, ang0: ang + (Math.random() < 0.5 ? -1 : 1) * rnd(0.5, 0.9), sc, t0: T, warn: warn / speed, fire: fire / speed };
+      S.cannons.push(c);
+      const far = Math.max(W, H) * 1.5;
+      S.beams.push({ x1: mx, y1: my, x2: mx + dx * far, y2: my + dy * far, w, t0: T, warn: warn / speed, fire: fire / speed, dmg, c });
+      snd.warp(); at(warn * 0.4, () => S.phase === "fight" && snd.charge());
+      at(warn, () => { if (S.phase !== "fight") return; snd.beam(); S.shake = Math.max(S.shake, 5); for (let i = 0; i < 8; i++) S.sparks.push({ x: mx, y: my, vx: (dx * rnd(0.2, 1) + rnd(-0.6, 0.6)) * G.cell * 6, vy: (dy * rnd(0.2, 1) + rnd(-0.6, 0.6)) * G.cell * 6, t0: T, d: rnd(0.2, 0.4) }); });
+    }
     const cellX = (i) => G.x0 + (i + 0.5) * G.cell, cellY = (j) => G.y0 + (j + 0.5) * G.cell;
     const soulCell = () => [cl(Math.floor((S.soul.x - G.x0) / G.cell), 0, 7), cl(Math.floor((S.soul.y - G.y0) / G.cell), 0, 7)];
-    // rayon : avertissement (trait qui clignote), tir, extinction ; dmg pendant le tir seulement
-    const beam = (x1, y1, x2, y2, w, warn, fire, dmg, icon, from) => { if (S.phase !== "fight") return; S.beams.push({ x1, y1, x2, y2, w, t0: T, warn: warn / speed, fire: fire / speed, dmg, icon, from }); snd.warn(); at(warn, () => { if (S.phase !== "fight") return; snd.beam(); S.shake = Math.max(S.shake, 4); }); };
-    const rowBeam = (j, warn = 0.75) => beam(G.x0 - G.cell, cellY(j), G.x0 + G.s + G.cell, cellY(j), G.cell * 0.92, warn, 0.32, 4, "rook", [Math.random() < 0.5 ? -1 : 1, 0]);
-    const colBeam = (i, warn = 0.75) => beam(cellX(i), G.y0 - G.cell, cellX(i), G.y0 + G.s + G.cell, G.cell * 0.92, warn, 0.32, 4, "rook", [0, -1]);
-    const diagBeam = (k, anti, warn = 0.8) => {                       // diagonale de cases (i - j = k) ou anti-diagonale (i + j = k)
-      const L2 = G.s * 1.6;
-      let cx, cy; if (!anti) { const i = Math.max(k, 0), j = i - k; cx = cellX(i); cy = cellY(j); } else { const i = Math.min(k, 7), j = k - i; cx = cellX(i); cy = cellY(j); }
-      const dx = anti ? -1 : 1, dy = 1, n = Math.SQRT1_2;
-      beam(cx - dx * n * L2, cy - dy * n * L2, cx + dx * n * L2, cy + dy * n * L2, G.cell * 0.8, warn, 0.32, 4, "bishop", [dx, dy]);
+    const rowCannon = (j, warn = 0.8) => { const lft = Math.random() < 0.5; cannon(lft ? G.x0 - G.cell * 0.25 : G.x0 + G.s + G.cell * 0.25, cellY(j), lft ? 0 : Math.PI, warn, 0.32, 4); };
+    const colCannon = (i, warn = 0.8) => cannon(cellX(i), G.y0 - G.cell * 0.25, Math.PI / 2, warn, 0.32, 4);
+    const diagCannon = (cx, cy, dx, dy, warn = 0.85) => {          // ligne passant par (cx, cy) de direction (dx, dy) : le canon se pose juste hors de l'arène
+      const n = Math.hypot(dx, dy); dx /= n; dy /= n;
+      let tmax = Infinity;
+      for (const [d, p, lo, hi] of [[-dx, cx, G.x0, G.x0 + G.s], [-dy, cy, G.y0, G.y0 + G.s]]) if (Math.abs(d) > 1e-6) tmax = Math.min(tmax, d > 0 ? (hi - p) / d : (lo - p) / d);
+      const t = tmax + G.cell * 0.3; cannon(cx - dx * t, cy - dy * t, Math.atan2(dy, dx), warn, 0.32, 4, 0.8, G.cell * 0.8);
+    };
+    const aimedCannon = (th, warn = 0.75) => {                       // la ronde : posé sur un cercle autour de l'arène, il vise le roi
+      const R = G.s * 0.5 + G.cell * 1.7, Rx = Math.min(R, W / 2 - G.cell * 0.8), Ry = Math.min(R, H - G.cy - G.cell * 0.8), px = G.cx + Math.cos(th) * Rx, py = G.cy + Math.sin(th) * (Math.sin(th) > 0 ? Ry : R), ang = Math.atan2(S.soul.y - py, S.soul.x - px), L2 = CL() * 0.95;
+      cannon(px + Math.cos(ang) * L2 * 0.55, py + Math.sin(ang) * L2 * 0.55, ang, warn, 0.3, 4);
+    };
+    const eyeBeam = (spread) => {                                   // l'œil vise l'endroit où est le roi au début de l'avertissement
+      if (S.phase !== "fight") return;
+      const e = orb(), base = Math.atan2(S.soul.y - e.y, S.soul.x - e.x);
+      for (const off of spread || [0]) { const a = base + off, far = H * 1.6; S.beams.push({ x1: e.x + Math.cos(a) * e.s * 0.2, y1: e.y + Math.sin(a) * e.s * 0.2, x2: e.x + Math.cos(a) * far, y2: e.y + Math.sin(a) * far, w: G.cell * 1.1, t0: T, warn: 0.65 / speed, fire: 0.36 / speed, dmg: 5, eye: true }); }
+      mood("lock"); S.look = "soul"; S.charge = 1; snd.charge();
+      at(0.65, () => { if (S.phase !== "fight") return; snd.big(); S.fire = 1; S.shake = Math.max(S.shake, 12); mood("alert"); buzz(35); });
     };
     const pawnDrop = (i, vx = 0) => { if (S.phase !== "fight") return; S.zones.push({ kind: "mark", x: cellX(i), y: G.y0, t0: T, d: 0.4 / speed }); at(0.4, () => S.phase === "fight" && S.shots.push({ img: "pawn", x: cellX(i), y: G.y0 - G.cell * 0.4, vx: vx * G.cell, vy: G.s * rnd(0.52, 0.66), r: G.cell * 0.3, dmg: 2, rot: 0, vr: rnd(-1, 1) })); };
     const knightJump = () => {
       if (S.phase !== "fight") return;
-      const [si, sj] = soulCell(), i = si, j = sj;
-      const fx = cellX(cl(i + (Math.random() < 0.5 ? -2 : 2), 0, 7)), fy = G.y0 - G.cell * 2;
+      const [i, j] = soulCell(), fx = cellX(cl(i + (Math.random() < 0.5 ? -2 : 2), 0, 7)), fy = G.y0 - G.cell * 2;
       S.zones.push({ kind: "knight", i, j, fx, fy, t0: T, d: 0.7 / speed });
       at(0.7, () => { if (S.phase !== "fight") return; snd.thud(); S.shake = Math.max(S.shake, 9); S.rings.push({ x: cellX(i), y: cellY(j), t0: T, d: 0.45 / speed }); S.zones.push({ kind: "hot", i, j, t0: T, d: 0.22 / speed, dmg: 4 }); });
     };
-    const slam = (side, gap) => {                                     // side : « l », « r » ou « both » (gap = colonne libre de 2 cases)
-      if (S.phase !== "fight") return;
-      const parts = side === "both" ? [["l", 0, gap * G.cell], ["r", (gap + 2) * G.cell, G.s]] : side === "l" ? [["l", 0, G.s * 0.52]] : [["r", G.s * 0.48, G.s]];
-      for (const [sd, a, b] of parts) S.hands.push({ side: sd, a: G.x0 + a, b: G.x0 + b, t0: T, warn: 0.8 / speed, hold: 0.38 / speed, back: 0.4 / speed, dmg: 5 });
-      snd.warn(); at(0.8, () => { snd.thud(); S.shake = Math.max(S.shake, 14); buzz(30); });
-    };
-    const eyeBeam = (spread) => {                                     // l'œil vise l'endroit où est le roi au début de l'avertissement
-      if (S.phase !== "fight") return;
-      const e = eyePos(), tx = S.soul.x, ty = S.soul.y, base = Math.atan2(ty - e.y, tx - e.x);
-      for (const off of spread || [0]) { const a = base + off, L2 = H * 1.4; beam(e.x, e.y, e.x + Math.cos(a) * L2, e.y + Math.sin(a) * L2, G.cell * 1.05, 0.62, 0.34, 5, null, null); }
-      S.eyeFx = 1;
-    };
-    const pick2 = (n, avoid) => { const a = [0, 1, 2, 3, 4, 5, 6, 7].filter((v) => v !== avoid).sort(() => Math.random() - 0.5); return a.slice(0, n); };
+    const pickN = (n, avoid) => [0, 1, 2, 3, 4, 5, 6, 7].filter((v) => v !== avoid).sort(() => Math.random() - 0.5).slice(0, n);
     // les sept vagues (durée en secondes, au tempo « speed »)
     const WAVES = [
-      { d: 7, go() { let last2 = -1; for (let k = 0; k < 30; k++) at(k * 0.21, () => { let i; do i = Math.floor(Math.random() * 8); while (i === last2); last2 = i; pawnDrop(i, k > 16 ? rnd(-0.35, 0.35) : 0); }); } },
-      { d: 7.5, go() { for (let v = 0; v < 5; v++) at(v * 1.3, () => { const [si, sj] = soulCell(); if (Math.random() < 0.5) pick2(v < 2 ? 2 : 3, -1).forEach((j) => rowBeam(j)); else pick2(v < 2 ? 2 : 3, -1).forEach((i) => colBeam(i)); if (v === 4) { rowBeam(sj, 0.85); } void si; }); } },
-      { d: 7.5, go() { for (let v = 0; v < 5; v++) at(v * 1.35, () => { const anti = v % 2 === 1, ks = anti ? [2, 5, 8, 11, 13] : [-5, -2, 1, 4, 6]; ks.sort(() => Math.random() - 0.5).slice(0, 3).forEach((k) => diagBeam(k, anti)); }); } },
+      { d: 7, go() { let l2 = -1; for (let k = 0; k < 30; k++) at(k * 0.21, () => { let i; do i = Math.floor(Math.random() * 8); while (i === l2); l2 = i; pawnDrop(i, k > 16 ? rnd(-0.35, 0.35) : 0); }); } },
+      { d: 7.5, go() { for (let v = 0; v < 5; v++) at(v * 1.3, () => { const [, sj] = soulCell(); if (v % 2 === 0) pickN(v < 2 ? 2 : 3, -1).forEach((j) => rowCannon(j)); else pickN(v < 2 ? 2 : 3, -1).forEach((i) => colCannon(i)); if (v === 4) rowCannon(sj, 0.9); }); } },
+      { d: 7.5, go() { for (let v = 0; v < 5; v++) at(v * 1.35, () => { const anti = v % 2 === 1; pickN(3, -1).forEach((i) => diagCannon(cellX(i), cellY(anti ? 7 - i : i) + (Math.random() < 0.5 ? -1 : 1) * G.cell * 2 * Math.floor(rnd(0, 2)), anti ? -1 : 1, 1)); }); } },
       { d: 7.5, go() { for (let v = 0; v < 8; v++) at(v * 0.85, () => knightJump()); } },
-      { d: 7.5, go() { at(0, () => slam("l")); at(1.7, () => slam("r")); at(3.4, () => slam("both", 1 + Math.floor(Math.random() * 5))); at(5.2, () => slam("both", 1 + Math.floor(Math.random() * 5))); } },
-      { d: 8.5, go() { for (let k = 0; k < 18; k++) at(k * 0.45, () => pawnDrop(Math.floor(Math.random() * 8))); for (let v = 0; v < 5; v++) at(0.6 + v * 1.5, () => { const [si, sj] = soulCell(); if (v % 2) { rowBeam(pick2(1, sj)[0]); colBeam(si, 0.9); } else { diagBeam(si - sj, false, 0.9); diagBeam(pick2(1, si + sj)[0] + 3, true, 0.9); } }); } },
-      { d: 8.5, go() { S.eyeCharge = 0.001; snd.charge(); at(1.1, () => { S.eyeCharge = 0; }); for (let v = 0; v < 5; v++) at(1.2 + v * 1.0, () => eyeBeam()); at(6.4, () => eyeBeam([-0.32, 0, 0.32])); } },
+      { d: 8, go() { const n = 10, th0 = rnd(0, TAU); for (let k = 0; k < n; k++) at(k * 0.5, () => aimedCannon(th0 + k * TAU * 0.38)); at(5.6, () => { for (let k = 0; k < 4; k++) aimedCannon(th0 + k * TAU / 4 + 0.4, 0.9); }); } },
+      { d: 8.5, go() { for (let k = 0; k < 18; k++) at(k * 0.45, () => pawnDrop(Math.floor(Math.random() * 8))); for (let v = 0; v < 5; v++) at(0.6 + v * 1.5, () => { const [si, sj] = soulCell(); if (v % 2) { rowCannon(pickN(1, sj)[0]); colCannon(si, 0.9); } else { diagCannon(cellX(si), cellY(sj), 1, 1, 0.9); aimedCannon(rnd(0, TAU), 0.9); } }); } },
+      { d: 8.5, go() { mood("lock"); S.look = "soul"; snd.eye(); S.charge = 0.001; for (let v = 0; v < 5; v++) at(1.0 + v * 1.0, () => { eyeBeam(); if (v >= 2) aimedCannon(rnd(0, TAU), 0.65); }); at(6.3, () => eyeBeam([-0.32, 0, 0.32])); } },
     ];
     B.WAVES = WAVES.length;
 
     // ------------------------------------------------------------------ scénario
-    const eyePos = () => { const b = bossBox(); return { x: b.x + b.w * EYE.x, y: b.y + b.h * EYE.y, r: b.w * EYE.r }; };
-    function bossBox() {                                              // buste : centré, le bas fondu derrière le haut de l'arène
-      const top = H * 0.115, bottom = G.y0 + G.cell * 0.4, h = Math.max(120, bottom - top), w = Math.min(W * 0.92, h * (590 / 880));
-      const rise = (1 - easeOut(S.boss)) * H * 0.22 + S.collapse * H * 0.5, breathe = Math.sin(T * 1.6) * h * 0.006;
-      return { x: W / 2 - w / 2, y: bottom - h + rise + breathe, w, h };
-    }
     function intro() {
       S.phase = "dark"; S.soul.x = from ? from.x : G.cx; S.soul.y = from ? from.y : G.cy;
       at(0.25, () => snd.heart()); at(1.05, () => snd.heart());
       at(1.6, () => { S.phase = "intro"; });
-      let t = 3.0; const ty = G.y0 - G.cell * 1.1;
-      L.intro.forEach((s, i) => { at(t, () => { say(s, ty); if (i === 1) S.avatar = 0.001; }); t += 0.6 + s.length * 0.045 + (i === L.intro.length - 1 ? 0.5 : 0.25); });
-      at(t, () => { S.avGlitch = 0.001; snd.glitch(); });
-      at(t + 0.55, () => { S.text = ""; flashOn(); snd.flash(); startMusic(); });
-      at(t + 0.75, () => flashOn());
-      at(t + 0.95, () => { flashOn(); snd.boom(); S.shake = 22; buzz(60); S.boss = 0.001; S.avatar = 0; });
-      at(t + 2.6, () => { S.phase = "fight"; nextWave(); });
+      // il arrive comme quand il vient voir une gaffe : depuis le bord droit, il regarde le roi, te regarde, regarde le roi
+      at(2.5, () => { S.peek = 0.001; snd.whoosh(); mood("scan"); });
+      at(3.2, () => { S.look = "soul"; mood("idle"); });
+      at(3.9, () => { S.look = "you"; });
+      at(4.4, () => { S.look = "soul"; });
+      let t = 4.8;
+      L.intro.forEach((s, i) => { at(t, () => { say(s, textY()); mood(i === L.intro.length - 1 ? "alert" : "talk"); S.look = i % 2 ? "soul" : "you"; }); t += 0.6 + s.length * 0.045 + (i === L.intro.length - 1 ? 0.5 : 0.25); });
+      // il se dérègle, éclairs, il monte au centre et grandit
+      at(t, () => { S.glitch = 1; snd.glitch(); });
+      at(t + 0.5, () => { S.text = ""; flashOn(); snd.flash(); startMusic(); S.tr = 0.001; mood("alert"); });
+      at(t + 0.7, () => flashOn());
+      at(t + 0.9, () => { flashOn(); snd.boom(); S.shake = 22; buzz(60); const e = orb(); S.rings.push({ x: e.x, y: e.y, t0: T, d: 0.8 / speed, big: true }); });
+      at(t + 2.4, () => { S.phase = "fight"; mood("scan"); S.look = "soul"; nextWave(); });
     }
     const flashOn = () => { S.flash = 1; S.flashCol = CRIMSON; };
     function nextWave() {
       S.wave++;
       if (S.wave >= WAVES.length) return win();
       const w = WAVES[S.wave];
-      say(L.waves[S.wave], G.y0 - G.cell * 0.55);
-      at(1.2, () => { S.waveT = T; w.go(); });
+      say(L.waves[S.wave], textY()); mood("talk");
+      at(1.2, () => { S.waveT = T; mood("lock"); w.go(); });
+      at(3.0, () => { if (S.text === L.waves[S.wave]) S.textOff = T; });   // la phrase s'efface : les canons du haut ne passent pas dessus
       at(1.2 + w.d, () => { if (S.phase === "fight") nextWave(); });
     }
+    function clearHazards() { S.shots.length = 0; S.beams.length = 0; S.zones.length = 0; S.cannons.length = 0; S.charge = 0; }
     function win() {
-      S.phase = "win"; S.shots.length = 0; S.beams.length = 0; S.zones.length = 0; S.hands.length = 0;
-      let t = 0.4; L.win.forEach((s) => { at(t, () => say(s, G.y0 - G.cell * 0.55)); t += 0.7 + s.length * 0.045; });
+      S.phase = "win"; clearHazards(); mood("alert"); S.look = "soul";
+      let t = 0.4; L.win.forEach((s) => { at(t, () => say(s, textY())); t += 0.7 + s.length * 0.045; });
       at(t, () => { S.glitch = 1; snd.glitch(); fadeMusic(0.3); });
-      at(t + 0.35, () => { flashOn(); snd.boom(); S.shake = 18; });
-      at(t + 0.4, () => { S.collapse = 0.001; });
-      at(t + 1.6, () => out(true));
+      at(t + 0.35, () => { flashOn(); snd.boom(); S.shake = 18; S.retreat = 0.001; });
+      at(t + 1.5, () => out(true));
     }
     function lose() {
-      S.phase = "lose"; S.crack = 0.001; snd.shatter(); buzz(160); fadeMusic(0.15);
-      S.shots.length = 0; S.beams.length = 0; S.zones.length = 0; S.hands.length = 0;
+      S.phase = "lose"; S.crack = 0.001; snd.shatter(); buzz(160); fadeMusic(0.15); clearHazards(); mood("lock"); S.look = "soul";
       for (let k = 0; k < 18; k++) S.parts.push({ x: S.soul.x, y: S.soul.y, vx: rnd(-1, 1) * G.cell * 3, vy: rnd(-2.2, 0.2) * G.cell * 2, r: rnd(1.5, 4), t0: T });
-      let t = 1.1; L.lose.forEach((s) => { at(t, () => say(s, G.y0 - G.cell * 0.55)); t += 0.7 + s.length * 0.045; });
+      let t = 1.1; L.lose.forEach((s) => { at(t, () => say(s, textY())); t += 0.7 + s.length * 0.045; });
       at(t + 0.6, () => out(false));
     }
     let outcome = null;
@@ -289,15 +327,13 @@
       S.ev.sort((a, b) => a.t - b.t); while (S.ev.length && S.ev[0].t <= T) S.ev.shift().fn();
       if (S.typed < S.text.length) { const n = Math.min(S.text.length, Math.floor((T - S.textAt) * 34 * speed)); if (n > S.typed) { S.typed = n; if (S.text[n - 1] !== " ") snd.blip(); } }
       S.inv = Math.max(0, S.inv - dt * speed); S.hitFx = Math.max(0, S.hitFx - dt * 3); S.shake *= Math.pow(0.0015, dt); S.flash = Math.max(0, S.flash - dt * 9);
-      S.eyeFx = Math.max(0, S.eyeFx - dt * 1.6);
-      if (S.eyeCharge > 0) S.eyeCharge = Math.min(1, S.eyeCharge + dt * speed / 1.1);
-      if (S.boss > 0) S.boss = Math.min(1, S.boss + dt * speed / 1.5);
-      if (S.avatar > 0) S.avatar = Math.min(1, S.avatar + dt * speed / 0.8);
-      if (S.avGlitch > 0) S.avGlitch = Math.min(1, S.avGlitch + dt * speed / 0.55);
-      if (S.collapse > 0) S.collapse = Math.min(1, S.collapse + dt * speed / 1.1);
+      S.fire = Math.max(0, S.fire - dt * 2.5); S.glitch = Math.max(0, S.glitch - dt * 1.4);
+      if (S.charge > 0 && S.charge < 1) S.charge = Math.min(1, S.charge + dt * speed / 1.0); else if (S.charge >= 1 && S.fire <= 0 && !S.beams.some((b) => b.eye)) S.charge = Math.max(0, S.charge - dt * 2);
+      if (S.peek > 0) S.peek = Math.min(1, S.peek + dt * speed / 0.55);
+      if (S.tr > 0) S.tr = Math.min(1, S.tr + dt * speed / 1.25);
+      if (S.retreat > 0) S.retreat = Math.min(1, S.retreat + dt * speed / 1.0);
       if (S.crack > 0) S.crack = Math.min(1, S.crack + dt * speed / 0.9);
       if (S.out > 0) S.out = Math.min(1, S.out + dt * speed / 0.85);
-      S.glitch = Math.max(0, S.glitch - dt * 1.2);
       // le roi glisse de sa case au centre de l'arène
       if (S.phase === "intro" && !S.soulSet) { const k = easeInOut((T - 1.6) / 1.2); S.soul.x = lerp(from ? from.x : G.cx, G.cx, k); S.soul.y = lerp(from ? from.y : G.cy, G.cy, k); if (k >= 1) S.soulSet = true; }
       if (S.phase === "fight") {
@@ -307,12 +343,15 @@
         S.shots = S.shots.filter((p) => !p.dead);
         for (const b of S.beams) { const k = T - b.t0; if (k > b.warn && k < b.warn + b.fire && segDist(S.soul.x, S.soul.y, b.x1, b.y1, b.x2, b.y2) < b.w * 0.42 + sr) damage(b.dmg); }
         for (const z of S.zones) if (z.kind === "hot" && T - z.t0 < z.d && Math.abs(S.soul.x - cellX(z.i)) < G.cell * 0.5 + sr && Math.abs(S.soul.y - cellY(z.j)) < G.cell * 0.5 + sr) damage(z.dmg);
-        for (const h of S.hands) { const k = T - h.t0; if (k > h.warn && k < h.warn + h.hold && S.soul.x > h.a - sr && S.soul.x < h.b + sr) damage(h.dmg); }
       }
       S.beams = S.beams.filter((b) => T - b.t0 < b.warn + b.fire + 0.25 / speed);
+      S.cannons = S.cannons.filter((c) => T - c.t0 < c.warn + c.fire + 0.5 / speed);
       S.zones = S.zones.filter((z) => T - z.t0 < z.d + 0.3 / speed);
-      S.hands = S.hands.filter((h) => T - h.t0 < h.warn + h.hold + h.back);
       S.rings = S.rings.filter((r) => T - r.t0 < r.d);
+      S.sparks = S.sparks.filter((p) => T - p.t0 < p.d);
+      // arcs électriques autour de lui, de temps en temps (plus souvent quand il charge)
+      if (S.tr > 0.5 && T > S.boltAt) { S.boltAt = T + rnd(0.35, 1.1) * (S.charge > 0 ? 0.4 : 1); const a = rnd(0, TAU); S.bolts.push({ a, b: a + rnd(-0.9, 0.9), t0: T, seed: Math.random() * 1000 }); }
+      S.bolts = S.bolts.filter((b) => T - b.t0 < 0.14);
       if (music && S.phase !== "out" && S.phase !== "lose" && music.volume < 0.85) music.volume = Math.min(0.85, music.volume + dt * 0.6);
     }
 
@@ -324,15 +363,14 @@
       x.fillStyle = `rgba(3,3,4,${darkK * (1 - S.out)})`; x.fillRect(0, 0, W, H);
       const sh = S.shake, ox = (Math.random() * 2 - 1) * sh, oy = (Math.random() * 2 - 1) * sh;
       x.save(); x.translate(ox, oy);
-      const lv = level(), fightish = S.boss > 0;
-      if (fightish) drawBoss(lv);
-      if (S.avatar > 0 && avatar) drawAvatar();
+      const lv = level();
+      if (S.peek > 0) drawEnos(lv);
       if (S.phase !== "dark" || T > 1.2) drawArena();
       drawHazards();
       drawSoul();
       x.restore();
       drawText();
-      if (fightish && S.phase !== "out") drawHud();
+      if (S.tr > 0 && S.phase !== "out") drawHud();
       // éclairs pourpres, voile de coup, grain, lignes, fondu de sortie
       if (S.flash > 0) { x.fillStyle = S.flashCol; x.globalAlpha = S.flash * 0.92; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
       if (S.hitFx > 0) { const g = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75); g.addColorStop(0, "rgba(255,0,30,0)"); g.addColorStop(1, `rgba(255,0,30,${0.45 * S.hitFx})`); x.fillStyle = g; x.fillRect(0, 0, W, H); }
@@ -341,65 +379,136 @@
         x.globalAlpha = 0.22 * darkK * (1 - S.out); x.fillStyle = x.createPattern(scan, "repeat"); x.save(); x.translate(0, (T * 18) % 4); x.fillRect(0, -4, W, H + 8); x.restore(); x.globalAlpha = 1;
       }
     }
-    function drawBoss(lv) {
-      const b = bossBox(), up = easeOut(S.boss), a = cl(S.boss * 2.2) * (1 - S.collapse * 0.9) * (1 - S.out);
-      // fond : halo pourpre et mur de télés presque éteint
-      const g = x.createRadialGradient(W / 2, b.y + b.h * 0.25, 10, W / 2, b.y + b.h * 0.25, Math.max(W, H) * 0.7);
-      g.addColorStop(0, `rgba(120,0,14,${0.38 * a})`); g.addColorStop(0.55, `rgba(40,0,6,${0.22 * a})`); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
-      if (murs) { x.globalAlpha = 0.13 * a; const mw = W * 1.25, mh = mw * murs.height / murs.width; x.drawImage(murs, W / 2 - mw / 2, b.y - mh * 0.05 + (1 - up) * 40, mw, mh); x.globalAlpha = 1; }
-      // couronne de câbles derrière la tête, mains de part et d'autre
-      if (couronne) { const e0 = eyePos(), cw = b.w * 0.95, ch = cw * couronne.height / couronne.width; x.globalAlpha = a; x.drawImage(couronne, e0.x - cw / 2, b.y + b.h * 0.035 - ch * 0.78 - (1 - up) * 90 + Math.sin(T * 1.1) * 3, cw, ch); x.globalAlpha = 1; }
-      drawHandsIdle(b, a, up);
-      // le buste (glitch par tranches au moment où il recule)
-      if (corps) {
-        x.globalAlpha = a;
-        if (S.glitch > 0.02 || S.collapse > 0) { const n = 14; for (let i = 0; i < n; i++) { const sy = (corps.height / n) * i, dy = b.y + (b.h / n) * i, off = (Math.random() * 2 - 1) * b.w * 0.08 * (S.glitch + S.collapse); x.drawImage(corps, 0, sy, corps.width, corps.height / n, b.x + off, dy, b.w, b.h / n + 1); } }
-        else x.drawImage(corps, b.x, b.y, b.w, b.h);
-        x.globalAlpha = 1;
+    // ---- E.N.O.S. : halo, coque hexagonale, anneaux, particules, arcs, puis son œil (l'icône animée de sa visite)
+    function drawEnos(lv) {
+      const e = orb(), s = e.s, tr = easeOut(S.tr), a = (1 - S.out) * (1 - S.retreat * 0.6), ch = S.charge, fi = S.fire;
+      x.save(); x.globalAlpha = a;
+      // halo : bat avec les basses, s'embrase pendant les charges
+      if (tr > 0) {
+        x.globalCompositeOperation = "lighter";
+        const R = s * (1.15 + 0.25 * lv + 0.5 * ch), g = x.createRadialGradient(e.x, e.y, s * 0.2, e.x, e.y, R);
+        g.addColorStop(0, `rgba(255,30,40,${(0.32 + 0.3 * lv + 0.4 * ch + 0.5 * fi) * tr})`); g.addColorStop(0.45, `rgba(160,0,20,${(0.14 + 0.12 * lv) * tr})`); g.addColorStop(1, "rgba(0,0,0,0)");
+        x.fillStyle = g; x.beginPath(); x.arc(e.x, e.y, R, 0, TAU); x.fill();
+        x.globalCompositeOperation = "source-over";
+        // coque hexagonale (champ de force), scintille
+        const hr = s * (0.74 - 0.04 * ch), rot = T * 0.15;
+        x.strokeStyle = `rgba(255,60,70,${(0.18 + 0.12 * Math.sin(T * 7)) * tr})`; x.lineWidth = 1.2;
+        for (const r2 of [hr, hr * 1.06]) { x.beginPath(); for (let i = 0; i <= 6; i++) { const q = rot + i * TAU / 6; i ? x.lineTo(e.x + Math.cos(q) * r2, e.y + Math.sin(q) * r2) : x.moveTo(e.x + Math.cos(q) * r2, e.y + Math.sin(q) * r2); } x.stroke(); }
+        // anneaux segmentés qui tournent en sens contraire (se resserrent quand il vise)
+        const lock = S.mood === "lock" ? 1 : 0, r1 = s * lerp(0.62, 0.56, lock) * tr, r2 = s * lerp(0.82, 0.74, lock) * tr;
+        x.lineCap = "butt";
+        x.strokeStyle = `rgba(255,40,50,${0.85 * tr})`; x.lineWidth = Math.max(2, s * 0.018);
+        for (let i = 0; i < 6; i++) { const q = T * 0.9 + i * TAU / 6; x.beginPath(); x.arc(e.x, e.y, r1, q, q + TAU / 6 - 0.32); x.stroke(); }
+        x.strokeStyle = `rgba(239,234,223,${0.35 * tr})`; x.lineWidth = Math.max(1, s * 0.008);
+        for (let i = 0; i < 3; i++) { const q = -T * 0.55 + i * TAU / 3; x.beginPath(); x.arc(e.x, e.y, r2, q, q + TAU / 3 - 0.7); x.stroke(); }
+        // graduations
+        x.strokeStyle = `rgba(255,60,70,${0.45 * tr})`; x.lineWidth = 1;
+        for (let i = 0; i < 48; i++) { const q = i * TAU / 48 + T * 0.05, l2 = i % 4 ? s * 0.025 : s * 0.05, r3 = s * 0.9; x.beginPath(); x.moveTo(e.x + Math.cos(q) * r3, e.y + Math.sin(q) * r3); x.lineTo(e.x + Math.cos(q) * (r3 + l2), e.y + Math.sin(q) * (r3 + l2)); x.stroke(); }
+        // particules en orbite (aspirées vers l'œil pendant les charges)
+        x.globalCompositeOperation = "lighter";
+        for (let i = 0; i < 34; i++) {
+          const sd = i * 7.13, w2 = 0.4 + (sd % 1) * 0.9, q = sd + T * w2 * (i % 2 ? 1 : -1), rr = s * (0.6 + ((sd * 3.7) % 1) * 0.45) * (1 - 0.55 * ch * ((T * 2 + sd) % 1));
+          const px = e.x + Math.cos(q) * rr, py = e.y + Math.sin(q) * rr * 0.82, sz = 1.2 + (i % 3);
+          x.fillStyle = `rgba(255,${80 + (i % 4) * 30},${70 + (i % 3) * 20},${0.55 * tr})`; x.fillRect(px - sz / 2, py - sz / 2, sz, sz);
+        }
+        // arcs électriques
+        x.strokeStyle = `rgba(255,190,190,${0.9 * tr})`; x.lineWidth = 1.4;
+        for (const b of S.bolts) { x.beginPath(); for (let i = 0; i <= 7; i++) { const u = i / 7, q = lerp(b.a, b.b, u), rr = s * (0.45 + 0.4 * u) + Math.sin(b.seed + i * 12.3) * s * 0.05; i ? x.lineTo(e.x + Math.cos(q) * rr, e.y + Math.sin(q) * rr) : x.moveTo(e.x + Math.cos(q) * rr, e.y + Math.sin(q) * rr); } x.stroke(); }
+        x.globalCompositeOperation = "source-over";
       }
-      // l'œil : lueur additive, bat avec les basses de la musique, s'embrase avant les attaques
-      const e = eyePos(), k = (0.55 + 0.6 * lv + 1.2 * S.eyeFx + 2.2 * S.eyeCharge) * a;
-      x.save(); x.globalCompositeOperation = "lighter";
-      const r = e.r * (2.2 + 1.6 * S.eyeCharge + 0.6 * lv);
-      const eg = x.createRadialGradient(e.x, e.y, 0, e.x, e.y, r * 2.4); eg.addColorStop(0, `rgba(255,80,80,${cl(0.55 * k)})`); eg.addColorStop(0.25, `rgba(255,20,40,${cl(0.35 * k)})`); eg.addColorStop(1, "rgba(255,0,20,0)");
-      x.fillStyle = eg; x.beginPath(); x.arc(e.x, e.y, r * 2.4, 0, 7); x.fill();
-      x.fillStyle = `rgba(255,235,230,${cl(0.5 * k)})`; x.beginPath(); x.arc(e.x, e.y, e.r * 0.28, 0, 7); x.fill();
+      // l'œil lui-même : l'icône animée de sa visite (cadre d'origine + œil vivant), regard dirigé
+      if (AI && enosImg) {
+        let gaze = null;
+        if (S.look === "soul") { const dx = S.soul.x - e.x, dy = S.soul.y - e.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / (s * 0.9)) * 0.95; gaze = { x: dx / d * k, y: dy / d * k }; }
+        else if (S.look === "you") gaze = { x: 0, y: 0.15 };
+        const sz = s * (0.92 + 0.04 * lv * tr) * (1 + 0.06 * fi);
+        if (S.glitch > 0.02) {                                       // dérèglement : tranches décalées
+          const off = document.createElement("canvas"); off.width = off.height = Math.ceil(sz); const g2 = off.getContext("2d");
+          AI.draw(g2, "enos", enosImg, sz / 2, sz / 2, sz, T, S.mood, T - S.moodAt, gaze);
+          const n = 9; for (let i = 0; i < n; i++) { const o2 = (Math.random() * 2 - 1) * sz * 0.18 * S.glitch; x.drawImage(off, 0, sz / n * i, sz, sz / n, e.x - sz / 2 + o2, e.y - sz / 2 + sz / n * i, sz, sz / n + 1); }
+          x.globalCompositeOperation = "lighter"; x.globalAlpha = 0.35 * S.glitch * a; x.drawImage(off, e.x - sz / 2 + sz * 0.03, e.y - sz / 2); x.globalCompositeOperation = "source-over"; x.globalAlpha = a;
+        } else AI.draw(x, "enos", enosImg, e.x, e.y, sz, T, S.mood, T - S.moodAt, gaze);
+        if (fi > 0) { x.globalCompositeOperation = "lighter"; const g = x.createRadialGradient(e.x, e.y, 0, e.x, e.y, sz * 0.6); g.addColorStop(0, `rgba(255,230,220,${0.7 * fi})`); g.addColorStop(1, "rgba(255,0,30,0)"); x.fillStyle = g; x.beginPath(); x.arc(e.x, e.y, sz * 0.6, 0, TAU); x.fill(); x.globalCompositeOperation = "source-over"; }
+      }
       x.restore();
-      if (S.eyeCharge > 0) { x.fillStyle = `rgba(0,0,0,${0.35 * S.eyeCharge})`; x.fillRect(0, 0, W, H); }
-    }
-    function drawHandsIdle(b, a, up) {
-      // repos : les mains flottent de chaque côté du buste ; pendant un coup de poing, elles sont dessinées dans l'arène (drawHazards)
-      const busy = S.hands.length > 0, hw = Math.min(W * 0.5, b.w * 0.75);
-      for (const [img, sd] of [[mg, -1], [md, 1]]) {
-        if (!img || (busy && S.hands.some((h) => h.side === (sd < 0 ? "l" : "r")))) continue;
-        const hh = hw * img.height / img.width, bx = W / 2 + sd * (b.w * 0.42 + hw * 0.18) - hw / 2, by = b.y + b.h * 0.55 + Math.sin(T * 1.3 + sd) * 8 + (1 - up) * 160 * (sd < 0 ? 1 : 1.2);
-        x.globalAlpha = a; x.drawImage(img, bx + sd * (1 - up) * W * 0.4, by, hw, hh); x.globalAlpha = 1;
-      }
-    }
-    function drawAvatar() {
-      // avant la transformation : le petit œil d'E.N.O.S. (son avatar de l'application), qui se dérègle
-      const k = easeOut(S.avatar), s = Math.min(W * 0.26, 120), cx = W / 2, cy = G.y0 - G.cell * 3.1;
-      x.globalAlpha = k;
-      if (S.avGlitch > 0) { const n = 10; for (let i = 0; i < n; i++) { const off = (Math.random() * 2 - 1) * s * 0.4 * S.avGlitch; x.drawImage(avatar, 0, avatar.height / n * i, avatar.width, avatar.height / n, cx - s / 2 + off, cy - s / 2 + s / n * i, s, s / n + 1); } }
-      else x.drawImage(avatar, cx - s / 2, cy - s / 2 + Math.sin(T * 2) * 3, s, s);
-      x.globalAlpha = 1;
+      // onde de choc de la transformation
+      for (const r of S.rings) if (r.big) { const k = (T - r.t0) / r.d; x.strokeStyle = `rgba(255,60,70,${1 - k})`; x.lineWidth = 6 * (1 - k) + 1; x.beginPath(); x.arc(r.x, r.y, G.os * (0.3 + 1.6 * easeOut(k)), 0, TAU); x.stroke(); }
     }
     function drawArena() {
       const k = S.phase === "dark" ? 0 : easeOut((T - 1.7) / 0.9) * (1 - S.out) * (S.phase === "lose" ? 1 - S.crack * 0.5 : 1);
       if (k <= 0) return;
       const { x0, y0, s, cell } = G;
       x.globalAlpha = k;
-      // cases : damier à peine visible (l'arène EST un échiquier)
       x.fillStyle = "rgba(255,255,255,0.028)"; for (let j = 0; j < 8; j++) for (let i = (j % 2); i < 8; i += 2) x.fillRect(x0 + i * cell, y0 + j * cell, cell, cell);
-      // cadre : trait fin papier + équerres épaisses aux coins + lueur rouge
       x.save(); x.shadowColor = "rgba(255,30,50,0.55)"; x.shadowBlur = 16; x.strokeStyle = "rgba(239,234,223,0.75)"; x.lineWidth = 1.5; x.strokeRect(x0, y0, s, s); x.restore();
       x.strokeStyle = PAPER; x.lineWidth = 3.5; const c = cell * 0.7;
       for (const [px, py, dx, dy] of [[x0, y0, 1, 1], [x0 + s, y0, -1, 1], [x0, y0 + s, 1, -1], [x0 + s, y0 + s, -1, -1]]) { x.beginPath(); x.moveTo(px + dx * c, py); x.lineTo(px, py); x.lineTo(px, py + dy * c); x.stroke(); }
       x.globalAlpha = 1;
     }
+    // ---- un canon (vectoriel ; remplacé par les dessins de ChatGPT quand ils arrivent) : coque noire, mâchoires qui s'ouvrent, cœur rouge
+    function drawCannon(c) {
+      const k = T - c.t0, L2 = CL() * c.sc, h = L2 * 0.44;
+      const appear = easeOut(k / (0.22 / speed)), aim = easeOut(k / (c.warn * 0.5)), charge = cl((k - c.warn * 0.3) / (c.warn * 0.7));
+      const f = k - c.warn, open = f < 0 ? 0.08 * charge : f < c.fire ? easeOut(f / 0.06) : 1 - easeInOut((f - c.fire) / 0.25);
+      const recoil = f < 0 ? 0 : (f < 0.05 ? easeOut(f / 0.05) : 1 - easeInOut((f - 0.05) / 0.3)) * L2 * 0.22;
+      const leave = cl((f - c.fire - 0.1) / 0.35), alpha = appear * (1 - leave);
+      if (alpha <= 0) return;
+      const ang = lerp(c.ang0, c.ang, aim), dx = Math.cos(c.ang), dy = Math.sin(c.ang);
+      const px = c.x - dx * (recoil + leave * L2 * 0.5), py = c.y - dy * (recoil + leave * L2 * 0.5);
+      x.save(); x.translate(px, py); x.rotate(ang);
+      const sc = 0.6 + 0.4 * appear; x.scale(sc, sc);
+      // projection holographique : l'objet se construit en lignes de balayage
+      if (appear < 1 || leave > 0) { x.globalAlpha = alpha; x.strokeStyle = "rgba(255,60,70,0.6)"; x.lineWidth = 1; for (let yy = -h * 0.55; yy < h * 0.55; yy += 3) { x.beginPath(); x.moveTo(-L2 * 0.5, yy); x.lineTo(-L2 * 0.5 + L2 * appear * (1 - leave), yy); x.stroke(); } }
+      x.globalAlpha = alpha;
+      if (cFerme && cOuvert) { const im = open > 0.4 ? cOuvert : cFerme, iw = L2 * 1.1, ih = iw * im.height / im.width; x.drawImage(im, -iw / 2, -ih / 2, iw, ih); }
+      else {
+        // propulseur arrière
+        x.globalCompositeOperation = "lighter"; const tg = x.createRadialGradient(-L2 * 0.52, 0, 0, -L2 * 0.52, 0, h * 0.55); tg.addColorStop(0, `rgba(255,60,70,${0.5 + 0.3 * Math.sin(T * 30)})`); tg.addColorStop(1, "rgba(255,0,30,0)"); x.fillStyle = tg; x.fillRect(-L2 * 0.52 - h * 0.6, -h * 0.6, h * 1.2, h * 1.2); x.globalCompositeOperation = "source-over";
+        // coque
+        const hull = x.createLinearGradient(0, -h * 0.5, 0, h * 0.5); hull.addColorStop(0, "#2a2a31"); hull.addColorStop(0.5, "#0a0a0d"); hull.addColorStop(1, "#1b1b21"); x.fillStyle = hull;
+        x.beginPath(); x.moveTo(-L2 * 0.5, -h * 0.18); x.lineTo(-L2 * 0.36, -h * 0.42); x.lineTo(L2 * 0.08, -h * 0.34); x.lineTo(L2 * 0.12, h * 0.34); x.lineTo(-L2 * 0.36, h * 0.42); x.lineTo(-L2 * 0.5, h * 0.18); x.closePath(); x.fill();
+        x.strokeStyle = "rgba(239,234,223,0.6)"; x.lineWidth = 1.2; x.stroke();
+        x.strokeStyle = "rgba(255,40,50,0.8)"; x.lineWidth = 2; x.beginPath(); x.moveTo(-L2 * 0.44, -h * 0.1); x.lineTo(-L2 * 0.1, -h * 0.1); x.moveTo(-L2 * 0.44, h * 0.1); x.lineTo(-L2 * 0.1, h * 0.1); x.stroke();
+        // mâchoires (haut / bas) qui s'ouvrent au tir
+        for (const sg of [-1, 1]) {
+          x.save(); x.translate(-L2 * 0.02, sg * h * 0.16); x.rotate(sg * open * 0.42);
+          const jg = x.createLinearGradient(0, 0, L2 * 0.55, 0); jg.addColorStop(0, "#1d1d23"); jg.addColorStop(1, "#08080a"); x.fillStyle = jg;
+          x.beginPath(); x.moveTo(0, 0); x.lineTo(0, sg * h * 0.3); x.lineTo(L2 * 0.42, sg * h * 0.2); x.lineTo(L2 * 0.56, sg * h * 0.02); x.lineTo(L2 * 0.5, 0); x.closePath(); x.fill();
+          x.strokeStyle = "rgba(239,234,223,0.65)"; x.lineWidth = 1.2; x.stroke();
+          x.strokeStyle = `rgba(255,40,50,${0.35 + 0.65 * charge})`; x.lineWidth = 1.5; x.beginPath(); x.moveTo(L2 * 0.06, sg * h * 0.2); x.lineTo(L2 * 0.4, sg * h * 0.13); x.stroke();
+          x.restore();
+        }
+        // cœur rouge qui charge
+        x.globalCompositeOperation = "lighter";
+        const cr = h * (0.14 + 0.08 * charge), cg = x.createRadialGradient(L2 * 0.06, 0, 0, L2 * 0.06, 0, cr * 3.2);
+        cg.addColorStop(0, `rgba(255,235,230,${0.4 + 0.6 * charge})`); cg.addColorStop(0.3, `rgba(255,30,50,${0.5 + 0.5 * charge})`); cg.addColorStop(1, "rgba(255,0,30,0)");
+        x.fillStyle = cg; x.beginPath(); x.arc(L2 * 0.06, 0, cr * 3.2, 0, TAU); x.fill();
+        x.globalCompositeOperation = "source-over";
+      }
+      x.restore();
+    }
+    function drawBeam(b) {
+      const k = T - b.t0;
+      if (k < b.warn) {                                             // projection : trait de visée + couloir pointillé qui se resserre
+        const u = k / b.warn, a = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(k * (10 + 40 * u)));
+        const nx = -(b.y2 - b.y1), ny = b.x2 - b.x1, nl = Math.hypot(nx, ny) || 1, hw = b.w * 0.5 * (1.6 - 0.6 * u);
+        x.strokeStyle = `rgba(255,34,54,${a})`; x.lineWidth = 1.5; x.beginPath(); x.moveTo(b.x1, b.y1); x.lineTo(b.x2, b.y2); x.stroke();
+        x.setLineDash([6, 8]); x.lineDashOffset = -T * 60; x.strokeStyle = `rgba(255,34,54,${0.25 + 0.3 * u})`; x.lineWidth = 1;
+        for (const sg of [-1, 1]) { x.beginPath(); x.moveTo(b.x1 + nx / nl * hw * sg, b.y1 + ny / nl * hw * sg); x.lineTo(b.x2 + nx / nl * hw * sg, b.y2 + ny / nl * hw * sg); x.stroke(); }
+        x.setLineDash([]);
+        x.strokeStyle = `rgba(255,34,54,${0.06 + 0.1 * u})`; x.lineWidth = b.w * u; x.beginPath(); x.moveTo(b.x1, b.y1); x.lineTo(b.x2, b.y2); x.stroke();
+        return;
+      }
+      const f = k - b.warn, grow = easeOut(f / 0.05), fade = f > b.fire ? 1 - cl((f - b.fire) / 0.22) : 1, w = b.w * grow * (f > b.fire ? fade : 1 + 0.06 * Math.sin(T * 60));
+      x.save(); x.globalCompositeOperation = "lighter"; x.lineCap = "butt";
+      for (const [lw, col] of [[1.8, `rgba(255,0,30,${0.18 * fade})`], [1.0, `rgba(255,30,50,${0.55 * fade})`], [0.45, `rgba(255,170,170,${0.8 * fade})`], [0.16, `rgba(255,255,255,${0.95 * fade})`]]) { x.strokeStyle = col; x.lineWidth = Math.max(0.5, w * lw); x.beginPath(); x.moveTo(b.x1, b.y1); x.lineTo(b.x2, b.y2); x.stroke(); }
+      // éclat à la bouche du canon
+      const mg = x.createRadialGradient(b.x1, b.y1, 0, b.x1, b.y1, b.w * 1.6); mg.addColorStop(0, `rgba(255,240,235,${0.9 * fade})`); mg.addColorStop(0.4, `rgba(255,40,60,${0.6 * fade})`); mg.addColorStop(1, "rgba(255,0,30,0)");
+      x.fillStyle = mg; x.beginPath(); x.arc(b.x1, b.y1, b.w * 1.6, 0, TAU); x.fill();
+      x.restore();
+    }
     function drawHazards() {
       const cell = G.cell;
-      // marques et cases visées
       for (const z of S.zones) {
         const k = (T - z.t0) / z.d;
         if (z.kind === "mark" && k < 1) { x.fillStyle = `rgba(255,34,54,${0.4 + 0.4 * Math.sin(T * 40)})`; x.fillRect(z.x - cell * 0.32, z.y - 3, cell * 0.64, 3); }
@@ -408,45 +517,19 @@
           if (k < 1) {
             x.strokeStyle = `rgba(255,34,54,${0.35 + 0.5 * k})`; x.lineWidth = 2; x.setLineDash([5, 4]); x.strokeRect(cx - cell / 2 + 2, cy - cell / 2 + 2, cell - 4, cell - 4); x.setLineDash([]);
             x.fillStyle = `rgba(255,34,54,${0.12 * k})`; x.fillRect(cx - cell / 2, cy - cell / 2, cell, cell);
-            // le cavalier saute en L (arc) depuis le haut
             const e = easeIn(k), px = lerp(z.fx, cx, e), py = lerp(z.fy, cy, e) - Math.sin(Math.PI * e) * cell * 1.6, sp = SPR.knight;
             x.drawImage(sp, px - sp.width / 2, py - sp.height / 2);
           } else if (k < 1.5) { const sp = SPR.knight; x.globalAlpha = 1 - (k - 1) * 2; x.drawImage(sp, cx - sp.width / 2, cy - sp.height / 2); x.globalAlpha = 1; }
         }
         if (z.kind === "hot" && k < 1) { x.fillStyle = `rgba(255,60,70,${0.55 * (1 - k)})`; x.fillRect(cellX(z.i) - cell / 2, cellY(z.j) - cell / 2, cell, cell); }
       }
-      for (const r of S.rings) { const k = (T - r.t0) / r.d; x.strokeStyle = `rgba(255,60,70,${1 - k})`; x.lineWidth = 3 * (1 - k) + 0.5; x.beginPath(); x.arc(r.x, r.y, cell * (0.4 + 1.6 * easeOut(k)), 0, 7); x.stroke(); }
-      // rayons (tours, fous, œil)
-      for (const b of S.beams) {
-        const k = T - b.t0, ang = Math.atan2(b.y2 - b.y1, b.x2 - b.x1);
-        if (b.icon && SPR[b.icon]) {                               // la pièce qui tire, au bord de l'arène
-          const sp = SPR[b.icon], inK = easeOut(k / 0.25), outK = 1 - cl((k - b.warn - b.fire) / 0.25);
-          let px, py; if (b.icon === "rook") { if (b.from[1] === 0) { px = b.from[0] < 0 ? G.x0 - cell * 0.75 : G.x0 + G.s + cell * 0.75; py = b.y1; } else { px = b.x1; py = G.y0 - cell * 0.75; } }
-          else { px = b.x1 + Math.cos(ang) * (G.s * 1.6 - G.s * 0.55 * Math.SQRT2 * 0.62); py = b.y1 + Math.sin(ang) * (G.s * 1.6 - G.s * 0.55 * Math.SQRT2 * 0.62); px = cl(px, G.x0 - cell * 0.7, G.x0 + G.s + cell * 0.7); py = cl(py, G.y0 - cell * 0.7, G.y0 + G.s + cell * 0.7); }
-          x.globalAlpha = inK * outK; x.drawImage(sp, px - sp.width / 2, py - sp.height / 2); x.globalAlpha = 1;
-        }
-        if (k < b.warn) {                                           // avertissement : trait qui clignote de plus en plus vite
-          const a = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(k * (10 + 40 * k / b.warn)));
-          x.strokeStyle = `rgba(255,34,54,${a})`; x.lineWidth = 1.5; x.setLineDash([10, 7]); x.beginPath(); x.moveTo(b.x1, b.y1); x.lineTo(b.x2, b.y2); x.stroke(); x.setLineDash([]);
-          x.strokeStyle = `rgba(255,34,54,${0.08 + 0.1 * k / b.warn})`; x.lineWidth = b.w * (k / b.warn); x.beginPath(); x.moveTo(b.x1, b.y1); x.lineTo(b.x2, b.y2); x.stroke();
-        } else {
-          const f = k - b.warn, grow = easeOut(f / 0.05), fade = f > b.fire ? 1 - cl((f - b.fire) / 0.22) : 1, w = b.w * grow * (f > b.fire ? fade : 1 + 0.06 * Math.sin(T * 60));
-          x.save(); x.globalCompositeOperation = "lighter"; x.lineCap = "butt";
-          for (const [lw, col] of [[1.6, `rgba(255,0,30,${0.22 * fade})`], [1.0, `rgba(255,30,50,${0.55 * fade})`], [0.45, `rgba(255,170,170,${0.8 * fade})`], [0.16, `rgba(255,255,255,${0.95 * fade})`]]) { x.strokeStyle = col; x.lineWidth = Math.max(0.5, w * lw); x.beginPath(); x.moveTo(b.x1, b.y1); x.lineTo(b.x2, b.y2); x.stroke(); }
-          x.restore();
-        }
-      }
-      // pions qui tombent
+      for (const r of S.rings) if (!r.big) { const k = (T - r.t0) / r.d; x.strokeStyle = `rgba(255,60,70,${1 - k})`; x.lineWidth = 3 * (1 - k) + 0.5; x.beginPath(); x.arc(r.x, r.y, cell * (0.4 + 1.6 * easeOut(k)), 0, TAU); x.stroke(); }
+      for (const b of S.beams) drawBeam(b);
+      for (const c of S.cannons) drawCannon(c);
+      x.save(); x.globalCompositeOperation = "lighter";
+      for (const p of S.sparks) { const t = T - p.t0, u = t / p.d; x.strokeStyle = `rgba(255,${120 + 100 * (1 - u)},${100 * (1 - u)},${1 - u})`; x.lineWidth = 1.5; x.beginPath(); x.moveTo(p.x + p.vx * t, p.y + p.vy * t); x.lineTo(p.x + p.vx * (t - 0.03), p.y + p.vy * (t - 0.03)); x.stroke(); }
+      x.restore();
       for (const p of S.shots) { const sp = SPR[p.img]; x.save(); x.translate(p.x, p.y); x.rotate(p.rot * 0.25); x.drawImage(sp, -sp.width / 2, -sp.height / 2); x.restore(); }
-      // coups de poing : ombre d'avertissement puis la main qui traverse l'arène
-      for (const h of S.hands) {
-        const k = T - h.t0, img = h.side === "l" ? mg : md; if (!img) continue;
-        if (k < h.warn) { const a = 0.1 + 0.2 * (0.5 + 0.5 * Math.sin(k * 30)); x.fillStyle = `rgba(255,34,54,${a})`; x.fillRect(h.a, G.y0, h.b - h.a, G.s); }
-        const inK = k < h.warn ? 0 : k < h.warn + 0.09 ? easeIn((k - h.warn) / 0.09) : k < h.warn + h.hold ? 1 : 1 - easeInOut((k - h.warn - h.hold) / h.back);
-        const hw = Math.max(h.b - h.a, G.s * 0.5) * 1.25, hh = hw * img.height / img.width, y = G.cy - hh / 2;
-        const xIn = h.side === "l" ? h.b - hw : h.a, xOut = h.side === "l" ? -hw - 10 : W + 10;
-        if (inK > 0) { x.drawImage(img, lerp(xOut, xIn, inK), y, hw, hh); if (k > h.warn && k < h.warn + h.hold) { x.fillStyle = "rgba(255,40,60,0.14)"; x.fillRect(h.a, G.y0, h.b - h.a, G.s); } }
-      }
     }
     function drawSoul() {
       const sp = S.inv > 0 && Math.floor(T * 14) % 2 ? SPR.kingHit : SPR.king;
@@ -466,6 +549,8 @@
     }
     function drawText() {
       if (!S.text) return;
+      const ta = S.textOff ? 1 - cl((T - S.textOff) / 0.4) : 1; if (ta <= 0) return;
+      x.globalAlpha = ta;
       const fs = Math.round(Math.min(24, W * 0.052)), maxW = Math.min(W - 32, G.s + G.cell * 1.5);
       x.font = `600 ${fs}px Inter, system-ui, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
       // coupure en lignes sur le texte ENTIER (les lignes ne sautent pas pendant la frappe), puis on n'affiche que ce qui est tapé
@@ -473,16 +558,18 @@
       for (const w of S.text.split(" ")) { const t = cur ? cur + " " + w : w; if (cur && x.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t; }
       lines.push(cur);
       const lh = fs * 1.3, jit = S.phase === "intro" || S.wave === WAVES.length - 1 ? 0.6 : 0;
-      let left = S.typed, y0 = S.textY - (lines.length - 1) * lh;
+      let left = S.typed; const y0 = S.textY - (lines.length - 1) * lh;
       lines.forEach((ln, i) => {
         const part = ln.slice(0, Math.max(0, left)); left -= ln.length + 1; const y = y0 + i * lh;
         if (!part) return;
         x.fillStyle = "rgba(0,0,0,0.7)"; x.fillText(part, W / 2 + 2, y + 2);
         x.fillStyle = PAPER; x.fillText(part, W / 2 + (Math.random() - 0.5) * jit, y + (Math.random() - 0.5) * jit);
       });
+      x.globalAlpha = 1;
     }
     function drawHud() {
       const y = G.y0 + G.s + Math.max(26, G.cell * 0.55), w = G.s, x0 = G.x0, fs = Math.round(Math.min(17, W * 0.04));
+      x.globalAlpha = cl(S.tr * 2);
       x.font = `700 ${fs}px Rajdhani, Inter, sans-serif`; x.textBaseline = "middle"; x.textAlign = "left";
       x.fillStyle = PAPER; x.fillText("ROI", x0, y);
       const bx = x0 + fs * 2.4, bw = w * 0.52, bh = Math.max(9, fs * 0.6);
@@ -490,9 +577,9 @@
       const k = S.hp / B.HP; x.fillStyle = k > 0.35 ? PAPER : RED; x.fillRect(bx, y - bh / 2, bw * k, bh);
       x.fillStyle = PAPER; x.fillText(`${S.hp} / ${B.HP}`, bx + bw + fs * 0.6, y);
       x.textAlign = "right"; x.fillStyle = RED; x.fillText("E.N.O.S.", x0 + w, y);
-      // progression : sept segments, un par vague
       const py = y + Math.max(18, fs * 1.3), n = WAVES.length, gap = 4, sw = (w - gap * (n - 1)) / n;
-      for (let i = 0; i < n; i++) { const done2 = i < S.wave || S.phase === "win" ? 1 : i === S.wave ? cl((T - S.waveT) / (WAVES[i].d / speed)) : 0; x.fillStyle = "rgba(255,255,255,0.10)"; x.fillRect(x0 + i * (sw + gap), py, sw, 2); x.fillStyle = "rgba(239,234,223,0.75)"; x.fillRect(x0 + i * (sw + gap), py, sw * done2, 2); }
+      for (let i = 0; i < n; i++) { const d2 = i < S.wave || S.phase === "win" ? 1 : i === S.wave ? cl((T - S.waveT) / (WAVES[i].d / speed)) : 0; x.fillStyle = "rgba(255,255,255,0.10)"; x.fillRect(x0 + i * (sw + gap), py, sw, 2); x.fillStyle = "rgba(239,234,223,0.75)"; x.fillRect(x0 + i * (sw + gap), py, sw * d2, 2); }
+      x.globalAlpha = 1;
     }
 
     // ------------------------------------------------------------------ boucle
@@ -504,7 +591,7 @@
       raf = requestAnimationFrame(loop);
     }
     setTimeout(() => skip.classList.add("on"), 2200);
-    if (o._wave != null) { S.phase = "fight"; S.boss = 1; S.soulSet = true; S.soul.x = G.cx; S.soul.y = G.cy; S.wave = o._wave - 1; T = 2; nextWave(); }   // tests : directement à une vague
+    if (o._wave != null) { S.phase = "fight"; S.peek = 1; S.tr = 1; S.soulSet = true; S.soul.x = G.cx; S.soul.y = G.cy; S.wave = o._wave - 1; S.look = "soul"; T = 2; nextWave(); }   // tests : directement à une vague
     else intro();
     loop();
   }
