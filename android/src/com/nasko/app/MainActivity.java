@@ -198,23 +198,60 @@ public class MainActivity extends Activity {
             String type = i.getType();
             if (type == null || !type.startsWith("image/")) return;
             Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
-            if (u == null) return;
+            pendingShare = u == null ? "" : readImage(u);
+        } catch (Exception ignored) {
+            pendingShare = "";
+        }
+    }
+
+    /** Lit une image (12 Mo max) et la rend en base64, "" en cas d'echec. */
+    private String readImage(Uri u) {
+        try {
             InputStream in = getContentResolver().openInputStream(u);
-            if (in == null) return;
+            if (in == null) return "";
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[65536];
             int n;
             long total = 0;
             while ((n = in.read(buf)) > 0) {
                 total += n;
-                if (total > 12L * 1024 * 1024) { in.close(); return; }
+                if (total > 12L * 1024 * 1024) { in.close(); return ""; }
                 out.write(buf, 0, n);
             }
             in.close();
-            pendingShare = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
-        } catch (Exception ignored) {
-            pendingShare = "";
+            return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
+        } catch (Exception e) {
+            return "";
         }
+    }
+
+    /** Image du presse-papiers (bouton COLLER du conseiller) : le WebView refuse navigator.clipboard.read() pour les images.
+     *  Lue sur le fil de l'interface (Android 10+ : seulement quand l'application a le focus). "" s'il n'y a pas d'image. */
+    String clipImage() {
+        final String[] res = { "" };
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                try {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    android.content.ClipData c = cm == null ? null : cm.getPrimaryClip();
+                    for (int k = 0; c != null && k < c.getItemCount(); k++) {
+                        Uri u = c.getItemAt(k).getUri();
+                        if (u == null) continue;
+                        String t = getContentResolver().getType(u);
+                        if (t == null && c.getDescription() != null && c.getDescription().getMimeTypeCount() > 0) t = c.getDescription().getMimeType(0);
+                        if (t != null && !t.startsWith("image/")) continue;
+                        res[0] = readImage(u);
+                        if (!res[0].isEmpty()) break;
+                    }
+                } catch (Exception ignored) {
+                    res[0] = "";
+                }
+                done.countDown();
+            }
+        });
+        try { done.await(5, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+        return res[0];
     }
 
     String pendingShare() {

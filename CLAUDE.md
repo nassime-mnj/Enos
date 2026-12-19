@@ -24,6 +24,7 @@ Réponds et rédige en **français** (interface, commentaires, rapports). Livre 
 ## Règles techniques à retenir
 - Canvas « tainted » dans le WebView : toute image dessinée dans un rendu vidéo doit être en data: URI → si on ajoute une image dans `img/bots`, `img/badges`, `img/chess`, `img/icons`, `img/roster` : relancer `python android/tools/gen_render_assets.py`.
 - `fetch` est interdit par la CSP de l'app (`connect-src 'none'`) : les voix sont des scripts base64 chargés à la demande (`audio/voice/enos/*.js`, `js/voice_index.js`).
+- **Modèle de lecture des captures** (`data/piece_model.js`, Conseiller brillants) : fichier GÉNÉRÉ mais suivi par git malgré le `.gitignore` (`git add -f`) ; sans lui l'APK affiche « Modèle de reconnaissance introuvable ». Réentraîner : MOBILE.md 1.189.
 - Le « cortex d'E.N.O.S. » (`js/enos_mind_view.js`) ne doit **jamais nommer le moteur** (illusion voulue).
 
 ## Fonctionnalités récentes (fichiers clés)

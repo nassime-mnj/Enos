@@ -213,6 +213,12 @@ final class LocalBridge {
         return ok() ? act.pendingShare() : "";
     }
 
+    /** Image du presse-papiers en base64 ("" s'il n'y en a pas). */
+    @JavascriptInterface
+    public String clipImage() {
+        return ok() ? act.clipImage() : "";
+    }
+
     @JavascriptInterface
     public String pendingImport() {
         return ok() ? act.pendingImport() : "";

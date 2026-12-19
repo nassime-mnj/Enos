@@ -251,6 +251,8 @@
     let peak = 0;
     for (const p of comp.idx) { const c = Math.max(Math.abs(d[p * 4] - bg[0]), Math.abs(d[p * 4 + 1] - bg[1]), Math.abs(d[p * 4 + 2] - bg[2])); if (c > peak) peak = c; }
     if (peak < 78) return res;
+    // barre pleine et étroite (barre de défilement de Chess.com, bord de cadre, trait de surbrillance) : aucune pièce n'est un rectangle plein 4 fois plus long que large
+    if (area / (bw * bh) > 0.9 && Math.min(bw, bh) < Math.max(bw, bh) * 0.3) return res;
     // point d'aide au coup : disque plein, petit, de couleur uniforme
     if (area < Q * Q * 0.16 && bw / bh > 0.78 && bw / bh < 1.28 && area / (bw * bh) > 0.7) {
       const cc = comp.idx.map((p) => lum(d[p * 4], d[p * 4 + 1], d[p * 4 + 2])), m = cc.reduce((s, x) => s + x, 0) / cc.length;

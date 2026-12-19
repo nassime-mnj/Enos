@@ -44,7 +44,8 @@ X = np.stack(X); Y = np.array(Y); S = np.array(S); W = np.array(W); L = np.array
 print("échantillons :", len(X), "| pièces non vues :", miss, "| fausses pièces sur cases vides :", fp, flush=True)
 
 # --- couleur : meilleur seuil de luminosité
-best = max(((np.mean((L >= t) == W), t) for t in range(60, 200, 4)))
+STD = np.array([not names[i].startswith("skin_") for i in S])                    # seuil de secours mesuré sur les jeux classiques (les skins illustrés ont des camps colorés, départagés par les 2-moyennes)
+best = max(((np.mean((L[STD] >= t) == W[STD]), t) for t in range(60, 200, 4)))
 print("couleur par luminosité : %.2f %% au seuil %d" % (best[0] * 100, best[1]), flush=True)
 
 

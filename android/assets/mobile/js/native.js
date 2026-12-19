@@ -186,6 +186,7 @@
   N.notify = (title, text, module) => { try { if (N.available && B.notify) B.notify(String(title || ""), String(text || ""), String(module || "")); } catch (e) { /* ancienne coque */ } };
   // Menu Partager d'Android : une image envoyée à E.N.O.S. (capture d'écran d'un échiquier) -> base64, lue une seule fois
   N.pendingShare = () => { const b = window.Enos; return N.available && b && b.pendingShare ? b.pendingShare() : ""; };
+  N.clipImage = () => { try { const b = window.Enos; return N.available && b && b.clipImage ? b.clipImage() : ""; } catch (e) { return ""; } };   // image du presse-papiers (le WebView refuse navigator.clipboard.read pour les images)
   N.openPcModule = (id) => { if (N.available) B.openPcModule(String(id)); else U_dev(id); };
   function U_dev(id) { if (E.ui) E.ui.toast("Ouvre « " + id + " » : disponible dans l'application Android.", "warn"); }
   N.wake = () => { if (N.available) B.wake(); };

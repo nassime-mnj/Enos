@@ -1,12 +1,14 @@
 """Outil de mise au point : jeu de données d'entraînement pour le classifieur de pièces (board_scan.js).
 Pour chaque jeu de pièces (SVG lila + Vecteezy) : captures synthétiques variées (6 thèmes de plateau, tailles de 34 à 84 px, variantes de style : normal, écrasé, étroit, épaissi, ombré, flou)
 lues par le VRAI pipeline (S.read) ; on enregistre la silhouette normalisée de chaque pièce + sa vraie classe.
+PIECE_SETS = dossier public/piece de lichess-org/lila (clone partiel : sparse-checkout public/piece/) ; les skins de l'application (img/skins) sont ajoutés d'office.
 usage : export_scan_v2.py <sortie.json> <numéro_de_tranche> <nb_tranches>   (les jeux sont répartis entre les tranches ; tranches lancées en parallèle)"""
 from mobile_common import *
 import base64, os, sys, json, time
 
 SETS = os.environ.get("PIECE_SETS", r"C:\Users\samim\AppData\Local\Temp\pieces_dl\sets")
 VEC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "mobile", "img", "chess")
+SKINS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "mobile", "img", "skins")       # skins de l'application (pièces illustrées)
 
 
 def set_images(name):
@@ -15,6 +17,11 @@ def set_images(name):
         for c in "wb":
             for t in "kqrbnp":
                 out[t.upper() if c == "w" else t] = ("image/png", base64.b64encode(open(os.path.join(VEC, c + t + ".png"), "rb").read()).decode())
+        return out
+    if name.startswith("skin_"):
+        for c in "wb":
+            for t in "kqrbnp":
+                out[t.upper() if c == "w" else t] = ("image/webp", base64.b64encode(open(os.path.join(SKINS, name[5:], c + t + ".webp"), "rb").read()).decode())
         return out
     d = os.path.join(SETS, name)
     for c in "wb":
@@ -57,6 +64,7 @@ JS = """async ({imgs, nboards, seed0}) => {
 if __name__ == "__main__":
     outp, k, n = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
     names = [x for x in sorted(os.listdir(SETS)) if os.path.exists(os.path.join(SETS, x, "wK.svg")) and os.path.getsize(os.path.join(SETS, x, "wK.svg")) > 50] + ["vecteezy"]
+    names += ["skin_" + x for x in sorted(os.listdir(SKINS)) if os.path.exists(os.path.join(SKINS, x, "wk.webp"))]
     mine = [x for i, x in enumerate(names) if i % n == k]
     res = {}
     t0 = time.time()

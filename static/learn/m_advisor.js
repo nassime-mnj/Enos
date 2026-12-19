@@ -216,11 +216,13 @@
       $("#ad-auto").onchange = () => E.settings.set("advisor.auto", $("#ad-auto").checked);
       $("#ad-pick").onclick = async () => { const f = (await A.pick({ accept: "image/*" }))[0]; if (f) loadShot(f); };
       $("#ad-paste").onclick = async () => {
+        const nb = E.native && E.native.clipImage && E.native.clipImage();                  // téléphone : lu par Android (le WebView refuse les images du presse-papiers)
+        if (nb) return loadShot("data:image/png;base64," + nb);
         try {
           const items = await navigator.clipboard.read();
           for (const it of items) { const t = it.types.find((x) => x.startsWith("image/")); if (t) return loadShot(await it.getType(t)); }
           A.toast("Aucune image dans le presse-papiers.", "warn");
-        } catch (e) { A.toast("Presse-papiers inaccessible : utilise « Choisir une capture ».", "warn", 4500); }
+        } catch (e) { A.toast(E.native && E.native.available ? "Aucune image dans le presse-papiers : copie la capture (ou partage-la vers E.N.O.S.), ou utilise « Choisir une capture »." : "Presse-papiers inaccessible : utilise « Choisir une capture ».", "warn", 4500); }
       };
       el.addEventListener("paste", (e) => { const it = [...(e.clipboardData ? e.clipboardData.items : [])].find((x) => x.type.startsWith("image/")); if (it) { e.preventDefault(); loadShot(it.getAsFile()); } });
       document.addEventListener("paste", (e) => { if (!el.offsetParent) return; if (e.target && /input|textarea/i.test(e.target.tagName)) return; const it = [...(e.clipboardData ? e.clipboardData.items : [])].find((x) => x.type.startsWith("image/")); if (it) { e.preventDefault(); loadShot(it.getAsFile()); } });
